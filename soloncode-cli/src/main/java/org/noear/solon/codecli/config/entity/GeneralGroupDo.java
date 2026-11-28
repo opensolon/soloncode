@@ -13,8 +13,10 @@ import java.io.Serializable;
 @Getter
 @Setter
 public class GeneralGroupDo implements Serializable {
-    //会话历史窗口大小（即，新指令时使用几条历史消息）
+    //会话历史窗口大小（即，新指令时使用几条历史消息；只对 final 历史模式生效）
     private int sessionWindowSize = 12;
+    //会话历史模式（final|digest|full|tiered；空表示 final，与旧版本一致；会话可单独选择）
+    private String historyMode;
     //上下文压缩触发消息数（达到这个数，就开始触发）
     private int compressionThresholdMessages = 100;
     //上下文压缩触发上下文比例（百分比，达到这个比例，就开始触发）

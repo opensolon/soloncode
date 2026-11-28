@@ -16,6 +16,7 @@
 package org.noear.solon.codecli.api.web.controller;
 
 import org.noear.snack4.ONode;
+import org.noear.solon.ai.agent.session.FileAgentSession;
 import org.noear.solon.ai.chat.ChatRole;
 import org.noear.solon.ai.chat.message.ChatMessage;
 import org.noear.solon.ai.harness.HarnessEngine;
@@ -508,6 +509,8 @@ public class SessionWebController extends AbstractWebController {
                 if (sourceMarker.exists()) {
                     Files.copy(sourceMarker.toPath(), targetMarker.toPath());
                 }
+                // 旁路日志（往轮工具过程，供完整/分层历史回放）：不复制则分叉后只能回放结论
+                FileAgentSession.copyRunJournal(sourceDir.getPath(), sessionId, targetDir.getPath(), newSessionId);
                 // 复制会话 meta（label/pinned），并刷新 createdAt
                 SessionMeta.copy(sourceDir, targetDir);
                 SessionMeta targetMeta = SessionMeta.load(targetDir);

@@ -971,6 +971,11 @@
     color: var(--text-secondary);
     opacity: 0.5;
 }
+/* 当前配置下不生效的输入（如非精简历史模式下的历史窗口）：置灰但保留值 */
+.general-input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
 /* 非法输入的可见反馈（如手写的 font-family 浏览器解析不通过） */
 .general-input.input-invalid {
     border-color: var(--danger, #e05252);

@@ -689,8 +689,21 @@
                                 <div class="general-card-body">
                                     <div class="general-field-row">
                                         <div class="general-field">
+                                            <label class="general-field-label" data-i18n="general.conversation.historyMode">历史模式</label>
+                                            <select class="general-input form-select-custom" id="generalHistoryMode">
+                                                <option value="" data-i18n="general.conversation.historyModeFinal">精简（默认）：只带往轮问答</option>
+                                                <option value="digest" data-i18n="general.conversation.historyModeDigest">摘要：问答 + 工具记录</option>
+                                                <option value="full" data-i18n="general.conversation.historyModeFull">完整：回放往轮全部工具过程</option>
+                                                <option value="tiered" data-i18n="general.conversation.historyModeTiered">分层（编码推荐）：近期完整、较早摘要</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" id="generalHistoryModeHint" data-i18n="general.conversation.historyModeFinalDesc">新一轮只带往轮的用户提问和最终答复，不带工具调用过程。带多少条由下方「历史窗口大小」决定（默认 12 条，约 6 轮）。最省 token，适合问答、闲聊和前后无关的任务。</div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.conversation.historyModeDesc">摘要、完整、分层会把工具过程另存在本地会话目录里，最多回放最近 50 轮，总量不超过压缩阈值的 30%（随「压缩触发上下文占比」变化）。切换只对之后的新消息生效：此前按精简记录的轮次没有过程可回放，只带结论。</div>
+                                    <div class="general-field-row settings-gap-top-md">
+                                        <div class="general-field">
                                             <label class="general-field-label" data-i18n="general.conversation.historyWindowSize">历史窗口大小</label>
-                                            <input type="text" inputmode="numeric" class="general-input" id="generalSessionWindowSize" placeholder="8（默认）" data-i18n-placeholder="general.conversation.historyWindowSizePlaceholder"/>
+                                            <input type="text" inputmode="numeric" class="general-input" id="generalSessionWindowSize" placeholder="12（默认）" data-i18n-placeholder="general.conversation.historyWindowSizePlaceholder"/>
                                         </div>
                                         <div class="general-field">
                                             <label class="general-field-label" data-i18n="general.conversation.compressionMsgs">压缩触发消息数</label>
@@ -701,7 +714,7 @@
                                             <input type="text" inputmode="numeric" class="general-input" id="generalCompressionPct" placeholder="75（默认）" data-i18n-placeholder="general.conversation.compressionPctPlaceholder" autocomplete="off"/>
                                         </div>
                                     </div>
-                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.conversation.desc">历史窗口控制新指令时使用几条历史消息；压缩策略控制对话上下文的自动压缩，防止超出模型窗口限制</div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" id="generalConversationDesc" data-i18n="general.conversation.desc">历史窗口控制新指令时使用几条历史消息；压缩策略控制对话上下文的自动压缩，防止超出模型窗口限制</div>
                                 </div>
                             </div>
 

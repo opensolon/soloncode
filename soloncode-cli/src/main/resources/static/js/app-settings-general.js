@@ -322,6 +322,31 @@
         previewFont();
     });
 
+    // 历史模式联动：下方说明随所选模式切换；非精简模式按轮次与 token 预算回放，历史窗口不生效，置灰但保留值。
+    // 改 data-i18n 而不只改文本，切换界面语言时 I18n.apply 会按当前模式重翻。
+    var HISTORY_MODE_HINT_KEYS = {
+        '': 'general.conversation.historyModeFinalDesc',
+        digest: 'general.conversation.historyModeDigestDesc',
+        full: 'general.conversation.historyModeFullDesc',
+        tiered: 'general.conversation.historyModeTieredDesc'
+    };
+
+    function setI18nText($el, key) {
+        $el.attr('data-i18n', key);
+        if (window.I18n) $el.text(window.I18n.t(key));
+    }
+
+    function updateHistoryModeUI() {
+        var mode = $('#generalHistoryMode').val() || '';
+        var finalMode = mode === '';
+        setI18nText($('#generalHistoryModeHint'), HISTORY_MODE_HINT_KEYS[mode] || HISTORY_MODE_HINT_KEYS['']);
+        setI18nText($('#generalConversationDesc'),
+            finalMode ? 'general.conversation.desc' : 'general.conversation.descNonFinal');
+        $('#generalSessionWindowSize').prop('disabled', !finalMode);
+    }
+
+    $(document).on('change', '#generalHistoryMode', updateHistoryModeUI);
+
     // 通用表单是否已从服务端回填过（外观页复用同一份表单，未回填就提交会清空配置）
     var generalLoaded = false;
 
@@ -331,6 +356,9 @@
                 generalLoaded = true;
                 var d = resp.data;
                 $('#generalSessionWindowSize').val(d.sessionWindowSize != null ? formatNum(d.sessionWindowSize) : '');
+                // 历史模式：空与 final 同义（下拉里的「精简」选项值为空）
+                $('#generalHistoryMode').val(d.historyMode && d.historyMode !== 'final' ? d.historyMode : '');
+                updateHistoryModeUI();
                 $('#generalCompressionMsgs').val((d.compressionThresholdMessages ?? d.summaryWindowSize) != null ? formatNum(d.compressionThresholdMessages ?? d.summaryWindowSize) : '');
                 $('#generalCompressionPct').val(d.compressionThresholdPercent != null ? formatNum(d.compressionThresholdPercent) : '');
                 $('#generalSandboxMode').prop('checked', !!d.sandboxMode);
@@ -424,6 +452,7 @@
         }
         var bodyObj = {
             sessionWindowSize: parseNumStr($('#generalSessionWindowSize').val().trim()),
+            historyMode: $('#generalHistoryMode').val() || null,
             compressionThresholdMessages: parseNumStr($('#generalCompressionMsgs').val().trim()),
             compressionThresholdPercent: parseNumStr($('#generalCompressionPct').val().trim()),
             sandboxMode: $('#generalSandboxMode').is(':checked'),

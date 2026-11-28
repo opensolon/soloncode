@@ -73,6 +73,23 @@ public class AgentSettingsReloadTest {
     }
 
     @Test
+    @DisplayName("reloadInPlace 带上历史模式（手改 settings.json 后重载生效，删掉后回到未设置）")
+    void reloadInPlace_copiesHistoryMode() throws Exception {
+        Path settingsDir = tempHome.resolve(".soloncode");
+        Files.createDirectories(settingsDir);
+        Path file = settingsDir.resolve("settings.json");
+        Files.write(file, "{ \"general\": { \"historyMode\": \"tiered\" } }".getBytes(StandardCharsets.UTF_8));
+
+        AgentSettings settings = new AgentSettings();
+        settings.reloadInPlace();
+        assertEquals("tiered", settings.getGeneral().getHistoryMode());
+
+        Files.write(file, "{ \"general\": { } }".getBytes(StandardCharsets.UTF_8));
+        settings.reloadInPlace();
+        assertNull(settings.getGeneral().getHistoryMode());
+    }
+
+    @Test
     @DisplayName("reloadInPlace 保持 final 字段对象引用不变")
     void reloadInPlace_keepsFinalGroupIdentity() throws Exception {
         Path settingsDir = tempHome.resolve(".soloncode");

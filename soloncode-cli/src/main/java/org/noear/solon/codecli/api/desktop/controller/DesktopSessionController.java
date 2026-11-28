@@ -16,6 +16,7 @@
 package org.noear.solon.codecli.api.desktop.controller;
 
 import org.noear.snack4.ONode;
+import org.noear.solon.ai.agent.session.FileAgentSession;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.annotation.Get;
 import org.noear.solon.annotation.Mapping;
@@ -42,6 +43,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Desktop 会话历史 Controller。
@@ -104,6 +106,8 @@ public class DesktopSessionController extends AbstractDesktopController {
         Files.createDirectories(targetDir);
         try {
             Files.copy(sourceMessages, targetDir.resolve(targetId + ".messages.ndjson"), StandardCopyOption.COPY_ATTRIBUTES);
+            // 旁路日志（往轮工具过程，供完整/分层历史回放）：不复制则分叉后只能回放结论
+            FileAgentSession.copyRunJournal(sourceDir.toString(), sourceId, targetDir.toString(), targetId);
             Path sourceLabel = sourceDir.resolve("label.txt");
             if (Files.isRegularFile(sourceLabel)) {
                 Files.copy(sourceLabel, targetDir.resolve("label.txt"), StandardCopyOption.COPY_ATTRIBUTES);
@@ -113,6 +117,12 @@ public class DesktopSessionController extends AbstractDesktopController {
             try {
                 Files.deleteIfExists(targetDir.resolve(targetId + ".messages.ndjson"));
                 Files.deleteIfExists(targetDir.resolve("label.txt"));
+                Path journalDir = targetDir.resolve(targetId + ".journal");
+                if (Files.isDirectory(journalDir)) {
+                    try (Stream<Path> paths = Files.walk(journalDir)) {
+                        paths.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+                    }
+                }
                 Files.deleteIfExists(targetDir);
             } catch (Exception ignored) {
             }

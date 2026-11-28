@@ -16,6 +16,7 @@
 package org.noear.solon.codecli.api.web.settings;
 
 import org.noear.snack4.ONode;
+import org.noear.solon.ai.agent.history.HistoryMode;
 import org.noear.solon.ai.harness.extension.goal.GoalExtension;
 import org.noear.solon.ai.harness.extension.loop.LoopExtension;
 
@@ -257,6 +258,8 @@ public class WebSettingsController extends BaseSettingsController {
         try {
             engine.setCompressionThreshold(g.getCompressionThresholdMessages(), g.getCompressionThresholdPercent() / 100.0D);
             engine.setSessionWindowSize(g.getSessionWindowSize());
+            // 历史模式：无条件下发（清空即回到 final），下一轮新消息生效；会话自己选过的不受影响
+            engine.setHistoryPolicy(WorkspaceManager.resolveHistoryPolicy(g.getHistoryMode()));
             engine.setModelRetries(g.getModelRetries());
             engine.setMcpRetries(g.getMcpRetries());
             engine.setApiRetries(g.getApiRetries());
@@ -496,6 +499,12 @@ public class WebSettingsController extends BaseSettingsController {
                 g.setDefaultReasoningEffort(null);
             }
 
+            // 历史模式：归一为小写模式名（finalOnly 等别名归到 final），无法识别或传 null 都回到未设置
+            g.setHistoryMode(normalizeHistoryMode(g.getHistoryMode()));
+            if (tmp.hasKey("historyMode") && tmp.get("historyMode").isNull()) {
+                g.setHistoryMode(null);
+            }
+
             // 模型默认（上下文长度/并发数）：负数与非数一律归一为 0（=未设置）
             g.setModelDefaultContextLength(Math.max(0L, g.getModelDefaultContextLength()));
             g.setModelDefaultConcurrency(Math.max(0, g.getModelDefaultConcurrency()));
@@ -567,6 +576,12 @@ public class WebSettingsController extends BaseSettingsController {
     private static String normalizeDefaultEffort(String v) {
         String e = ReasoningSupportUtil.normalizeEffort(v);
         return "none".equals(e) ? null : e;
+    }
+
+    /** 历史模式归一：只认 final|digest|full|tiered（含别名），存小写模式名；空或非法 → null */
+    static String normalizeHistoryMode(String v) {
+        HistoryMode mode = HistoryMode.of(v);
+        return mode == null ? null : mode.code();
     }
 
     // ==================== 设置：皮肤 Skin ====================

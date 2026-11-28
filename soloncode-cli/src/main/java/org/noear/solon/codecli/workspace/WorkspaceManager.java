@@ -4,6 +4,9 @@ import org.noear.snack4.ONode;
 import org.noear.snack4.Feature;
 import org.noear.solon.Solon;
 import org.noear.solon.Utils;
+import org.noear.solon.ai.agent.history.HistoryMode;
+import org.noear.solon.ai.agent.history.HistoryPolicies;
+import org.noear.solon.ai.agent.history.HistoryPolicy;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.extension.queue.QueueExtension;
 import org.noear.solon.ai.harness.extension.steer.SteerExtension;
@@ -111,6 +114,15 @@ public class WorkspaceManager implements WorkspaceRegistry {
      */
     public static long resolveCompressionDefaultContextLength(long modelDefaultContextLength) {
         return modelDefaultContextLength > 0 ? modelDefaultContextLength : DEFAULT_COMPRESSION_CONTEXT_LENGTH;
+    }
+
+    /**
+     * 通用页「历史模式」（final|digest|full|tiered）→ 引擎缺省的会话历史策略。
+     * <p>空或无法识别时是 final（与旧版本一致）；参数用框架缺省值，保证全局与会话选同一模式时行为一致。</p>
+     */
+    public static HistoryPolicy resolveHistoryPolicy(String historyMode) {
+        HistoryMode mode = HistoryMode.of(historyMode);
+        return mode == null ? HistoryPolicies.finalOnly() : HistoryPolicies.of(mode);
     }
 
     public WorkspaceManager(AgentSettings defaultSettings) {
@@ -787,6 +799,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .maxTurns(wsSettings.getGeneral().getMaxTurns())
                 .autoRethink(wsSettings.getGeneral().isAutoRethink())
                 .sessionWindowSize(wsSettings.getGeneral().getSessionWindowSize())
+                .historyPolicy(resolveHistoryPolicy(wsSettings.getGeneral().getHistoryMode()))
                 .sessionProvider(new SessionManager(workspacePath))
                 .stateSource(stateSource)
                 // 压缩默认上下文窗口：通用页「模型默认-上下文长度」优先，未设置时保持 CLI 缺省 1m
