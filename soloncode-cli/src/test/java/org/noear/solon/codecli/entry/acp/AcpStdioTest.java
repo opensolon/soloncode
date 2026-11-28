@@ -35,6 +35,7 @@ import org.noear.solon.ai.chat.prompt.Prompt;
 import org.noear.solon.ai.chat.tool.ToolCall;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.HarnessResult;
+import org.noear.solon.ai.harness.InterruptMode;
 import org.noear.solon.ai.harness.command.CommandDispatcher;
 import org.noear.solon.ai.harness.command.CommandRegistry;
 import org.noear.solon.ai.harness.command.MarkdownCommand;
@@ -951,6 +952,10 @@ public class AcpStdioTest {
         JsonNode resp = promptFuture.get(30, TimeUnit.SECONDS);
         assertNull(resp.get("error"), "prompt error: " + resp);
         assertEquals("cancelled", resp.at("/result/stopReason").asText(), resp.toString());
+
+        // 客户端取消是用户停止（INTERRUPT_ALL 两段式：写带中断标记的收尾答复、暂停 goal），不是程序停流
+        verify(engine, timeout(5_000)).prepareInterrupt(backendSession(sessionId));
+        verify(engine, never()).interrupt(any(), eq(InterruptMode.CANCEL_STREAM));
 
         // 迟到的 allow 答复：不得落成 APPROVE / 续流决策
         ObjectNode late = client.mapper.createObjectNode();

@@ -5,15 +5,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.noear.snack4.ONode;
 import org.noear.solon.ai.agent.AgentSession;
+import org.noear.solon.ai.agent.AgentTrace;
+import org.noear.solon.ai.agent.react.ReActTrace;
 import org.noear.solon.ai.agent.react.intercept.HITLInterceptor;
 import org.noear.solon.ai.agent.react.intercept.HITLStrategy;
 import org.noear.solon.ai.agent.session.InMemoryAgentSession;
 import org.noear.solon.ai.chat.ChatConfig;
+import org.noear.solon.ai.chat.message.AssistantMessage;
+import org.noear.solon.ai.chat.message.ChatMessage;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.extension.goal.GoalExtension;
 import org.noear.solon.ai.harness.extension.goal.GoalSpec;
 import org.noear.solon.ai.harness.extension.goal.GoalStatus;
 import org.noear.solon.ai.harness.extension.queue.QueueExtension;
+import org.noear.solon.ai.harness.util.TraceUtil;
 import org.noear.solon.net.websocket.WebSocket;
 
 import com.sun.net.httpserver.HttpServer;
@@ -265,5 +270,52 @@ class DesktopHostFlowContractTest {
         await(() -> count("done") + count("error") >= 1, "本轮应以终态收尾：" + types());
         AgentSession session = engine.getSessionOrNull("104");
         assertEquals("plan", session.attrs().get(DesktopRunSink.SESSION_ATTR_RUN_MODE), "受理后写入运行模式");
+    }
+
+    /**
+     * 对话框点停止是用户停止：本轮写入一条带中断标记的收尾答复（下一轮加载历史时据此补中断标记、回放已完成的过程）。
+     * 若退化成程序停流（CANCEL_STREAM），这一轮只剩一条用户消息，下一轮模型看不出它被停过。
+     */
+    @Test
+    void interruptRunningChatWritesInterruptedClosing() throws Exception {
+        CountDownLatch requested = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            requested.countDown();
+            try {
+                release.await(30, TimeUnit.SECONDS); // 模型调用一直挂着，直到测试放行
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.sendResponseHeaders(500, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            WsGate gate = gate(null, "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/chat/completions");
+            WebSocket socket = socket("108");
+
+            gate.onMessage(socket, "{\"input\":\"hello\"}");
+            assertTrue(requested.await(30, TimeUnit.SECONDS), "本轮应已在调模型：" + types());
+            AgentSession session = engine.getSessionOrNull("108");
+
+            gate.onMessage(socket, "{\"input\":\"[(sec)interrupt]\"}");
+            release.countDown();
+            await(() -> engine.isIdle(session), "被停的一轮应收尾");
+            Thread.sleep(200);
+
+            ReActTrace trace = TraceUtil.getCurrentTrace(session);
+            assertNotNull(trace, "本轮应已建好 trace");
+            List<ChatMessage> messages = session.getMessages();
+            ChatMessage last = messages.get(messages.size() - 1);
+            assertTrue(last instanceof AssistantMessage, "末尾应是本轮的收尾答复：" + messages);
+            assertEquals(Boolean.TRUE, last.getMetadata().get(AgentTrace.META_INTERRUPTED), "收尾答复应带中断标记：" + last.getMetadata());
+            assertEquals(trace.getRunId(), String.valueOf(last.getMetadata().get(AgentTrace.META_RUN_ID)), "收尾答复应属于本轮");
+            assertEquals(1, messages.stream().filter(m -> m instanceof AssistantMessage).count(), "同一轮只留一条最终答复：" + messages);
+        } finally {
+            release.countDown();
+            server.stop(0);
+        }
     }
 }
