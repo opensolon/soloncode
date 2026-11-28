@@ -742,6 +742,10 @@ body {
 .task-group.is-error { border-left-color: var(--error-border); }
 /* 被中断（用户停止 / 进程退出后重启）：与未完成工具卡的 warn 图标同色，不算错误 */
 .task-group.is-interrupted { border-left-color: var(--color-warning); }
+/* 被停止的一轮：气泡下的说明 / 无正文时的分隔行（历史回放） */
+.msg-interrupted-note { opacity: 0.6; font-size: 12px; margin-top: 4px; }
+.msg-row.msg-run-stopped { justify-content: center; margin: 6px 0; }
+.msg-row.msg-run-stopped .msg-interrupted-note { margin-top: 0; color: var(--color-warning); }
 /* 左侧灰边透明热区：仅作为鼠标点击区域；键盘交互统一由可见标题承担。 */
 .task-group-rail { position: absolute; left: 0; top: 0; bottom: 0; width: 12px; z-index: 3; cursor: pointer; user-select: none; }
 .task-group:not(.is-error):not(.is-interrupted):has(.task-group-rail:hover) { border-left-color: var(--text-tertiary); }

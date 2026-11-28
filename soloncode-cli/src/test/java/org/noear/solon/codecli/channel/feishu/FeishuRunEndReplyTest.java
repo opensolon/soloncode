@@ -113,7 +113,7 @@ class FeishuRunEndReplyTest {
             } else {
                 f.link.flush();
                 assertEquals(Collections.singletonList("md:" + ("error".equals(terminal)
-                        ? "任务执行失败：boom" : "用户已取消任务。")), f.link.events);
+                        ? "任务执行失败：boom" : "已停止。")), f.link.events);
             }
             assertNull(f.link.bytes);
             turn.cleanup();

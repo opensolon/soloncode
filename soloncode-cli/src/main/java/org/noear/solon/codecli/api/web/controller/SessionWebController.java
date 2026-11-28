@@ -16,6 +16,7 @@
 package org.noear.solon.codecli.api.web.controller;
 
 import org.noear.snack4.ONode;
+import org.noear.solon.ai.agent.AgentTrace;
 import org.noear.solon.ai.agent.session.FileAgentSession;
 import org.noear.solon.ai.chat.ChatRole;
 import org.noear.solon.ai.chat.message.ChatMessage;
@@ -688,9 +689,18 @@ public class SessionWebController extends AbstractWebController {
 
         /* 运行 ID：同一轮任务产出的所有消息共享它。前端历史行据此打 data-run-id，
          * 删除/重跑才能把该轮的气泡、思考块、工具卡成批清掉；缺了它只能退化成「只删当前行」。 */
-        String runIdMeta = metaString(metadata, org.noear.solon.ai.agent.AgentTrace.META_RUN_ID);
+        String runIdMeta = metaString(metadata, AgentTrace.META_RUN_ID);
         if (Assert.isNotEmpty(runIdMeta)) {
             item.put("runId", runIdMeta);
+        }
+
+        /* 被用户停止的一轮的收尾答复：前端据此画「已停止」分隔线；partial 表示正文是停止前已流出的半截文本（要画气泡），
+         * 否则正文只是「已停止」文案，不画气泡。 */
+        if ("true".equals(metaString(metadata, AgentTrace.META_INTERRUPTED))) {
+            item.put("interrupted", true);
+            if ("true".equals(metaString(metadata, AgentTrace.META_PARTIAL))) {
+                item.put("partial", true);
+            }
         }
 
         // 解析附件元数据（图片文件名等），供历史消息恢复时渲染

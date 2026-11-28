@@ -731,6 +731,20 @@ function loadMessages(sess) {
                             lastUserRow.setAttribute('data-run-id', m.runId);
                         }
                     }
+                } else if (m.role === 'ASSISTANT' && m.interrupted && !m.partial) {
+                    /* 被停止的一轮、正文只是「已停止」文案（或为空）：不画气泡，画一条「已中断」分隔行。
+                     * 记成末尾行：后面回放了执行过程时，会和气泡一样被挪到末尾（排在工具卡之后）。 */
+                    resetStreamState(sess);
+                    var stopRow = document.createElement('div');
+                    stopRow.className = 'msg-row msg-run-stopped';
+                    stopRow.setAttribute('data-interrupted', '');
+                    if (m.runId) stopRow.setAttribute('data-run-id', m.runId);
+                    var stopText = document.createElement('span');
+                    stopText.className = 'msg-interrupted-note';
+                    stopText.textContent = I18n.t('msg.taskInterruptedHint');
+                    stopRow.appendChild(stopText);
+                    sess.container.appendChild(stopRow);
+                    gate.lastAssistantRow = stopRow;
                 } else if (m.role === 'ASSISTANT') {
                     var isConsecutive = (i > 0 && msgs[i - 1].role === 'ASSISTANT');
                     if (!isConsecutive) resetStreamState(sess);
@@ -759,6 +773,16 @@ function loadMessages(sess) {
                     }
                     // 显示时间戳（连续助手消息取最后一条的时间）
                     setAssistantTime(sess, m.createdAt);
+                    /* 被停止的一轮、正文是停止前已流出的半截文本：气泡下补一句「已中断」（非半截的走上面的分隔行） */
+                    if (m.interrupted && gate.lastAssistantRow) {
+                        gate.lastAssistantRow.setAttribute('data-interrupted', '');
+                        if (el && el.parentNode && !el.parentNode.querySelector('.msg-interrupted-note')) {
+                            var note = document.createElement('div');
+                            note.className = 'msg-interrupted-note';
+                            note.textContent = I18n.t('msg.taskInterruptedHint');
+                            el.parentNode.appendChild(note);
+                        }
+                    }
                 }
             }
             // 恢复真实容器，一次性移入所有子节点

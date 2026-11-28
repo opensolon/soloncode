@@ -8,6 +8,7 @@ import org.noear.solon.ai.chat.ChatConfig;
 import org.noear.solon.ai.chat.ChatModel;
 import org.noear.solon.ai.chat.prompt.Prompt;
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.harness.InterruptPlan;
 import org.noear.solon.codecli.channel.Channel;
 import org.noear.solon.codecli.channel.ImStatus;
 import org.noear.solon.codecli.channel.ChannelReply;
@@ -27,6 +28,7 @@ import org.noear.solon.codecli.workspace.WorkspaceContext;
 import org.noear.solon.core.util.Assert;
 import org.noear.solon.core.util.RunUtil;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledFuture;
@@ -257,7 +259,7 @@ public class WebStreamBuilder {
      * 回执只保留本轮路由快照，不会在延迟执行时读取或改写新一轮的终态门。
      */
     Runnable prepareCanceledReply(WorkspaceContext context, AgentSession session) {
-        return prepareTextReply(context, session.getSessionId(), "用户已取消任务。", true, session, null);
+        return prepareTextReply(context, session.getSessionId(), canceledText(session), true, session, null);
     }
 
     private void sendTextReply(WorkspaceContext context, String sessionId, String text, boolean isFinal,
@@ -280,10 +282,22 @@ public class WebStreamBuilder {
         }
     }
 
+    /**
+     * 取消终态的回执文案：与引擎写入会话的取消消息同一来源（按会话语言）；
+     * 会话取不到语言（如未挂上下文）时用缺省语言
+     */
+    static String canceledText(AgentSession session) {
+        try {
+            return InterruptPlan.cancelText(session);
+        } catch (RuntimeException e) {
+            return InterruptPlan.cancelText((Locale) null);
+        }
+    }
+
     /** 取消终态：与失败同路，保证 IM 端不会停在「已读不回」。 */
     public void replyCanceledToBoundChannels(WorkspaceContext wsContext, AgentSession session) {
         if (session == null) return;
-        replyToBoundChannel(wsContext, session.getSessionId(), "用户已取消任务。", true);
+        replyToBoundChannel(wsContext, session.getSessionId(), canceledText(session), true);
     }
 
     /** 命令在已有任务运行时使用自己的回复目标，不覆盖运行任务的路由。 */

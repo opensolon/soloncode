@@ -1997,7 +1997,12 @@ function replayLastTrace(sess, data, anchorRow) {
 
     var replayRow = sess.currentBubbleEl ? $(sess.currentBubbleEl).closest('.msg-row')[0] : null;
 
-    if (canMerge && replayRow && replayRow !== anchorRow) {
+    if (canMerge && replayRow && replayRow !== anchorRow && $(anchorRow).hasClass('msg-run-stopped')) {
+        /* 锚点是「已中断」分隔行（被停止的一轮没有正文气泡）：过程行挪到分隔行之前，按孤立回放行处理 */
+        anchorRow.parentNode.insertBefore(replayRow, anchorRow);
+        markOrphanReplayRow(replayRow);
+        resetStreamState(sess);
+    } else if (canMerge && replayRow && replayRow !== anchorRow) {
         mergeReplayRowInto(sess, replayRow, anchorRow);
         // 内容已搬走，流状态指向的节点已失效
         resetStreamState(sess);

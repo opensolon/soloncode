@@ -239,8 +239,8 @@ class ImageReplyLifecycleTest {
         f.builder.replyCanceledToBoundChannels(f.context, f.session);
         f.builder.replyRunEnd(f.context, f.session, turn, "run", withImage("迟到"), false);
         f.builder.replyErrorToBoundChannels(f.context, f.session, new IOException("boom"));
-        verify(f.origin).sendReply("s1", "用户已取消任务。", true, "user", "target", "message");
-        verify(f.other).sendReply("s1", "用户已取消任务。", true);
+        verify(f.origin).sendReply("s1", "已停止。", true, "user", "target", "message");
+        verify(f.other).sendReply("s1", "已停止。", true);
         f.assertNoStructured();
         assertFalse(turn.canClaim("run"));
         turn.cleanup();
@@ -514,7 +514,7 @@ class ImageReplyLifecycleTest {
             cancelSending.countDown();
             assertTrue(releaseCancel.await(5, TimeUnit.SECONDS));
             return null;
-        }).when(f.origin).sendReply("s1", "用户已取消任务。", true, "user", "target", "message");
+        }).when(f.origin).sendReply("s1", "已停止。", true, "user", "target", "message");
         ExecutorService workers = Executors.newFixedThreadPool(2);
         try {
             Future<?> canceled = workers.submit(() -> f.builder.replyCanceledToBoundChannels(f.context, f.session));
@@ -528,8 +528,8 @@ class ImageReplyLifecycleTest {
             ended.get(5, TimeUnit.SECONDS);
             releaseCancel.countDown();
             canceled.get(5, TimeUnit.SECONDS);
-            verify(f.origin).sendReply("s1", "用户已取消任务。", true, "user", "target", "message");
-            verify(f.other).sendReply("s1", "用户已取消任务。", true);
+            verify(f.origin).sendReply("s1", "已停止。", true, "user", "target", "message");
+            verify(f.other).sendReply("s1", "已停止。", true);
             f.assertNoStructured();
             assertFalse(turn.canClaim("run"));
             assertFalse(turn.isImagesAllowed());
@@ -574,7 +574,7 @@ class ImageReplyLifecycleTest {
             assertFalse(Thread.holdsLock(f.session.attrs()));
             assertTrue(snapshotReturned.get(), "取消回执必须在持久化完成之后发送");
             return null;
-        }).when(f.origin).sendReply("s1", "用户已取消任务。", true, "user", "target", "message");
+        }).when(f.origin).sendReply("s1", "已停止。", true, "user", "target", "message");
         doAnswer(invocation -> {
             assertFalse(Thread.holdsLock(f.attrs), "持久化不能扩大 attrs 临界区");
             snapshotEntered.countDown();
@@ -592,15 +592,15 @@ class ImageReplyLifecycleTest {
 
             releaseSnapshot.countDown();
             assertTrue(canceled.get(5, TimeUnit.SECONDS));
-            verify(f.origin, timeout(5_000)).sendReply("s1", "用户已取消任务。", true, "user", "target", "message");
-            verify(f.other, timeout(5_000)).sendReply("s1", "用户已取消任务。", true);
+            verify(f.origin, timeout(5_000)).sendReply("s1", "已停止。", true, "user", "target", "message");
+            verify(f.other, timeout(5_000)).sendReply("s1", "已停止。", true);
             assertFalse(old.isImagesAllowed());
             assertEquals(Boolean.TRUE, f.attrs.get(WebStreamBuilder.ATTR_IM_TERMINAL_SENT));
 
             // 重复 Stop：不再写取消历史、不重复回执
             assertTrue(gate.interruptSession(f.context, "s1"));
             verify(f.session).updateSnapshot();
-            verify(f.origin, times(1)).sendReply("s1", "用户已取消任务。", true, "user", "target", "message");
+            verify(f.origin, times(1)).sendReply("s1", "已停止。", true, "user", "target", "message");
 
             // 迟到的成功（绕过屏障直接投递）也被终态去重门挡下
             f.builder.replyRunEnd(f.context, f.session, old, "run", withImage("迟到成功"), false);
@@ -680,8 +680,8 @@ class ImageReplyLifecycleTest {
             f.builder.replyRunEnd(f.context, f.session, turn, "run", withImage("迟到成功"), false);
             f.assertNoStructured();
             verify(f.session).updateSnapshot();
-            verify(f.origin).sendReply("s1", "用户已取消任务。", true, "user", "target", "message");
-            verify(f.other).sendReply("s1", "用户已取消任务。", true);
+            verify(f.origin).sendReply("s1", "已停止。", true, "user", "target", "message");
+            verify(f.other).sendReply("s1", "已停止。", true);
         } finally {
             SessionRuns.cancelAll(f.session);
             turn.cleanup();
@@ -697,8 +697,8 @@ class ImageReplyLifecycleTest {
         f.attrs.put(HostAttrs.ATTR_REPLY_ROUTE, replacement);
         delivery.run();
         delivery.run();
-        verify(f.origin).sendReply("s1", "用户已取消任务。", true, "user", "target", "message");
-        verify(f.other).sendReply("s1", "用户已取消任务。", true);
+        verify(f.origin).sendReply("s1", "已停止。", true, "user", "target", "message");
+        verify(f.other).sendReply("s1", "已停止。", true);
         assertSame(replacement, f.attrs.get(HostAttrs.ATTR_REPLY_ROUTE));
     }
 
@@ -859,7 +859,7 @@ class ImageReplyLifecycleTest {
                 assertEquals("new", reply.getRunId());
                 assertSnapshot(newImage, reply);
             } else {
-                String expected = "cancel".equals(action) ? "用户已取消任务。" : "任务执行失败：prepare boom";
+                String expected = "cancel".equals(action) ? "已停止。" : "任务执行失败：prepare boom";
                 verify(f.origin).sendReply("s1", expected, true, "user", "target", "message");
                 verify(f.other).sendReply("s1", expected, true);
                 f.assertNoStructured();
