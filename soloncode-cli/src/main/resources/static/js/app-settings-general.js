@@ -356,8 +356,9 @@
                 generalLoaded = true;
                 var d = resp.data;
                 $('#generalSessionWindowSize').val(d.sessionWindowSize != null ? formatNum(d.sessionWindowSize) : '');
-                // 历史模式：空与 final 同义（下拉里的「精简」选项值为空）
-                $('#generalHistoryMode').val(d.historyMode && d.historyMode !== 'final' ? d.historyMode : '');
+                // 历史模式：下拉里「精简」选项值为空；不在选项里的值（simple、旧的 final 或任何无法识别的值）都显示为精简，与后端 HistoryMode.of 口径一致
+                var historyMode = d.historyMode || '';
+                $('#generalHistoryMode').val(Object.prototype.hasOwnProperty.call(HISTORY_MODE_HINT_KEYS, historyMode) ? historyMode : '');
                 updateHistoryModeUI();
                 $('#generalCompressionMsgs').val((d.compressionThresholdMessages ?? d.summaryWindowSize) != null ? formatNum(d.compressionThresholdMessages ?? d.summaryWindowSize) : '');
                 $('#generalCompressionPct').val(d.compressionThresholdPercent != null ? formatNum(d.compressionThresholdPercent) : '');

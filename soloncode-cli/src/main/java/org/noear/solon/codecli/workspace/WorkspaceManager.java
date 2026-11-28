@@ -117,12 +117,11 @@ public class WorkspaceManager implements WorkspaceRegistry {
     }
 
     /**
-     * 通用页「历史模式」（final|digest|full|tiered）→ 引擎缺省的会话历史策略。
-     * <p>空或无法识别时是 final（与旧版本一致）；参数用框架缺省值，保证全局与会话选同一模式时行为一致。</p>
+     * 通用页「历史模式」（simple|digest|full|tiered）→ 引擎缺省的会话历史策略。
+     * <p>空或无法识别时是 simple（{@link HistoryMode#of} 的口径）；参数用框架缺省值。</p>
      */
     public static HistoryPolicy resolveHistoryPolicy(String historyMode) {
-        HistoryMode mode = HistoryMode.of(historyMode);
-        return mode == null ? HistoryPolicies.finalOnly() : HistoryPolicies.of(mode);
+        return HistoryPolicies.of(HistoryMode.of(historyMode));
     }
 
     public WorkspaceManager(AgentSettings defaultSettings) {

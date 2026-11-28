@@ -41,24 +41,26 @@ public class HistoryModeSettingsTest {
     };
 
     @Test
-    @DisplayName("保存时归一：只认四个模式名（含别名），存小写；空或非法回到未设置")
+    @DisplayName("保存时归一：存小写模式名，无法识别的（含旧名 final）按 simple；空回到未设置")
     void normalizeHistoryMode() {
         assertNull(WebSettingsController.normalizeHistoryMode(null));
         assertNull(WebSettingsController.normalizeHistoryMode(""));
-        assertNull(WebSettingsController.normalizeHistoryMode("bogus"));
-        assertEquals("final", WebSettingsController.normalizeHistoryMode("finalOnly"));
+        assertNull(WebSettingsController.normalizeHistoryMode("  "));
+        assertEquals("simple", WebSettingsController.normalizeHistoryMode("bogus"));
+        assertEquals("simple", WebSettingsController.normalizeHistoryMode("final"));
+        assertEquals("simple", WebSettingsController.normalizeHistoryMode(" Simple "));
         assertEquals("tiered", WebSettingsController.normalizeHistoryMode(" TIERED "));
         assertEquals("full", WebSettingsController.normalizeHistoryMode("full"));
         assertEquals("digest", WebSettingsController.normalizeHistoryMode("Digest"));
     }
 
     @Test
-    @DisplayName("引擎缺省策略：未设置或非法是 finalOnly（与旧版本一致），其余按模式取框架缺省参数")
+    @DisplayName("引擎缺省策略：未设置或无法识别（含旧名 final）是 simple，其余按模式取框架缺省参数")
     void resolveHistoryPolicy() {
-        assertEquals(HistoryMode.FINAL, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy(null)));
-        assertEquals(HistoryMode.FINAL, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy("")));
-        assertEquals(HistoryMode.FINAL, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy("bogus")));
-        assertEquals(HistoryMode.FINAL, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy("final")));
+        assertEquals(HistoryMode.SIMPLE, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy(null)));
+        assertEquals(HistoryMode.SIMPLE, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy("")));
+        assertEquals(HistoryMode.SIMPLE, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy("bogus")));
+        assertEquals(HistoryMode.SIMPLE, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy("final")));
 
         for (HistoryMode mode : HistoryMode.values()) {
             assertEquals(mode, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy(mode.code())));
@@ -109,6 +111,9 @@ public class HistoryModeSettingsTest {
         String general = read(STATIC_DIR.resolve("js/app-settings-general.js"));
         assertTrue(general.contains("historyMode: $('#generalHistoryMode').val() || null"));
         assertTrue(general.contains("$('#generalHistoryMode').val("));
+        assertTrue(general.contains("Object.prototype.hasOwnProperty.call(HISTORY_MODE_HINT_KEYS, historyMode) ? historyMode : ''"),
+                "读到不在选项里的值（simple、旧的 final）显示为精简，不能显示空白");
+        assertFalse(general.contains("'final'"), "前端不再特判旧名 final");
         assertTrue(general.contains("$('#generalSessionWindowSize').prop('disabled', !finalMode)"));
         for (String key : I18N_KEYS) {
             if (key.endsWith("Desc")) {
@@ -134,6 +139,12 @@ public class HistoryModeSettingsTest {
             }
             assertTrue(node.get("general.conversation.historyWindowSizePlaceholder").getString().startsWith("12"),
                     f.getName());
+            if ("en.json".equals(f.getName())) {
+                //模式名跟代码名 simple 对应，不再照 final 直译
+                assertTrue(node.get("general.conversation.historyModeFinal").getString().startsWith("Simple"));
+                assertFalse(node.get("general.conversation.historyModeDigestDesc").getString().contains("than final"));
+                assertFalse(node.get("general.conversation.descNonFinal").getString().contains("final mode"));
+            }
             assertFalse(node.hasKey("general.conversation.historyModeDesc"), f.getName() + " 残留通用说明");
             assertFalse(node.hasKey("toolbar.historyMode"), f.getName() + " 残留会话级文案");
             assertFalse(node.hasKey("toolbar.history.auto"), f.getName() + " 残留会话级文案");

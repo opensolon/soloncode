@@ -499,7 +499,7 @@ public class WebSettingsController extends BaseSettingsController {
                 g.setDefaultReasoningEffort(null);
             }
 
-            // 历史模式：归一为小写模式名（finalOnly 等别名归到 final），无法识别或传 null 都回到未设置
+            // 历史模式：归一为小写模式名（无法识别的按 simple），空或传 null 回到未设置
             g.setHistoryMode(normalizeHistoryMode(g.getHistoryMode()));
             if (tmp.hasKey("historyMode") && tmp.get("historyMode").isNull()) {
                 g.setHistoryMode(null);
@@ -578,10 +578,9 @@ public class WebSettingsController extends BaseSettingsController {
         return "none".equals(e) ? null : e;
     }
 
-    /** 历史模式归一：只认 final|digest|full|tiered（含别名），存小写模式名；空或非法 → null */
+    /** 历史模式归一：存 simple|digest|full|tiered 小写模式名（无法识别的按 simple）；空 → null（未设置） */
     static String normalizeHistoryMode(String v) {
-        HistoryMode mode = HistoryMode.of(v);
-        return mode == null ? null : mode.code();
+        return v == null || v.trim().isEmpty() ? null : HistoryMode.of(v).code();
     }
 
     // ==================== 设置：皮肤 Skin ====================
