@@ -133,7 +133,7 @@
     function resetLlmForm() {
         llmEditName = null;
         $llmSaveBtn.text(I18n.t('common.save'));
-        $('#llmStandard, #llmApiUrl, #llmApiKey, #llmModel, #llmName, #llmTimeout, #llmContextLength, #llmConcurrency, #llmDefaultOptions, #llmInputModalities').val('');
+        $('#llmStandard, #llmApiUrl, #llmApiKey, #llmHeaders, #llmModel, #llmName, #llmTimeout, #llmContextLength, #llmConcurrency, #llmDefaultOptions, #llmInputModalities').val('');
         $('#llmProvider').val('');
         $('#llmIsDefaultModel').prop('checked', false);
         setScopeValue('llmScope', 'user');
@@ -150,6 +150,7 @@
             $('#llmApiKey').val('');
         }
         $('#llmApiKey').attr('placeholder', item.apiKey ? I18n.t('llm.apiKeyHint') : 'sk-...');
+        $('#llmHeaders').val(headersToText(item.headers));
         if (item.model) $('#llmModel').val(item.model);
         if (item.name) $('#llmName').val(item.name);
         if (item.scope) setScopeValue('llmScope', item.scope);
@@ -175,6 +176,21 @@
         $('#llmInputModalities').val($.isArray(item.inputModalities) ? item.inputModalities.join(',') : '');
     }
 
+    // 自定义请求头：每行一个 "名称=值"，与供应商编辑页一致
+    function headersToText(headers) {
+        if (!headers) return '';
+        return Object.keys(headers).map(function (k) { return k + '=' + headers[k]; }).join('\n');
+    }
+
+    function readLlmHeaders() {
+        var parsed = parseKvLines($('#llmHeaders').val());
+        var headers = {};
+        Object.keys(parsed).forEach(function (k) {
+            if (k && parsed[k]) headers[k] = parsed[k];
+        });
+        return headers;
+    }
+
     function buildLlmBodyObj() {
         var apiUrl = $('#llmApiUrl').val().trim();
         var apiKey = $('#llmApiKey').val().trim();
@@ -185,6 +201,8 @@
         if (!apiUrl || !model || !alias) { showToast(I18n.t('llm.requiredFields'), 'error'); return null; }
         var bodyObj = { apiUrl: apiUrl, model: model, name: alias, standard: standard, scope: $('#llmScope').val() || 'user' };
         if (apiKey) bodyObj.apiKey = apiKey;
+        // 自定义请求头总是提交：空对象表示清掉
+        bodyObj.headers = readLlmHeaders();
         if (timeout) bodyObj.timeout = timeout;
         var contextLengthRaw = $('#llmContextLength').val().trim().replace(/[, _]/g, '');
         var contextLength = contextLengthRaw;
@@ -326,7 +344,7 @@
         $btn.prop('disabled', true).html('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> ' + I18n.t('llm.testing'));
         $llmCheckResult.hide();
 
-        $.ajax({ url: '/web/settings/llm/models/fetch', type: 'POST', contentType: 'application/json', data: JSON.stringify({ apiUrl: apiUrl, apiKey: $('#llmApiKey').val().trim(), standard: $('#llmStandard').val(), model: ($('#llmModel').val() || '').trim() }), timeout: 30000, dataType: 'json' })
+        $.ajax({ url: '/web/settings/llm/models/fetch', type: 'POST', contentType: 'application/json', data: JSON.stringify({ apiUrl: apiUrl, apiKey: $('#llmApiKey').val().trim(), standard: $('#llmStandard').val(), model: ($('#llmModel').val() || '').trim(), headers: JSON.stringify(readLlmHeaders()) }), timeout: 30000, dataType: 'json' })
             .done(function (resp) {
                 var ok = resp.code === 200;
                 var msg = ok ? resp.data : (I18n.t('llm.testFailed') + ': ' + (resp.description || I18n.t('toast.unknownError')));

@@ -110,6 +110,7 @@ public class LlmSettingController extends BaseSettingsController {
         item.put("model", config.getModel());
         item.put("name", config.getNameOrModel());
         item.put("apiKey", config.getApiKey());
+        item.put("headers", config.getHeaders());
         item.put("standard", config.getStandardOrProvider());
         item.put("scope", config.getScope() != null ? config.getScope() : AgentFlags.SCOPE_USER);
         item.put("provider", config.getProvider());  // 所属供应商
@@ -138,18 +139,21 @@ public class LlmSettingController extends BaseSettingsController {
      */
     @Post
     @Mapping("/web/settings/llm/models/fetch")
-    public Result llmModelsFetch(String apiUrl, String apiKey, String standard, String model) {
+    public Result llmModelsFetch(String apiUrl, String apiKey, String standard, String model, @Param("headers") String headersJson) {
         if (Assert.isEmpty(apiUrl)) {
             return Result.failure("apiUrl is required");
         }
 
         try {
-            ChatModel chatModel = ChatModel.of(apiUrl)
+            ChatModel.Builder builder = ChatModel.of(apiUrl)
                     .apiKey(apiKey)
                     .standard(standard)
                     .model(model)
-                    .userAgent(settings().getGeneral().getUserAgent())
-                    .build();
+                    .userAgent(settings().getGeneral().getUserAgent());
+            if (Assert.isNotEmpty(headersJson)) {
+                builder.headerSet(parseHeaders(ONode.ofJson(headersJson)));
+            }
+            ChatModel chatModel = builder.build();
 
             chatModel.prompt("hi").call();
 

@@ -58,6 +58,24 @@ public class LlmMediaFieldsTest {
     }
 
     @Test
+    void modelHeadersBindFromJsonBody() {
+        // 模型编辑页提交的 headers 对象要能绑定到 ModelDo（@Body 走同一套反序列化）
+        ModelDo config = ONode.ofJson("{\"model\":\"m\",\"headers\":{\"X-A\":\"1\",\"X-B\":\"2\"}}").toBean(ModelDo.class);
+        assertEquals("1", config.getHeaders().get("X-A"));
+        assertEquals("2", config.getHeaders().get("X-B"));
+    }
+
+    @Test
+    void modelFormHasHeaders() throws Exception {
+        String html = new String(Files.readAllBytes(Paths.get("src/main/resources/static/web.html")), StandardCharsets.UTF_8);
+        assertTrue(html.contains("id=\"llmHeaders\""));
+        assertFalse(html.contains("provider.headersHint"));
+        String js = new String(Files.readAllBytes(Paths.get("src/main/resources/static/js/app-settings-llm.js")), StandardCharsets.UTF_8);
+        assertTrue(js.contains("bodyObj.headers = readLlmHeaders()"));
+        assertTrue(js.contains("headersToText(item.headers)"));
+    }
+
+    @Test
     void webFormHasTheField() throws Exception {
         String html = new String(Files.readAllBytes(Paths.get("src/main/resources/static/web.html")), StandardCharsets.UTF_8);
         assertTrue(html.contains("id=\"llmInputModalities\""));
