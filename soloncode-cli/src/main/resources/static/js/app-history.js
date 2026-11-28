@@ -731,20 +731,6 @@ function loadMessages(sess) {
                             lastUserRow.setAttribute('data-run-id', m.runId);
                         }
                     }
-                } else if (m.role === 'ASSISTANT' && m.interrupted && !m.partial) {
-                    /* 被停止的一轮、正文只是「已停止」文案（或为空）：不画气泡，画一条「已中断」分隔行。
-                     * 记成末尾行：后面回放了执行过程时，会和气泡一样被挪到末尾（排在工具卡之后）。 */
-                    resetStreamState(sess);
-                    var stopRow = document.createElement('div');
-                    stopRow.className = 'msg-row msg-run-stopped';
-                    stopRow.setAttribute('data-interrupted', '');
-                    if (m.runId) stopRow.setAttribute('data-run-id', m.runId);
-                    var stopText = document.createElement('span');
-                    stopText.className = 'msg-interrupted-note';
-                    stopText.textContent = I18n.t('msg.taskInterruptedHint');
-                    stopRow.appendChild(stopText);
-                    sess.container.appendChild(stopRow);
-                    gate.lastAssistantRow = stopRow;
                 } else if (m.role === 'ASSISTANT') {
                     var isConsecutive = (i > 0 && msgs[i - 1].role === 'ASSISTANT');
                     if (!isConsecutive) resetStreamState(sess);
@@ -758,29 +744,34 @@ function loadMessages(sess) {
                     if (gate.lastAssistantRow && m.runId && !gate.lastAssistantRow.getAttribute('data-run-id')) {
                         gate.lastAssistantRow.setAttribute('data-run-id', m.runId);
                     }
-                    sess.reasonBuffer = isConsecutive ? sess.reasonBuffer + '\n\n' + m.content : m.content;
-                    // 与流结束路径统一：先写入 MD；高亮/mermaid 循环后对真实容器统一跑一次
-                    if (typeof finalizeMdElement === 'function') {
-                        // 临时容器阶段只做 MD 解析，避免过早 ensureHljs/mermaid
-                        el.classList.remove('md-streaming');
-                        el.setAttribute('data-md-raw', sess.reasonBuffer);
-                        el.innerHTML = renderMd(sess.reasonBuffer);
-                        if (typeof addCodeBlockButtons === 'function') addCodeBlockButtons(el);
-                    } else {
-                        el.setAttribute('data-md-raw', sess.reasonBuffer);
-                        $(el).html(renderMd(sess.reasonBuffer));
-                        if (typeof addCodeBlockButtons === 'function') addCodeBlockButtons(el);
+                    /* 被停止的一轮：正文只是停止文案（或为空）时不画正文，只画下面的「已停止」块；
+                     * 空的 .md-content（无 data-md-raw）由样式隐藏，与实时流停止后的气泡一致 */
+                    var stopOnly = !!(m.interrupted && !m.partial);
+                    if (!stopOnly) {
+                        sess.reasonBuffer = isConsecutive ? sess.reasonBuffer + '\n\n' + m.content : m.content;
+                        // 与流结束路径统一：先写入 MD；高亮/mermaid 循环后对真实容器统一跑一次
+                        if (typeof finalizeMdElement === 'function') {
+                            // 临时容器阶段只做 MD 解析，避免过早 ensureHljs/mermaid
+                            el.classList.remove('md-streaming');
+                            el.setAttribute('data-md-raw', sess.reasonBuffer);
+                            el.innerHTML = renderMd(sess.reasonBuffer);
+                            if (typeof addCodeBlockButtons === 'function') addCodeBlockButtons(el);
+                        } else {
+                            el.setAttribute('data-md-raw', sess.reasonBuffer);
+                            $(el).html(renderMd(sess.reasonBuffer));
+                            if (typeof addCodeBlockButtons === 'function') addCodeBlockButtons(el);
+                        }
                     }
                     // 显示时间戳（连续助手消息取最后一条的时间）
                     setAssistantTime(sess, m.createdAt);
-                    /* 被停止的一轮、正文是停止前已流出的半截文本：气泡下补一句「已中断」（非半截的走上面的分隔行） */
+                    /* 被停止的一轮：与实时流一致，正文（半截文本）之后是一个「已停止。」错误块
+                     * （实时流里它来自 WebRunSink.onUserStop 发的 system.error）。
+                     * 回放的执行过程会并到这一行的最前面，顺序同样是「过程 → 正文 → 已停止」。 */
                     if (m.interrupted && gate.lastAssistantRow) {
                         gate.lastAssistantRow.setAttribute('data-interrupted', '');
-                        if (el && el.parentNode && !el.parentNode.querySelector('.msg-interrupted-note')) {
-                            var note = document.createElement('div');
-                            note.className = 'msg-interrupted-note';
-                            note.textContent = I18n.t('msg.taskInterruptedHint');
-                            el.parentNode.appendChild(note);
+                        var stopText = m.stopText || (stopOnly ? m.content : '');
+                        if (stopText && !$(gate.lastAssistantRow).find('.msg-content > .chunk-error').length) {
+                            insertBeforeActions(sess, $('<div>').addClass('chunk-error').text(stopText)[0]);
                         }
                     }
                 }

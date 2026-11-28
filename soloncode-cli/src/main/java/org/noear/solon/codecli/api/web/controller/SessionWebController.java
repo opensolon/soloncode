@@ -21,6 +21,7 @@ import org.noear.solon.ai.agent.session.FileAgentSession;
 import org.noear.solon.ai.chat.ChatRole;
 import org.noear.solon.ai.chat.message.ChatMessage;
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.harness.InterruptPlan;
 import org.noear.solon.annotation.Get;
 import org.noear.solon.annotation.Mapping;
 import org.noear.solon.annotation.Post;
@@ -635,11 +636,13 @@ public class SessionWebController extends AbstractWebController {
      * @param session 会话实例
      * @return 消息列表
      */
-    private List<Map> readMessagesFromSession(org.noear.solon.ai.agent.AgentSession session) {
+    List<Map> readMessagesFromSession(org.noear.solon.ai.agent.AgentSession session) {
         /* getMessages() 返回的是会话内部的活列表（非副本、无同步）：Agent 线程可能正在 addMessage 追加，
          * 必须先快照再遍历，否则并发下会抛 ConcurrentModificationException。 */
         List<ChatMessage> messages = new ArrayList<>(session.getMessages());
         List<Map> data = new ArrayList<>(messages.size());
+        // 被停止一轮的「已停止」文案：与实时流（WebRunSink.onUserStop）同一来源、同一语言
+        String stopText = InterruptPlan.cancelText(session);
 
         for (ChatMessage msg : messages) {
             if (msg == null || msg.getRole() == null || msg.getRole() == ChatRole.SYSTEM) {
@@ -649,11 +652,15 @@ public class SessionWebController extends AbstractWebController {
 
             String content = MessageLineUtil.readContent(msg);
             if (content == null) {
-                continue;
+                // 被停止一轮的收尾答复正文可为空（执行线程补写的），仍要保留：前端靠它画「已停止」块
+                if ("true".equals(metaString(msg.getMetadata(), AgentTrace.META_INTERRUPTED)) == false) {
+                    continue;
+                }
+                content = "";
             }
 
             data.add(buildMessageItem(msg.getRole().name(), content,
-                    String.valueOf(msg.getCreatedAt()), msg.getMetadata()));
+                    String.valueOf(msg.getCreatedAt()), msg.getMetadata(), stopText));
         }
 
         return data;
@@ -666,10 +673,11 @@ public class SessionWebController extends AbstractWebController {
      * @param content   正文
      * @param createdAt 创建时间戳（字符串形式，前端两种都能解析，保持既有接口契约）
      * @param metadata  消息元数据
+     * @param stopText  被停止一轮的「已停止」文案
      * @return 前端视图
      */
     private Map<String, Object> buildMessageItem(String role, String content, String createdAt,
-                                                 Map<String, Object> metadata) {
+                                                 Map<String, Object> metadata, String stopText) {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("role", role);
         item.put("content", content);
@@ -694,10 +702,11 @@ public class SessionWebController extends AbstractWebController {
             item.put("runId", runIdMeta);
         }
 
-        /* 被用户停止的一轮的收尾答复：前端据此画「已停止」分隔线；partial 表示正文是停止前已流出的半截文本（要画气泡），
-         * 否则正文只是「已停止」文案，不画气泡。 */
+        /* 被用户停止的一轮的收尾答复：前端据此在气泡里画一个 stopText 错误块（与实时流停止时一致）；
+         * partial 表示正文是停止前已流出的半截文本（要画正文），否则正文只是停止文案，不画正文。 */
         if ("true".equals(metaString(metadata, AgentTrace.META_INTERRUPTED))) {
             item.put("interrupted", true);
+            item.put("stopText", stopText);
             if ("true".equals(metaString(metadata, AgentTrace.META_PARTIAL))) {
                 item.put("partial", true);
             }
