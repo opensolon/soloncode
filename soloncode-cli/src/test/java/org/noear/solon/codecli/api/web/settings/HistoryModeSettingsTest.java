@@ -107,6 +107,12 @@ public class HistoryModeSettingsTest {
         assertEquals(0, count(html, "model-history-row"), "对话区不提供会话级历史模式");
         assertTrue(html.contains("placeholder=\"12（默认）\""), "历史窗口占位提示应为实际缺省 12");
         assertFalse(html.contains("general.conversation.historyModeDesc"), "不再有不随模式变化的通用说明");
+        int simpleAt = html.indexOf("<option value=\"\" data-i18n=\"general.conversation.historyModeFinal\"");
+        int digestAt = html.indexOf("<option value=\"digest\"");
+        int tieredAt = html.indexOf("<option value=\"tiered\"");
+        int fullAt = html.indexOf("<option value=\"full\"");
+        assertTrue(simpleAt >= 0 && simpleAt < digestAt && digestAt < tieredAt && tieredAt < fullAt,
+                "下拉按从简到繁排列：精简 → 摘要 → 分层 → 完整（与 HistoryMode 常量顺序一致）");
 
         String general = read(STATIC_DIR.resolve("js/app-settings-general.js"));
         assertTrue(general.contains("historyMode: $('#generalHistoryMode').val() || null"));

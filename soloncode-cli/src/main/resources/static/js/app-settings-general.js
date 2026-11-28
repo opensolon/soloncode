@@ -327,8 +327,8 @@
     var HISTORY_MODE_HINT_KEYS = {
         '': 'general.conversation.historyModeFinalDesc',
         digest: 'general.conversation.historyModeDigestDesc',
-        full: 'general.conversation.historyModeFullDesc',
-        tiered: 'general.conversation.historyModeTieredDesc'
+        tiered: 'general.conversation.historyModeTieredDesc',
+        full: 'general.conversation.historyModeFullDesc'
     };
 
     function setI18nText($el, key) {
