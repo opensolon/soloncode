@@ -33,7 +33,6 @@ public class HistoryModeSettingsTest {
             "general.conversation.historyModeDigest",
             "general.conversation.historyModeFull",
             "general.conversation.historyModeTiered",
-            "general.conversation.historyModeDesc",
             "general.conversation.historyModeFinalDesc",
             "general.conversation.historyModeDigestDesc",
             "general.conversation.historyModeFullDesc",
@@ -56,10 +55,10 @@ public class HistoryModeSettingsTest {
     @Test
     @DisplayName("引擎缺省策略：未设置或非法是 finalOnly（与旧版本一致），其余按模式取框架缺省参数")
     void resolveHistoryPolicy() {
-        assertTrue(HistoryPolicies.isFinalOnly(WorkspaceManager.resolveHistoryPolicy(null)));
-        assertTrue(HistoryPolicies.isFinalOnly(WorkspaceManager.resolveHistoryPolicy("")));
-        assertTrue(HistoryPolicies.isFinalOnly(WorkspaceManager.resolveHistoryPolicy("bogus")));
-        assertTrue(HistoryPolicies.isFinalOnly(WorkspaceManager.resolveHistoryPolicy("final")));
+        assertEquals(HistoryMode.FINAL, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy(null)));
+        assertEquals(HistoryMode.FINAL, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy("")));
+        assertEquals(HistoryMode.FINAL, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy("bogus")));
+        assertEquals(HistoryMode.FINAL, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy("final")));
 
         for (HistoryMode mode : HistoryMode.values()) {
             assertEquals(mode, HistoryPolicies.modeOf(WorkspaceManager.resolveHistoryPolicy(mode.code())));
@@ -105,13 +104,14 @@ public class HistoryModeSettingsTest {
         assertTrue(html.contains("id=\"generalConversationDesc\""));
         assertEquals(0, count(html, "model-history-row"), "对话区不提供会话级历史模式");
         assertTrue(html.contains("placeholder=\"12（默认）\""), "历史窗口占位提示应为实际缺省 12");
+        assertFalse(html.contains("general.conversation.historyModeDesc"), "不再有不随模式变化的通用说明");
 
         String general = read(STATIC_DIR.resolve("js/app-settings-general.js"));
         assertTrue(general.contains("historyMode: $('#generalHistoryMode').val() || null"));
         assertTrue(general.contains("$('#generalHistoryMode').val("));
         assertTrue(general.contains("$('#generalSessionWindowSize').prop('disabled', !finalMode)"));
         for (String key : I18N_KEYS) {
-            if (key.endsWith("Desc") && !key.endsWith("historyModeDesc")) {
+            if (key.endsWith("Desc")) {
                 assertTrue(general.contains("'" + key + "'"), "联动脚本应引用 " + key);
             }
         }
@@ -134,6 +134,7 @@ public class HistoryModeSettingsTest {
             }
             assertTrue(node.get("general.conversation.historyWindowSizePlaceholder").getString().startsWith("12"),
                     f.getName());
+            assertFalse(node.hasKey("general.conversation.historyModeDesc"), f.getName() + " 残留通用说明");
             assertFalse(node.hasKey("toolbar.historyMode"), f.getName() + " 残留会话级文案");
             assertFalse(node.hasKey("toolbar.history.auto"), f.getName() + " 残留会话级文案");
         }
