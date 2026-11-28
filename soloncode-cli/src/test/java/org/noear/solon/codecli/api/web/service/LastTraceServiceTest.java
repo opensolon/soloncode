@@ -916,6 +916,43 @@ public class LastTraceServiceTest {
         assertEquals(Collections.singletonList(taskId + "@s1:false"), calls);
     }
 
+    @Test
+    public void interrupted_task_without_result_index_should_use_running_index() {
+        /* 用户停止时引擎把被打断的那批补进工作记忆，task 的结果是错误、且可能不带 _subtasks（旧引擎补「结果未知」说明时丢了元数据）。
+         * 委派前登记的运行中索引还在：凭它（并过 parentCallId 反向校验）照样挂上子代理过程，不能当成被拒的委派吞掉 ——
+         * 否则这一轮只有这次调用时整轮没有可回放内容，刷新后只剩一行「已中断」。 */
+        Map<String, AgentSession> store = new HashMap<>();
+        String taskId = "task-0123456789abcdef0123456789abcdef";
+        ReActTrace trace = mainTraceWithOneDoneStep();
+        ToolCall task = new ToolCall("0", "call_t", TaskTalent.TOOL_TASK, "{}", new HashMap<>());
+        AssistantMessage step = newToolCallMessage("交给子代理", task);
+        trace.getWorkingMemory().addMessage(step);
+        trace.getWorkingMemory().addMessage(ChatMessage.ofTool(
+                ToolResult.error("<task_result>interrupted</task_result>\n\nInterrupted while running"), TaskTalent.TOOL_TASK, "call_t", false));
+        trace.setLastReasonMessage(step);
+        Map<String, Object> running = new HashMap<>();
+        running.put(task.getUuid(), Collections.singletonList(indexItem(taskId, 1)));
+        trace.setExtra(TaskTalent.EXTRA_RUNNING_SUBTASKS, running);
+        putSubSession(store, taskId, task.getUuid(), TaskTalent.STATUS_FAILURE);
+
+        Map<String, Object> data = service.buildLastTrace(newSession(trace), false, null, (id, parentId, c) -> store.get(id));
+        assertEquals(true, data.get("aligned"));
+        List<Map<?, ?>> events = events(data);
+        assertEquals(Arrays.asList("tool", "note", "tool"), kinds(events));
+        Map<?, ?> turn = events.get(2);
+        assertEquals(task.getUuid(), turn.get("callId"));
+        assertEquals(true, turn.get("done"));
+        Map<?, ?> st = onlySubtask(turn);
+        assertEquals(taskId, st.get("taskId"));
+        assertEquals(TaskTalent.STATUS_FAILURE, st.get("status"));
+        assertEquals(1, ((List<?>) st.get("events")).size());
+
+        // 子会话已被别的调用续跑：反向校验不过，仍按被拒的委派处理
+        putSubSession(store, taskId, "other-call", TaskTalent.STATUS_FAILURE);
+        List<Map<?, ?>> other = events(service.buildLastTrace(newSession(trace), false, null, (id, parentId, c) -> store.get(id)));
+        assertEquals(Arrays.asList("tool", "note"), kinds(other));
+    }
+
     private AssistantMessage newToolCallMessage(String content, ToolCall call) {
         return new AssistantMessage(content, "", Collections.singletonList(call), null);
     }

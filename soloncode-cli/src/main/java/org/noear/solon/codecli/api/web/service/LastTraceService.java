@@ -172,7 +172,8 @@ public class LastTraceService {
 
         List<Map<String, Object>> events = new ArrayList<>();
         Budget budget = new Budget();
-        extractEvents(workingMemory.getMessages(), trace.getRunId(), events, budget, false, subtaskOf);
+        extractEvents(workingMemory.getMessages(), trace.getRunId(), events, budget, false, subtaskOf,
+                trace.getExtra(TaskTalent.EXTRA_RUNNING_SUBTASKS));
         extractPendingStep(trace, events, budget, subtaskOf);
         boolean truncated = budget.truncated;
 
@@ -241,9 +242,11 @@ public class LastTraceService {
      * @param currentRunId 当前 trace 的 runId，用于判别历史消息与最终回答
      * @param subtask      是否为子代理过程（子会话无历史渲染，最终回答正文也要回放）
      * @param subtaskOf    按 task_id 只读取本会话子会话（null 表示不展开子代理过程）
+     * @param running      父 trace 的运行中索引（{@link TaskTalent#EXTRA_RUNNING_SUBTASKS}，可为 null）：结果上没有子任务索引时的兜底
      */
     private void extractEvents(List<ChatMessage> messages, String currentRunId, List<Map<String, Object>> events,
-                               Budget budget, boolean subtask, Function<String, AgentSession> subtaskOf) {
+                               Budget budget, boolean subtask, Function<String, AgentSession> subtaskOf,
+                               Object running) {
         int group = 0;
         boolean assistantSeen = false;
 
@@ -314,8 +317,17 @@ public class LastTraceService {
                 }
 
                 ToolMessage resultMsg = findToolResult(messages, i, call, c);
+                /* 被停止的那批由引擎补进工作记忆，结果可能不带子任务索引：委派前登记的运行中索引能关联到子会话的，
+                 * 说明子任务确已启动，不是被拒的委派 */
+                List<Map<String, Object>> startedSubtasks = null;
                 if (isRejectedDelegation(call, resultMsg)) {
-                    continue;
+                    Object index = (running instanceof Map) ? ((Map<?, ?>) running).get(callId) : null;
+                    if (subtaskOf != null && index instanceof List) {
+                        startedSubtasks = extractSubtasks((List<?>) index, callId, true, subtaskOf, budget);
+                    }
+                    if (startedSubtasks == null || startedSubtasks.isEmpty()) {
+                        continue;
+                    }
                 }
 
                 Map<String, Object> turn = new LinkedHashMap<>();
@@ -364,7 +376,8 @@ public class LastTraceService {
                     }
 
                     if (subtaskOf != null) {
-                        List<Map<String, Object>> subtasks = extractSubtasks(resultMsg, callId, subtaskOf, budget);
+                        List<Map<String, Object>> subtasks = (startedSubtasks != null) ? startedSubtasks
+                                : extractSubtasks(resultMsg, callId, subtaskOf, budget);
                         if (subtasks.isEmpty() == false) {
                             turn.put("subtasks", subtasks);
                         }
@@ -583,7 +596,7 @@ public class LastTraceService {
 
             List<Map<String, Object>> subEvents = new ArrayList<>();
             extractEvents(sliceByCall(memory.getMessages(), callId, latestCallId), subTrace.getRunId(),
-                    subEvents, budget, true, null);
+                    subEvents, budget, true, null, null);
 
             Map<String, Object> st = new LinkedHashMap<>();
             st.put("taskId", taskId);
