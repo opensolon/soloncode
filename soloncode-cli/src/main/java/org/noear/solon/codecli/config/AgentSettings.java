@@ -419,6 +419,11 @@ public class AgentSettings implements Serializable {
         target.setLogLevel(source.getLogLevel());
         target.setLogFileMaxSize(source.getLogFileMaxSize());
         target.setLogMaxHistory(source.getLogMaxHistory());
+        // 文件树展示规则：拷贝副本，避免与磁盘实例共享同一个 List
+        target.setFilerAllowDirs(source.getFilerAllowDirs() == null
+                ? new ArrayList<String>() : new ArrayList<>(source.getFilerAllowDirs()));
+        target.setFilerExtraDirs(source.getFilerExtraDirs() == null
+                ? new ArrayList<String>() : new ArrayList<>(source.getFilerExtraDirs()));
     }
 
     private static void copyPermission(PermissionGroupDo target, PermissionGroupDo source) {

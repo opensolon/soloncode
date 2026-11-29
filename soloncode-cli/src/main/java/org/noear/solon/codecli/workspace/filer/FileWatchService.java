@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import org.noear.solon.codecli.workspace.WorkspaceLogRouter;
+import org.noear.solon.ai.util.IgnoreRules;
 
 import java.util.*;
 import java.util.concurrent.*;
@@ -94,6 +95,73 @@ public class FileWatchService {
 
     /** 标记 start() 是否已执行，决定 addRoot 时是否需要立即注册目录树 */
     private volatile boolean started = false;
+
+    /**
+     * 排除规则（展示侧与监听侧共用同一份：树里能看见的目录必须也在监听范围内）。
+     *
+     * <p>由 {@link #reloadRules(IgnoreRules)} 热替换，不重启 WatchService。</p>
+     */
+    private volatile IgnoreRules ignoreRules = FilerIgnoreRules.appDefaults();
+
+    /**
+     * 设置排除规则（需在 {@link #start()} 之前调用才能影响首次注册）。
+     */
+    public FileWatchService ignoreRules(IgnoreRules rules) {
+        this.ignoreRules = FilerIgnoreRules.decorate(rules);
+        return this;
+    }
+
+    /**
+     * 热替换排除规则：重算已注册的监听目录，不关闭 WatchService、不重启轮询线程。
+     *
+     * <p>不用 stop()+start()：stop 会关闭 WatchService 并清空待推送变更，重启窗口内的
+     * 文件变更会永久丢失，且会重建线程池。</p>
+     */
+    public void reloadRules(IgnoreRules rules) {
+        this.ignoreRules = FilerIgnoreRules.decorate(rules);
+
+        if (!started) {
+            return;
+        }
+
+        Thread reloadThread = new Thread(WorkspaceLogRouter.withWorkspaceLogKey(logWorkspacePath, () -> {
+            for (WatchRoot root : watchRoots.values()) {
+                try {
+                    // 与 removeRoot / registerTree 共用同一把锁（watchKeys 的监视器）：
+                    // 否则并发的 registerTree 会在 clear 之后把旧规则的 key 又加回来，留下失效残留
+                    // 锁顺序与 removeRoot 一致：先收集其他根的 key（内部会锁其他根），再进本根的同步块，避免交叉等待死锁
+                    Set<WatchKey> stillUsed = collectKeysOfOtherRoots(root);
+                    synchronized (root.watchKeys) {
+                        List<WatchKey> old = new ArrayList<>(root.watchKeys);
+                        root.watchKeys.clear();
+                        for (WatchKey key : old) {
+                            // 同一目录对同一 WatchService 只会得到同一个 WatchKey，若该目录同时落在另一个根内
+                            // （如 FILES 挂载指向工作区子目录），直接 cancel 会连带掐掉那个根的监听
+                            if (stillUsed.contains(key)) {
+                                continue;
+                            }
+                            try {
+                                key.cancel();
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        if (Files.exists(root.path) && !root.shallow) {
+                            registerTree(root.path, root);
+                        } else if (Files.exists(root.path)) {
+                            root.watchKeys.add(registerDir(root.path));
+                        }
+                    }
+                    putResync(root);
+                } catch (Exception e) {
+                    LOG.warn("[FileWatchService] reload rules failed for root '{}': {}", root.id, e.getMessage());
+                    putResync(root);
+                }
+            }
+            LOG.info("[FileWatchService] ignore rules reloaded for {} roots", watchRoots.size());
+        }), "file-watch-reload");
+        reloadThread.setDaemon(true);
+        reloadThread.start();
+    }
 
     /** 待推送的变更（按 wsId+path 去重合并，线程安全） */
     private final ConcurrentHashMap<String, ChangeEntry> changedPaths = new ConcurrentHashMap<>();
@@ -384,7 +452,7 @@ public class FileWatchService {
             @Override
             public FileVisitResult preVisitDirectory(Path d, BasicFileAttributes attrs) {
                 // 起始目录不做名称过滤：根自身就可能叫 .xxx（如挂载到某个隐藏目录）
-                if (!d.equals(dir) && FilerIgnoreRules.isIgnoredName(nameOf(d))) {
+                if (!d.equals(dir) && ignoreRules.isIgnored(nameOf(d))) {
                     return FileVisitResult.SKIP_SUBTREE;
                 }
                 try {
@@ -446,7 +514,7 @@ public class FileWatchService {
                 @Override
                 public FileVisitResult preVisitDirectory(Path d, BasicFileAttributes attrs) {
                     if (d.equals(dir)) return FileVisitResult.CONTINUE; // 自身已由 ENTRY_CREATE 推送
-                    if (FilerIgnoreRules.isIgnoredName(nameOf(d))) return FileVisitResult.SKIP_SUBTREE;
+                    if (ignoreRules.isIgnored(nameOf(d))) return FileVisitResult.SKIP_SUBTREE;
                     if (++count[0] > SCAN_LIMIT) return FileVisitResult.TERMINATE;
                     putChange(new ChangeEntry(root.id, relativize(root, d), "create", "directory"));
                     return FileVisitResult.CONTINUE;
@@ -454,7 +522,7 @@ public class FileWatchService {
 
                 @Override
                 public FileVisitResult visitFile(Path f, BasicFileAttributes attrs) {
-                    if (FilerIgnoreRules.isIgnoredName(nameOf(f), false)) return FileVisitResult.CONTINUE;
+                    if (ignoreRules.isIgnored(nameOf(f), false)) return FileVisitResult.CONTINUE;
                     if (++count[0] > SCAN_LIMIT) return FileVisitResult.TERMINATE;
                     putChange(new ChangeEntry(root.id, relativize(root, f), "create", "file"));
                     return FileVisitResult.CONTINUE;
@@ -586,7 +654,7 @@ public class FileWatchService {
      * 判断路径是否应忽略（隐藏文件或排除目录下的文件）
      */
     private boolean shouldIgnore(Path fullPath, Path rootPath) {
-        return FilerIgnoreRules.isIgnoredPath(rootPath.relativize(fullPath));
+        return ignoreRules.isIgnoredPath(rootPath.relativize(fullPath));
     }
 
     /**

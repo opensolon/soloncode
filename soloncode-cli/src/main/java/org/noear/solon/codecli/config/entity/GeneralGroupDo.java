@@ -4,6 +4,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  *
@@ -99,6 +101,13 @@ public class GeneralGroupDo implements Serializable {
     private long modelDefaultContextLength = 1024_000L;
     //模型默认-并发数（0 = 未设置，回退引擎默认；同时作为子代理并行上限热更新到引擎）
     private int modelDefaultConcurrency = 5;
+
+    //====================
+
+    //文件树展示：从内置排除清单里放行的目录名（勾选取消项）
+    private List<String> filerAllowDirs = new ArrayList<>();
+    //文件树展示：额外追加排除的目录名（自定义输入）
+    private List<String> filerExtraDirs = new ArrayList<>();
 
 
     //===================

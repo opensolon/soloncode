@@ -350,8 +350,61 @@
     // 通用表单是否已从服务端回填过（外观页复用同一份表单，未回填就提交会清空配置）
     var generalLoaded = false;
 
+    // ===== 文件树显示（内置排除清单 + 自定义追加） =====
+    // 内置清单来自服务端（不落盘），勾选 = 显示；未勾选项进 filerAllowDirs
+    var filerBuiltinNames = [];
+
+    /** 逗号分隔字符串 → 去空白、去空串、去重 */
+    function splitNames(text) {
+        if (!text) return [];
+        var seen = {};
+        var list = [];
+        String(text).split(/[,，]/).forEach(function (raw) {
+            var name = String(raw).trim();
+            if (!name || seen[name]) return;
+            seen[name] = true;
+            list.push(name);
+        });
+        return list;
+    }
+
+    /** 渲染内置排除清单：默认全部勾选，allowDirs 里的名字不勾选 */
+    function renderFilerBuiltinList(allowDirs) {
+        var box = $('#generalFilerBuiltinList');
+        if (!box.length) return;
+        var released = {};
+        (allowDirs || []).forEach(function (n) { released[n] = true; });
+        var html = filerBuiltinNames.map(function (name) {
+            var checked = released[name] ? '' : ' checked';
+            return '<label class="general-filer-item">'
+                + '<input type="checkbox" data-name="' + name.replace(/"/g, '&quot;') + '"' + checked + '/>'
+                + '<span>' + name + '</span>'
+                + '</label>';
+        }).join('');
+        box.html(html);
+    }
+
+    /** 收集未勾选的内置项（= 放行清单） */
+    function collectFilerAllowDirs() {
+        var list = [];
+        $('#generalFilerBuiltinList input[type=checkbox]').each(function () {
+            if (!$(this).is(':checked')) {
+                list.push($(this).attr('data-name'));
+            }
+        });
+        return list;
+    }
+
     function loadGeneralSettings() {
-        var p1 = $.get('/web/settings/general', function (resp) {
+        // 内置清单必须先到，否则回填时无法渲染勾选框（两者并行发出，回填时等两个都齐）
+        var pBuiltin = $.get('/web/settings/general/filer-builtin', function (resp) {
+            if (resp.code === 200 && Array.isArray(resp.data)) {
+                filerBuiltinNames = resp.data;
+            }
+        }).fail(function () { console.error('[Settings] Failed to load filer builtin dirs'); });
+
+        var p1 = $.when(pBuiltin).then(function () {
+            return $.get('/web/settings/general', function (resp) {
             if (resp.code === 200 && resp.data) {
                 generalLoaded = true;
                 var d = resp.data;
@@ -389,6 +442,12 @@
                 // 并发数是小整数（引擎上界 10），不做 k/m 缩略，否则 5000 会被显示成 5k
                 $('#generalModelDefaultConcurrency').val(d.modelDefaultConcurrency > 0 ? String(d.modelDefaultConcurrency) : '');
 
+                // 文件树显示：内置清单勾选（allowDirs 是“取消勾选”的那部分）+ 自定义追加
+                var allowDirs = Array.isArray(d.filerAllowDirs) ? d.filerAllowDirs : [];
+                var extraDirs = Array.isArray(d.filerExtraDirs) ? d.filerExtraDirs : [];
+                renderFilerBuiltinList(allowDirs);
+                $('#generalFilerExtraDirs').val(extraDirs.join(', '));
+
                 // 日志
                 $('#generalLogLevel').val(d.logLevel || '');
                 $('#generalLogFileMaxSize').val(d.logFileMaxSize || '');
@@ -420,6 +479,7 @@
                 }
             }
         }).fail(function () { console.error('[Settings] Failed to load general settings'); });
+        });
 
         // 加载 Loop Goal 配置
         var p2 = $.get('/web/settings/loop', function (resp) {
@@ -482,7 +542,10 @@
             defaultThinkingMode: $('#generalDefaultThinkingMode').val() || null,
             defaultReasoningEffort: $('#generalDefaultReasoningEffort').val() || null,
             modelDefaultContextLength: parseNumStr($('#generalModelDefaultContextLength').val().trim()) || 0,
-            modelDefaultConcurrency: parseNumStr($('#generalModelDefaultConcurrency').val().trim()) || 0
+            modelDefaultConcurrency: parseNumStr($('#generalModelDefaultConcurrency').val().trim()) || 0,
+            // 文件树显示：勾选的 = 从内置清单放行（未勾选项进 allowDirs）
+            filerAllowDirs: collectFilerAllowDirs(),
+            filerExtraDirs: splitNames($('#generalFilerExtraDirs').val())
         };
 
         $generalSaveBtn.prop('disabled', true);

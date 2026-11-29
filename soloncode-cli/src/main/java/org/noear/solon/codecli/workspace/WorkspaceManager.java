@@ -37,6 +37,8 @@ import org.noear.solon.codecli.config.ProxyConfig;
 import org.noear.solon.codecli.config.entity.*;
 import org.noear.solon.codecli.workspace.filer.FileWatchService;
 import org.noear.solon.codecli.workspace.filer.FileService;
+import org.noear.solon.codecli.workspace.filer.FilerIgnoreRules;
+import org.noear.solon.ai.util.IgnoreRules;
 import org.noear.solon.codecli.workspace.git.GitService;
 import org.noear.solon.codecli.session.SessionJanitor;
 import org.noear.solon.codecli.session.SessionManager;
@@ -123,6 +125,25 @@ public class WorkspaceManager implements WorkspaceRegistry {
      */
     public static HistoryPolicy resolveHistoryPolicy(String historyMode) {
         return HistoryPolicies.of(HistoryMode.of(historyMode));
+    }
+
+    /**
+     * 通用页「文件树展示」（从内置清单放行 + 自定义追加）→ 引擎下发的排除规则。
+     *
+     * <p>合成顺序：框架默认表 → 应用层默认项 → 用户配置（放行 → 追加）。
+     * 这样用户取消勾选（放行）时以用户选择为准，应用层默认项不会反过来把放行覆盖掉。</p>
+     *
+     * <p>存差异而不是全量清单：升级后官方默认表新增项时，老用户的配置不会把新项永久锁在排除之外。</p>
+     */
+    public static IgnoreRules resolveIgnoreRules(GeneralGroupDo g) {
+        IgnoreRules base = FilerIgnoreRules.appDefaults();
+        if (g != null) {
+            base = base
+                    .unignore(g.getFilerAllowDirs())
+                    .ignore(g.getFilerExtraDirs());
+        }
+        // 最后再夹一道：附件目录的可见性不允许被用户配置（包括额外排除）抹掉
+        return FilerIgnoreRules.decorate(base);
     }
 
     /**
@@ -828,6 +849,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .sandboxEnabled(wsSettings.getGeneral().isSandboxMode())
                 .sandboxAllowUserHome(wsSettings.getGeneral().isSandboxAllowUserHome())
                 .sandboxSystemRestrict(wsSettings.getGeneral().isSandboxSystemRestrict())
+                .ignoreRules(resolveIgnoreRules(wsSettings.getGeneral()))
                 .bashAsyncEnabled(wsSettings.getGeneral().isBashAsyncEnabled())
                 .subagentEnabled(wsSettings.getGeneral().isSubagentEnabled())
                 .subagentDefaultConcurrency(wsSettings.getGeneral().getModelDefaultConcurrency())
@@ -923,7 +945,9 @@ public class WorkspaceManager implements WorkspaceRegistry {
 
 
         // FileWatchService（自建轮询/初始化线程，需显式带上工作区日志归属）
-        FileWatchService fileWatchService = new FileWatchService().logWorkspacePath(workspacePath);
+        FileWatchService fileWatchService = new FileWatchService()
+                .logWorkspacePath(workspacePath)
+                .ignoreRules(resolveIgnoreRules(wsSettings.getGeneral()));
 
         // 「在 ~ 下启动」的默认工作区：前端已锁定为工作区面板、根本不展示文件树，
         // 为它递归注册整棵主目录（~/Library 等动辄上万目录，macOS 下还是轮询实现）纯属浪费，

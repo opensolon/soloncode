@@ -26,6 +26,8 @@ import org.noear.solon.codecli.workspace.WorkspaceRuntimePort;
 import org.noear.solon.core.handle.UploadedFile;
 
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.util.IgnoreRules;
+import org.noear.solon.codecli.workspace.filer.FilerIgnoreRules;
 import org.noear.solon.annotation.*;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.AgentSettings;
@@ -266,6 +268,8 @@ public class WebSettingsController extends BaseSettingsController {
             engine.setSandboxEnabled(g.isSandboxMode());
             engine.setSandboxAllowUserHome(g.isSandboxAllowUserHome());
             engine.setSandboxSystemRestrict(g.isSandboxSystemRestrict());
+            // 目录/名称排除规则（统一来源）：设置页保存后热下发到引擎
+            engine.setIgnoreRules(WorkspaceManager.resolveIgnoreRules(g));
             engine.setBashAsyncEnabled(g.isBashAsyncEnabled());
             engine.setMemoryEnabled(g.isMemoryEnabled());
             engine.setMemoryRelevanceCount(g.getMemoryRelevanceCount());
@@ -358,6 +362,7 @@ public class WebSettingsController extends BaseSettingsController {
 
         // 1) 当前工作区：内存 settings 已是最新，直接应用
         applyGeneralToEngine(engine(), settings().getGeneral(), applied, warnings);
+        reloadFilerRules(cur, settings().getGeneral(), warnings);
 
         // 2) 其他已加载工作区：reload 后按各自配置应用（尊重 local 覆盖）
         for (WorkspaceContext ctx : workspaceManager().getContexts()) {
@@ -368,9 +373,24 @@ public class WebSettingsController extends BaseSettingsController {
                 AgentSettings ws = ctx.getSettings();
                 ws.reloadInPlace();
                 applyGeneralToEngine(ctx.getEngine(), ws.getGeneral(), applied, warnings);
+                reloadFilerRules(ctx, ws.getGeneral(), warnings);
             } catch (Exception e) {
                 warnings.add("general broadcast to workspace " + ctx.getMeta().getId() + " failed: " + e.getMessage());
             }
+        }
+    }
+
+    /**
+     * 文件树展示规则热生效：只重建监听注册，不重启 WatchService（否则重启窗口内的变更会丢）。
+     */
+    private void reloadFilerRules(WorkspaceContext ctx, GeneralGroupDo g, List<String> warnings) {
+        if (ctx == null || ctx.getFileWatchService() == null) {
+            return;
+        }
+        try {
+            ctx.getFileWatchService().reloadRules(WorkspaceManager.resolveIgnoreRules(g));
+        } catch (Exception e) {
+            warnings.add("filer rules reload failed: " + e.getMessage());
         }
     }
 
@@ -406,6 +426,16 @@ public class WebSettingsController extends BaseSettingsController {
     @Mapping("/web/settings/general")
     public Result<GeneralGroupDo> generalGet() {
         return Result.succeed(settings().getGeneral());
+    }
+
+    /**
+     * 内置排除清单（供设置页渲染勾选框）：不落盘、不进 settings.json，永远取当前版本应用层的默认值。
+     */
+    @Get
+    @Mapping("/web/settings/general/filer-builtin")
+    public Result<List<String>> filerBuiltinDirs() {
+        // 强制项（.soloncode）不列入勾选：放行也无效，列出来只会误导用户
+        return Result.succeed(FilerIgnoreRules.builtinNames());
     }
 
     /**
@@ -505,6 +535,10 @@ public class WebSettingsController extends BaseSettingsController {
             // 模型默认（上下文长度/并发数）：负数与非数一律归一为 0（=未设置）
             g.setModelDefaultContextLength(Math.max(0L, g.getModelDefaultContextLength()));
             g.setModelDefaultConcurrency(Math.max(0, g.getModelDefaultConcurrency()));
+
+            // 文件树展示规则：只承载「名字」，去空白、去空串、去重、拒含路径分隔符与 .. 的项
+            g.setFilerAllowDirs(new ArrayList<>(IgnoreRules.normalize(g.getFilerAllowDirs())));
+            g.setFilerExtraDirs(new ArrayList<>(IgnoreRules.normalize(g.getFilerExtraDirs())));
         }
 
         // 更新 HTTP 代理配置（热生效）

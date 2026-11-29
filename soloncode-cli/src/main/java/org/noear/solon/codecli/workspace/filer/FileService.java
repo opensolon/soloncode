@@ -19,6 +19,7 @@ import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.mount.source.FileMountSource;
 import org.noear.solon.ai.mount.Mount;
 import org.noear.solon.ai.mount.MountType;
+import org.noear.solon.ai.util.IgnoreRules;
 import org.noear.solon.codecli.workspace.filer.FilerIgnoreRules;
 import org.noear.solon.core.handle.Result;
 
@@ -59,11 +60,19 @@ public class FileService {
     /**
      * 文件树浏览时的忽略判定。
      *
-     * <p>规则与文件监听侧共用 {@link FilerIgnoreRules}：树里能看见的目录必须也在监听范围内，
-     * 否则会出现「展示了但改动永远不推送」的静默不刷新。</p>
+     * <p>规则与文件监听侧共用同一个 {@link IgnoreRules} 实例（由引擎下发）：
+     * 树里能看见的目录必须也在监听范围内，否则会出现「展示了但改动永远不推送」的静默不刷新。</p>
      */
-    private static boolean isSkippedName(File f) {
-        return FilerIgnoreRules.isIgnoredName(f.getName(), f.isDirectory());
+    private boolean isSkippedName(File f) {
+        return rules().isIgnored(f.getName(), f.isDirectory());
+    }
+
+    /**
+     * 当前生效的排除规则：优先取引擎下发的（设置页可改），引擎不可用时回落到应用层默认。
+     */
+    private IgnoreRules rules() {
+        IgnoreRules rules = (engine == null) ? null : engine.getIgnoreRules();
+        return FilerIgnoreRules.decorate(rules);
     }
 
     /**

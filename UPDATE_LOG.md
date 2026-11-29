@@ -1,6 +1,10 @@
 
 ### vNEXT
 
+* 添加 soloncode web 设置「通用」新增「文件树显示」：内置排除目录（.git、node_modules、target 等）可逐个勾选是否显示，还可追加自定义排除目录，保存后立即生效（文件树的展示与文件变更推送同时切换，不会出现「看得见但不推送」）；`.files`（附件目录）始终可见；该设置只影响展示与监听范围，不改变 AI 或接口按路径读写文件的能力。注意本产品及其他工具的状态目录（.soloncode、.claude、.opencode）<b>不在</b>默认排除表内，需要隐藏的请自行勾选
+* 调整 soloncode 排除规则统一收口到引擎（solon-ai `IgnoreRules`）：终端工具的文件搜索、代码清单生成、技能文件采样、文件面板、文件监听不再各自维护一份互不一致的排除表
+* 移除 soloncode 系统属性 `-Dsoloncode.filer.excludeDirs.allow/extra`，改由设置页（settings.json）承载；此前用该参数配置过的部署请改到「通用 → 文件树显示」中设置
+
 
 ### v2026.11.29
 
