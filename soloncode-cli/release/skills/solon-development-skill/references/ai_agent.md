@@ -326,7 +326,7 @@ LoopResult result = session.getResult();
 |---|---|
 | `solon-ai-loop` | 循环执行引擎（借鉴 oh-my-claudecode 设计；依赖 flow/expression/ai/harness） |
 | `solon-ai-talent-code` | 代码工程规范才能（从 harness 拆出） |
-| `GenerateTalent` | 原 harness 内 `GenerateTool` 更名为 `GenerateTalent`，便于动态启停 |
+| `GenerateTalent` | 原 harness 内 `GenerateTool` 更名为 `GenerateTalent`，便于动态启停（4.2.0 已移除） |
 | `Talent.setEnabled` | 接口级开关 |
 | A2A | 团队内置入口为 `TeamProtocols.A2A`；源码同时提供独立的 `solon-ai-a2a` 模块 |
 

@@ -182,7 +182,7 @@ engine.setDefaultModel("deepseek-v4-flash");
 |---|---|---|
 | 全集 | `**`=`TOOL_ALL_FULL`；`*`=`TOOL_ALL_PUBLIC` | 全量 / 仅公域 |
 | 聚合 | `pi`=`TOOL_PI` | read+write+edit+bash |
-| 私域 | `hitl` / `generate` / `openapi` / `mcp` | 审核、生成子代理、OpenAPI/MCP 接入 |
+| 私域 | `hitl` / `openapi` / `mcp` | 审核、OpenAPI/MCP 接入（4.2.0 起已无 `generate`：需要特定角色时委派 `general` 并在 prompt 里写明） |
 | 公域检索 | `websearch` / `webfetch` / `codesearch` / `lsp` / `code` | 搜索与代码理解 |
 | 公域工程 | `todo` / `skill` / `task` / `bash` / `ls` / `grep` / `glob` / `edit` / `read` / `write` | 任务与文件操作 |
 
@@ -247,7 +247,7 @@ HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
 
 ### 子代理定制
 
-- 被主代理调度时，不可定制，只能通过 `{workspace}/{harnessHome}/agents/xxx.md` 定义
+- 被主代理调度时，不可定制，只能由开发者在 `{workspace}/{harnessHome}/agents/xxx.md` 中编写定义
 - 使用代码调度时可以进一步定制
 
 ```java
