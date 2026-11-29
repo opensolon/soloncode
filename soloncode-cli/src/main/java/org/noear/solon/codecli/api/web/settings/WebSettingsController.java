@@ -289,14 +289,9 @@ public class WebSettingsController extends BaseSettingsController {
                 engine.setSubagentDefaultConcurrency(g.getModelDefaultConcurrency());
             }
 
-            if (engine.getMcpGatewayTalent() != null) {
-                engine.getMcpGatewayTalent().setEnabled(g.isMcpEnabled());
-            }
+            // MCP / LSP 的开关已并入工具权限（见 applyPermissionToEngine）
             if (engine.getOpenApiGatewayTalent() != null) {
                 engine.getOpenApiGatewayTalent().setEnabled(g.isOpenApiEnabled());
-            }
-            if (engine.getLspTalent() != null) {
-                engine.getLspTalent().setEnabled(g.isLspEnabled());
             }
 
             // goalsEnabled：热更新 goal 插件开关（与启动装配同一入口：工具、/goal 命令与调度一并开关）
@@ -344,6 +339,8 @@ public class WebSettingsController extends BaseSettingsController {
                 engine.allowToolReset(p.getTools());
                 engine.disallowToolReset(p.getDisallowedTools());
             }
+            // 全局禁用 lsp 时一并关闭语言服务（写入后诊断不走 lsp 工具，只看 LspTalent 开关）
+            WorkspaceManager.applyLspSwitch(engine);
             applied.add("permission");
         } catch (Exception e) {
             warnings.add("permission apply failed: " + e.getMessage());

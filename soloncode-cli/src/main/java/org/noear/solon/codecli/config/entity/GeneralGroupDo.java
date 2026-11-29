@@ -47,12 +47,10 @@ public class GeneralGroupDo implements Serializable {
     //心智记忆-摘要长度（记忆摘要的截断字符数）
     private int memorySummaryLength = 80;
 
-    //是否接入 MCP 服务
-    private boolean mcpEnabled = true;
     //是否接入 OpenAPI 服务
     private boolean openApiEnabled = true;
-    //启用LSP代码智能（增加上下文消耗，非编码用户建议关闭）
-    private boolean lspEnabled = true;
+    //MCP / LSP 的开关已并入工具权限（permission.disallowedTools 里的 mcp / lsp），
+    //旧配置的 mcpEnabled / lspEnabled 由 AgentSettings 加载时迁移
 
     //------------
 

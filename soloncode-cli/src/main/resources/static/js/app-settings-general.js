@@ -372,13 +372,11 @@
                 $('#generalMemoryRelevanceCount').val(d.memoryRelevanceCount != null ? formatNum(d.memoryRelevanceCount) : '');
                 $('#generalMemoryPriorityCount').val(d.memoryPriorityCount != null ? formatNum(d.memoryPriorityCount) : '');
                 $('#generalMemorySummaryLength').val(d.memorySummaryLength != null ? formatNum(d.memorySummaryLength) : '');
-                $('#generalMcpEnabled').prop('checked', d.mcpEnabled !== false);
                 $('#generalOpenApiEnabled').prop('checked', d.openApiEnabled !== false);
                 $('#generalBashAsyncEnabled').prop('checked', !!d.bashAsyncEnabled);
                 $('#generalSubagentEnabled').prop('checked', d.subagentEnabled !== false);
                 $('#generalManagerEnabled').prop('checked', d.managerEnabled !== false);
                 $('#generalLoopEnabled').prop('checked', d.loopsEnabled !== false);
-                $('#generalLspEnabled').prop('checked', !!d.lspEnabled);
                 $('#generalCliPrintSimplified').prop('checked', d.cliPrintSimplified !== false);
                 window.cliPrintSimplified = d.cliPrintSimplified !== false;
 
@@ -466,13 +464,11 @@
             memoryRelevanceCount: parseNumStr($('#generalMemoryRelevanceCount').val().trim()),
             memoryPriorityCount: parseNumStr($('#generalMemoryPriorityCount').val().trim()),
             memorySummaryLength: parseNumStr($('#generalMemorySummaryLength').val().trim()),
-            mcpEnabled: $('#generalMcpEnabled').is(':checked'),
             openApiEnabled: $('#generalOpenApiEnabled').is(':checked'),
             bashAsyncEnabled: $('#generalBashAsyncEnabled').is(':checked'),
             subagentEnabled: $('#generalSubagentEnabled').is(':checked'),
             managerEnabled: $('#generalManagerEnabled').is(':checked'),
             loopsEnabled: $('#generalLoopEnabled').is(':checked'),
-            lspEnabled: $('#generalLspEnabled').is(':checked'),
             cliPrintSimplified: $('#generalCliPrintSimplified').is(':checked'),
             logLevel: $('#generalLogLevel').val().trim() || null,
             logFileMaxSize: $('#generalLogFileMaxSize').val().trim() || null,

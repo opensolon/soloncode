@@ -8,6 +8,7 @@ import org.noear.solon.ai.agent.history.HistoryMode;
 import org.noear.solon.ai.agent.history.HistoryPolicies;
 import org.noear.solon.ai.agent.history.HistoryPolicy;
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.harness.agent.ToolName;
 import org.noear.solon.ai.harness.extension.queue.QueueExtension;
 import org.noear.solon.ai.harness.extension.steer.SteerExtension;
 import org.noear.solon.ai.harness.command.builtin.InterruptCommand;
@@ -122,6 +123,21 @@ public class WorkspaceManager implements WorkspaceRegistry {
      */
     public static HistoryPolicy resolveHistoryPolicy(String historyMode) {
         return HistoryPolicies.of(HistoryMode.of(historyMode));
+    }
+
+    /**
+     * 工具权限里的 lsp → 语言服务总开关。
+     * <p>LspTalent 除了 lsp 工具，还给 write/edit 附写入后诊断、给 read 做预热，后两者不看工具是否装配、只看它的开关。
+     * 全局禁用 lsp 时把开关一并关掉，否则诊断照跑、语言服务进程照起。
+     * 智能体定义里不勾 lsp 只去掉它的导航工具，诊断算 write/edit 的结果，不在这里管。</p>
+     * <p>在引擎禁用名单确定后调用：启动装配、保存工具权限、headless 的 --disallowedTools。</p>
+     */
+    public static void applyLspSwitch(HarnessEngine engine) {
+        if (engine == null || engine.getLspTalent() == null) {
+            return;
+        }
+
+        engine.getLspTalent().setEnabled(engine.getDisallowedTools().contains(ToolName.TOOL_LSP.getName()) == false);
     }
 
     public WorkspaceManager(AgentSettings defaultSettings) {
@@ -888,7 +904,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
         engine.getCommandRegistry().register(new RewindCommand());
         engine.getCommandRegistry().register(new ModelCommand());
 
-        engine.getLspTalent().setEnabled(wsSettings.getGeneral().isLspEnabled());
+        applyLspSwitch(engine);
 
         RunUtil.async(() -> addServers(engine, wsSettings));
 

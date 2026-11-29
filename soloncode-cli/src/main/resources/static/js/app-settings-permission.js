@@ -30,7 +30,9 @@
             [
                 { id: 'code', name: 'code', desc: I18n.t('permission.tool.code'), risk: 'low' },
                 { id: 'todo', name: 'todo', desc: I18n.t('permission.tool.todo'), risk: 'low' },
-                { id: 'skill', name: 'skill', desc: I18n.t('permission.tool.skill'), risk: 'low' }
+                { id: 'skill', name: 'skill', desc: I18n.t('permission.tool.skill'), risk: 'low' },
+                // 全局禁用 lsp 时宿主一并关闭语言服务（写入后诊断、读取预热），见 WorkspaceManager.applyLspSwitch
+                { id: 'lsp', name: 'lsp', desc: I18n.t('permission.tool.lsp'), risk: 'low' }
             ]
         ];
     }

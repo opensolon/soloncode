@@ -20,7 +20,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -252,7 +254,35 @@ public class AgentSettings implements Serializable {
 
         // 旧字段只由全局认证仓库一次迁移；工作区文件不得覆盖认证源。
         oNode.remove("userAuth");
+
+        List<String> legacyDisallowed = legacyDisallowedTools(oNode.get("general"));
         oNode.bindTo(agentSettings);
+
+        // 只加不减：已经在禁用列表里的不重复加；下次保存时旧开关不再写回，迁移自然只发生一次
+        for (String tool : legacyDisallowed) {
+            if (agentSettings.permission.getDisallowedTools().contains(tool) == false) {
+                agentSettings.permission.getDisallowedTools().add(tool);
+            }
+        }
+    }
+
+    /**
+     * 旧版通用开关 general.mcpEnabled / general.lspEnabled 已并入工具权限：关过的迁成禁用对应工具。
+     * <p>只认显式的 false；没写或为 true 都是开启，与旧缺省值一致。</p>
+     */
+    static List<String> legacyDisallowedTools(ONode oGeneral) {
+        List<String> tools = new ArrayList<>();
+        if (oGeneral == null || oGeneral.isObject() == false) {
+            return tools;
+        }
+
+        if (oGeneral.hasKey("mcpEnabled") && Boolean.FALSE.equals(oGeneral.get("mcpEnabled").getBoolean())) {
+            tools.add("mcp");
+        }
+        if (oGeneral.hasKey("lspEnabled") && Boolean.FALSE.equals(oGeneral.get("lspEnabled").getBoolean())) {
+            tools.add("lsp");
+        }
+        return tools;
     }
 
     /**
@@ -370,9 +400,7 @@ public class AgentSettings implements Serializable {
         target.setMemoryRelevanceCount(source.getMemoryRelevanceCount());
         target.setMemoryPriorityCount(source.getMemoryPriorityCount());
         target.setMemorySummaryLength(source.getMemorySummaryLength());
-        target.setMcpEnabled(source.isMcpEnabled());
         target.setOpenApiEnabled(source.isOpenApiEnabled());
-        target.setLspEnabled(source.isLspEnabled());
         target.setUserAgent(source.getUserAgent());
         target.setMaxTurns(source.getMaxTurns());
         target.setAutoRethink(source.isAutoRethink());

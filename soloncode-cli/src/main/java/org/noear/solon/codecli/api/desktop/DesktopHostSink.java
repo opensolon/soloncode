@@ -114,7 +114,7 @@ final class DesktopHostSink implements HostSink {
     }
 
     /**
-     * 本轮实际生效的代理名：认本会话的会话级子代理；解析不到时为主代理。
+     * 本轮实际生效的代理名：解析不到（不存在或不可用）时为主代理。
      * 只取名字，不构建代理。
      */
     static String agentNameOf(HarnessEngine engine, AgentSession session, String agent) {
