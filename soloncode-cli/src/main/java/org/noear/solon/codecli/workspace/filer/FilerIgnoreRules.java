@@ -25,7 +25,8 @@ import java.util.TreeSet;
  * 被隐藏的目录仍可被 AI 的文件工具、bash、以及 {@code /web/chat/filer/*} 接口按路径直接读写；
  * 真正的读写边界由沙箱与挂载决定，不属于此处的职责。</p>
  *
- * <p>合成顺序是「框架默认 → 用户配置」，因此用户在设置页取消勾选（放行）时以用户选择为准。</p>
+ * <p>合成见 {@code WorkspaceManager#resolveIgnoreRules}：框架默认 → 用户配置 → {@link #decorate}（只调一次），
+ * 结果下发给引擎与文件监听，消费方直接使用，不再重复叠加。</p>
  *
  * @author noear 2026-9-4
  * @see FileWatchService
@@ -42,6 +43,7 @@ public final class FilerIgnoreRules {
             ".git", ".svn", ".hg"
     };
 
+    private static final IgnoreRules APP_DEFAULTS = decorate(IgnoreRules.defaults());
 
     /**
      * 应用层默认规则：框架默认规则 + 应用层固定项（附件目录可见、版本库目录排除）。
@@ -53,7 +55,7 @@ public final class FilerIgnoreRules {
      * <p>用户配置（放行/追加）应当在此基础上叠加，见 {@code WorkspaceManager#resolveIgnoreRules}。</p>
      */
     public static IgnoreRules appDefaults() {
-        return decorate(IgnoreRules.defaults());
+        return APP_DEFAULTS;
     }
 
     /**

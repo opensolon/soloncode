@@ -53,20 +53,20 @@ public class FilerSettingsContractTest {
                 new ArrayList<>(new java.util.TreeSet<>(defaults.getIgnoredNames())),
                 "未配置时必须等于内置清单（老用户升级后外观不变）");
         for (String name : IgnoreRules.defaultIgnoredNames()) {
-            assertTrue(defaults.isIgnored(name), "框架默认项必须保持排除: " + name);
+            assertTrue(defaults.isIgnored(name, true), "框架默认项必须保持排除: " + name);
         }
 
         g.setFilerAllowDirs(new ArrayList<>(Arrays.asList(".venv", "node_modules")));
         g.setFilerExtraDirs(new ArrayList<>(Arrays.asList("dist")));
         IgnoreRules custom = WorkspaceManager.resolveIgnoreRules(g);
 
-        assertFalse(custom.isIgnored(".venv"), "放行后不再隐藏");
-        assertFalse(custom.isIgnored("node_modules"), "放行后不再隐藏");
-        assertTrue(custom.isIgnored("dist"), "自定义追加生效");
-        assertTrue(custom.isIgnored(".git"), "未放行的默认项保持排除");
+        assertFalse(custom.isIgnored(".venv", true), "放行后不再隐藏");
+        assertFalse(custom.isIgnored("node_modules", true), "放行后不再隐藏");
+        assertTrue(custom.isIgnored("dist", true), "自定义追加生效");
+        assertTrue(custom.isIgnored(".git", true), "未放行的默认项保持排除");
         assertFalse(custom.isIgnored(".venv", false), "放行的点号名不再被「点号开头即隐藏」拦下");
         assertFalse(custom.getAlwaysVisible().contains(".venv"), "放行不压过 .gitignore");
-        assertTrue(custom.isIgnored(".git"), "版本库目录仍固定排除");
+        assertTrue(custom.isIgnored(".git", true), "版本库目录仍固定排除");
 
         // 用户把附件目录写进自定义排除也藏不掉（固定可见优先，与合成顺序无关）
         g.setFilerExtraDirs(new ArrayList<>(Arrays.asList(".files")));

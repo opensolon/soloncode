@@ -65,7 +65,7 @@ public class FilerIgnoreRulesTest {
                 ".venv", "venv", "node_modules", "vendor", "target", "build", "dist", "coverage"
         };
         for (String name : excluded) {
-            assertTrue(FilerIgnoreRules.appDefaults().isIgnored(name), name + " should be ignored");
+            assertTrue(FilerIgnoreRules.appDefaults().isIgnored(name, true), name + " should be ignored");
         }
     }
 
@@ -80,13 +80,13 @@ public class FilerIgnoreRulesTest {
 
     @Test
     public void testHiddenWhitelistAndNormalNames() {
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored(".files"), ".files is whitelisted for directories");
-        assertTrue(FilerIgnoreRules.appDefaults().isIgnored(".env"), "other dot-prefixed entries stay ignored");
+        assertFalse(FilerIgnoreRules.appDefaults().isIgnored(".files", true), ".files is whitelisted for directories");
+        assertTrue(FilerIgnoreRules.appDefaults().isIgnored(".env", true), "other dot-prefixed entries stay ignored");
 
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored("src"));
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored("README.md"));
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored(""), "empty name should not be ignored");
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored(null), "null name should not be ignored");
+        assertFalse(FilerIgnoreRules.appDefaults().isIgnored("src", true));
+        assertFalse(FilerIgnoreRules.appDefaults().isIgnored("README.md", true));
+        assertFalse(FilerIgnoreRules.appDefaults().isIgnored("", true), "empty name should not be ignored");
+        assertFalse(FilerIgnoreRules.appDefaults().isIgnored(null, true), "null name should not be ignored");
 
         // 白名单只对目录生效：同名普通文件仍按隐藏文件处理
         assertTrue(FilerIgnoreRules.appDefaults().isIgnored(".files", false));
@@ -142,9 +142,9 @@ public class FilerIgnoreRulesTest {
     public void testAllowReleasesDefaultExcludedDirs() {
         IgnoreRules rules = IgnoreRules.defaults().unignore(Arrays.asList("venv", "vendor"));
 
-        assertFalse(rules.isIgnored("venv"), "venv should be released by allow");
-        assertFalse(rules.isIgnored("vendor"), "vendor should be released by allow");
-        assertTrue(rules.isIgnored("node_modules"), "unrelated defaults stay excluded");
+        assertFalse(rules.isIgnored("venv", true), "venv should be released by allow");
+        assertFalse(rules.isIgnored("vendor", true), "vendor should be released by allow");
+        assertTrue(rules.isIgnored("node_modules", true), "unrelated defaults stay excluded");
     }
 
     /**
@@ -155,7 +155,7 @@ public class FilerIgnoreRulesTest {
     public void testAllowDotPrefixedDirBecomesVisible() {
         IgnoreRules rules = IgnoreRules.defaults().unignore(Collections.singletonList(".venv"));
 
-        assertFalse(rules.isIgnored(".venv"), ".venv must be actually visible after allow");
+        assertFalse(rules.isIgnored(".venv", true), ".venv must be actually visible after allow");
         assertFalse(rules.getAlwaysVisible().contains(".venv"), "allow must not override .gitignore");
     }
 
@@ -168,11 +168,11 @@ public class FilerIgnoreRulesTest {
                 .unignore(Arrays.asList(".files", "venv"))
                 .ignore(Arrays.asList("dist", ".files"));
 
-        assertTrue(rules.isIgnored("dist"), "extra should be excluded");
-        assertTrue(rules.isIgnored(".files"), "extra wins over allow");
+        assertTrue(rules.isIgnored("dist", true), "extra should be excluded");
+        assertTrue(rules.isIgnored(".files", true), "extra wins over allow");
         assertFalse(rules.getAlwaysVisible().contains(".files"),
                 "excluded dirs must never stay in the visible whitelist");
-        assertFalse(rules.isIgnored("venv"));
+        assertFalse(rules.isIgnored("venv", true));
     }
 
     /**
@@ -213,13 +213,13 @@ public class FilerIgnoreRulesTest {
 
         assertEquals(Arrays.asList(".git", ".hg", ".svn"), FilerIgnoreRules.lockedNames());
         for (String name : FilerIgnoreRules.lockedNames()) {
-            assertTrue(rules.isIgnored(name), name + " 放行无效");
+            assertTrue(rules.isIgnored(name, true), name + " 放行无效");
             assertTrue(rules.getAlwaysIgnored().contains(name));
         }
-        assertFalse(rules.isIgnored("node_modules"), "其它内置项仍可放行");
+        assertFalse(rules.isIgnored("node_modules", true), "其它内置项仍可放行");
 
         // 终端工具关掉点号隐藏后，固定排除仍然生效（AI 的 grep/glob 不进版本库）
-        assertTrue(rules.hideDotNames(false).isIgnored(".git"));
+        assertTrue(rules.hideDotNames(false).isIgnored(".git", true));
     }
 
     /**
@@ -230,15 +230,15 @@ public class FilerIgnoreRulesTest {
         GeneralGroupDo g = new GeneralGroupDo();
         assertFalse(g.isFilerShowHidden(), "默认不显示隐藏项");
         IgnoreRules hidden = WorkspaceManager.resolveIgnoreRules(g);
-        assertTrue(hidden.isIgnored(".idea"));
+        assertTrue(hidden.isIgnored(".idea", true));
         assertTrue(hidden.isIgnored(".env", false));
 
         g.setFilerShowHidden(true);
         IgnoreRules shown = WorkspaceManager.resolveIgnoreRules(g);
-        assertFalse(shown.isIgnored(".idea"), "打开后点号目录可见");
+        assertFalse(shown.isIgnored(".idea", true), "打开后点号目录可见");
         assertFalse(shown.isIgnored(".env", false), "打开后点号文件可见");
-        assertTrue(shown.isIgnored(".venv"), "排除表里的点号项仍按排除表");
-        assertTrue(shown.isIgnored(".git"), "版本库目录仍固定排除");
+        assertTrue(shown.isIgnored(".venv", true), "排除表里的点号项仍按排除表");
+        assertTrue(shown.isIgnored(".git", true), "版本库目录仍固定排除");
         assertFalse(shown.isIgnored(WorkspaceFiles.FILES_ROOT, true));
     }
 

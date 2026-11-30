@@ -64,18 +64,18 @@ public class FileService {
      * <p>规则与文件监听侧共用同一个 {@link IgnoreRules} 实例（由引擎下发）：
      * 树里能看见的目录必须也在监听范围内，否则会出现「展示了但改动永远不推送」的静默不刷新。</p>
      *
-     * <p>规则每次请求取一次（{@link #rules()} 会派生新实例），不要在逐个文件的循环里取。</p>
+     * <p>规则每次请求取一次（热更新后下一次请求生效），一次遍历内传递同一实例。</p>
      */
     private static boolean isSkippedName(IgnoreRules rules, File f, boolean directory) {
         return rules.isIgnored(f.getName(), directory);
     }
 
     /**
-     * 当前生效的排除规则：优先取引擎下发的（设置页可改），引擎不可用时回落到应用层默认。
+     * 当前生效的排除规则：引擎下发的（{@code WorkspaceManager.resolveIgnoreRules} 合成，已含应用层固定项），
+     * 没有引擎时用应用层默认。
      */
     private IgnoreRules rules() {
-        IgnoreRules rules = (engine == null) ? null : engine.getIgnoreRules();
-        return FilerIgnoreRules.decorate(rules);
+        return (engine == null) ? FilerIgnoreRules.appDefaults() : engine.getIgnoreRules();
     }
 
     /**

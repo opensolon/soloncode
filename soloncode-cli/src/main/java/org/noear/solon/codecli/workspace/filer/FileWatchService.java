@@ -105,9 +105,11 @@ public class FileWatchService {
 
     /**
      * 设置排除规则（需在 {@link #start()} 之前调用才能影响首次注册）。
+     *
+     * @param rules {@code WorkspaceManager.resolveIgnoreRules} 的结果（已含应用层固定项）；null 时用应用层默认
      */
     public FileWatchService ignoreRules(IgnoreRules rules) {
-        this.ignoreRules = FilerIgnoreRules.decorate(rules);
+        this.ignoreRules = rules == null ? FilerIgnoreRules.appDefaults() : rules;
         return this;
     }
 
@@ -118,7 +120,7 @@ public class FileWatchService {
      * 文件变更会永久丢失，且会重建线程池。</p>
      */
     public void reloadRules(IgnoreRules rules) {
-        this.ignoreRules = FilerIgnoreRules.decorate(rules);
+        this.ignoreRules = rules == null ? FilerIgnoreRules.appDefaults() : rules;
 
         if (!started) {
             return;
@@ -452,7 +454,7 @@ public class FileWatchService {
             @Override
             public FileVisitResult preVisitDirectory(Path d, BasicFileAttributes attrs) {
                 // 起始目录不做名称过滤：根自身就可能叫 .xxx（如挂载到某个隐藏目录）
-                if (!d.equals(dir) && ignoreRules.isIgnored(nameOf(d))) {
+                if (!d.equals(dir) && ignoreRules.isIgnored(nameOf(d), true)) {
                     return FileVisitResult.SKIP_SUBTREE;
                 }
                 try {
@@ -514,7 +516,7 @@ public class FileWatchService {
                 @Override
                 public FileVisitResult preVisitDirectory(Path d, BasicFileAttributes attrs) {
                     if (d.equals(dir)) return FileVisitResult.CONTINUE; // 自身已由 ENTRY_CREATE 推送
-                    if (ignoreRules.isIgnored(nameOf(d))) return FileVisitResult.SKIP_SUBTREE;
+                    if (ignoreRules.isIgnored(nameOf(d), true)) return FileVisitResult.SKIP_SUBTREE;
                     if (++count[0] > SCAN_LIMIT) return FileVisitResult.TERMINATE;
                     putChange(new ChangeEntry(root.id, relativize(root, d), "create", "directory"));
                     return FileVisitResult.CONTINUE;
