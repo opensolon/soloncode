@@ -19,6 +19,7 @@ import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.mount.source.FileMountSource;
 import org.noear.solon.ai.mount.Mount;
 import org.noear.solon.ai.mount.MountType;
+import org.noear.solon.ai.util.GitIgnores;
 import org.noear.solon.ai.util.IgnoreRules;
 import org.noear.solon.codecli.workspace.filer.FilerIgnoreRules;
 import org.noear.solon.core.handle.Result;
@@ -62,9 +63,11 @@ public class FileService {
      *
      * <p>规则与文件监听侧共用同一个 {@link IgnoreRules} 实例（由引擎下发）：
      * 树里能看见的目录必须也在监听范围内，否则会出现「展示了但改动永远不推送」的静默不刷新。</p>
+     *
+     * <p>规则每次请求取一次（{@link #rules()} 会派生新实例），不要在逐个文件的循环里取。</p>
      */
-    private boolean isSkippedName(File f) {
-        return rules().isIgnored(f.getName(), f.isDirectory());
+    private static boolean isSkippedName(IgnoreRules rules, File f, boolean directory) {
+        return rules.isIgnored(f.getName(), directory);
     }
 
     /**
@@ -242,7 +245,10 @@ public class FileService {
             return Result.failure(404, "Directory not found");
         }
 
-        List<Map> tree = buildTree(target, rootPath, depth, 1, followLinks);
+        // 被 .gitignore 忽略的条目不隐藏，只打 ignored 标记（前端灰显）；以工作区根为遍历根，
+        // 展开被忽略目录的子树时子项同样带标记
+        IgnoreRules rules = rules();
+        List<Map> tree = buildTree(target, rootPath, depth, 1, followLinks, rules, rules.gitignoreMatcher(rootPath));
         return Result.succeed(tree);
     }
 
@@ -282,7 +288,10 @@ public class FileService {
         String kw = keyword.trim().toLowerCase();
 
         List<Map> results = new ArrayList<>();
-        searchFiles(rootPath.toFile(), rootPath, kw, results, 0, shouldFollowExternalLinks(workspaceId));
+        // 搜索遵守 .gitignore（与 deepseek-harness 侧栏搜索默认一致）；设置页可关
+        IgnoreRules rules = rules();
+        searchFiles(rootPath.toFile(), rootPath, kw, results, 0, shouldFollowExternalLinks(workspaceId),
+                rules, rules.gitignoreMatcher(rootPath));
 
         if (results.size() > 200) {
             results = results.subList(0, 200);
@@ -670,16 +679,20 @@ public class FileService {
      * 递归构建文件树结构。
      * <p>对指定目录进行扫描，目录排在前面、文件排在后面，均按名称字典序排列。
      * 跳过以点号开头的隐藏文件和 {@link FilerIgnoreRules} 定义的目录。
-     * 当达到最大深度时，目录节点不再展开（children 为 null）。</p>
+     * 当达到最大深度时，目录节点不再展开（children 为 null）。
+     * 被 {@code .gitignore} 忽略的条目照常列出（与 VS Code、deepseek-harness 文件树一致），只带 {@code ignored: true}。</p>
      *
      * @param dir          当前扫描的目录路径
      * @param rootPath     工作区根路径，用于计算相对路径
      * @param maxDepth     最大展开深度
      * @param currentDepth 当前递归深度
      * @param followLinks  是否跟随符号链接（与挂载层策略一致；不跟随时按越界跳过）
+     * @param rules        排除规则（本次请求取定）
+     * @param gitignore    .gitignore 匹配器（只用于打标记，不过滤）
      * @return 当前层级的文件/目录信息列表
      */
-    private List<Map> buildTree(Path dir, Path rootPath, int maxDepth, int currentDepth, boolean followLinks) {
+    private List<Map> buildTree(Path dir, Path rootPath, int maxDepth, int currentDepth, boolean followLinks,
+                                IgnoreRules rules, GitIgnores.Matcher gitignore) {
         File[] files = dir.toFile().listFiles();
         if (files == null) return Collections.emptyList();
 
@@ -691,19 +704,23 @@ public class FileService {
 
         List<Map> result = new ArrayList<>();
         for (File f : files) {
-            if (isSkippedName(f)) continue;
+            boolean isDir = f.isDirectory();
+            if (isSkippedName(rules, f, isDir)) continue;
             // 跳过符号链接，防止遍历到工作区外部的文件（挂载层开启跟随时不拦截）
             if (!followLinks && Files.isSymbolicLink(f.toPath())) continue;
 
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("name", f.getName());
             item.put("path", rootPath.relativize(f.toPath().toAbsolutePath().normalize()).toString().replace('\\', '/'));
-            item.put("type", f.isDirectory() ? "directory" : "file");
+            item.put("type", isDir ? "directory" : "file");
+            if (gitignore.isIgnored(f.toPath(), isDir)) {
+                item.put("ignored", true);
+            }
 
-            if (f.isDirectory() && currentDepth < maxDepth) {
+            if (isDir && currentDepth < maxDepth) {
                 item.put("expanded", true);
-                item.put("children", buildTree(f.toPath(), rootPath, maxDepth, currentDepth + 1, followLinks));
-            } else if (f.isDirectory()) {
+                item.put("children", buildTree(f.toPath(), rootPath, maxDepth, currentDepth + 1, followLinks, rules, gitignore));
+            } else if (isDir) {
                 item.put("expanded", false);
                 item.put("children", null);
             }
@@ -721,16 +738,21 @@ public class FileService {
      * @param results   收集结果的列表
      * @param depth     当前递归深度，超过 20 层停止
      * @param followLinks 是否跟随符号链接（与挂载层策略一致；不跟随时按越界跳过）
+     * @param rules       排除规则（本次请求取定）
+     * @param gitignore   .gitignore 匹配器（被忽略的条目不进结果，被忽略的目录不再深入）
      */
-    private void searchFiles(File dir, Path rootPath, String keyword, List<Map> results, int depth, boolean followLinks) {
+    private void searchFiles(File dir, Path rootPath, String keyword, List<Map> results, int depth, boolean followLinks,
+                             IgnoreRules rules, GitIgnores.Matcher gitignore) {
         if (depth > 20) return;
         File[] files = dir.listFiles();
         if (files == null) return;
 
         for (File f : files) {
-            if (isSkippedName(f)) continue;
+            boolean isDir = f.isDirectory();
+            if (isSkippedName(rules, f, isDir)) continue;
             // 跳过符号链接，防止遍历到工作区外部的文件（挂载层开启跟随时不拦截）
             if (!followLinks && Files.isSymbolicLink(f.toPath())) continue;
+            if (gitignore.isIgnored(f.toPath(), isDir)) continue;
 
             String relativePath = rootPath.relativize(f.toPath().toAbsolutePath().normalize()).toString().replace('\\', '/');
 
@@ -738,12 +760,12 @@ public class FileService {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("name", f.getName());
                 item.put("path", relativePath);
-                item.put("type", f.isDirectory() ? "directory" : "file");
+                item.put("type", isDir ? "directory" : "file");
                 results.add(item);
             }
 
-            if (f.isDirectory()) {
-                searchFiles(f, rootPath, keyword, results, depth + 1, followLinks);
+            if (isDir) {
+                searchFiles(f, rootPath, keyword, results, depth + 1, followLinks, rules, gitignore);
             }
         }
     }

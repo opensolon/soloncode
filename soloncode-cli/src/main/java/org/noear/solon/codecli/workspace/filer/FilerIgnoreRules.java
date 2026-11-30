@@ -3,7 +3,6 @@ package org.noear.solon.codecli.workspace.filer;
 import org.noear.solon.ai.util.IgnoreRules;
 import org.noear.solon.codecli.workspace.WorkspaceFiles;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -12,8 +11,12 @@ import java.util.TreeSet;
 /**
  * 文件面板（展示侧 + 监听侧）的排除规则入口 —— 「树里能看见的目录，必须也在监听范围内」。
  *
- * <p>规则本体已收口到 {@link IgnoreRules}（引擎级唯一来源），本类只负责应用层的一件事：
- * 把附件目录 {@link WorkspaceFiles#FILES_ROOT} 登记为<b>强制可见</b>（藏掉会让附件功能直接失效）。</p>
+ * <p>规则本体已收口到 {@link IgnoreRules}（引擎级唯一来源），本类只负责应用层的两件事：</p>
+ * <ul>
+ *   <li>把附件目录 {@link WorkspaceFiles#FILES_ROOT} 登记为<b>强制可见</b>（藏掉会让附件功能直接失效）；</li>
+ *   <li>把版本库目录（{@code .git .svn .hg}）登记为<b>固定排除</b>：参照 opencode / deepseek-harness，
+ *   AI 搜索与文件树都不进版本库内部（对象文件多、对用户无意义），设置页置灰、放行无效。</li>
+ * </ul>
  *
  * <p><b>本类不预设任何应用层自有的排除项</b>：{@code .soloncode}、{@code .claude}、{@code .opencode}
  * 这类目录名要是需要隐藏，应当由用户在设置页自行勾选，而不是由宿主替他决定。</p>
@@ -34,6 +37,12 @@ public final class FilerIgnoreRules {
             WorkspaceFiles.FILES_ROOT
     };
 
+    /** 固定排除的版本库目录（设置页置灰，放行无效） */
+    private static final String[] LOCKED_IGNORED = {
+            ".git", ".svn", ".hg"
+    };
+
+
     /**
      * 应用层默认规则：框架默认表 + 附件目录强制可见。
      *
@@ -44,56 +53,37 @@ public final class FilerIgnoreRules {
      * <p>用户配置（放行/追加）应当在此基础上叠加，见 {@code WorkspaceManager#resolveIgnoreRules}。</p>
      */
     public static IgnoreRules appDefaults() {
-        return IgnoreRules.defaults()
-                .alwaysVisible(Arrays.asList(ALWAYS_VISIBLE));
+        return decorate(IgnoreRules.defaults());
     }
 
     /**
-     * 兜底叠加：确保附件目录始终可见。
+     * 兜底叠加：附件目录始终可见、版本库目录始终排除。
      *
-     * <p>用于拿到的规则可能来自引擎之外（或为 null）的场景；重复调用无副作用。</p>
+     * <p>放在用户配置之后调用（用户的追加排除会抹掉固定可见，这里再夹一道）；
+     * 也用于规则可能来自引擎之外（或为 null）的场景。重复调用无副作用。</p>
      */
     public static IgnoreRules decorate(IgnoreRules rules) {
-        IgnoreRules base = (rules == null) ? appDefaults() : rules;
-        return base.alwaysVisible(Arrays.asList(ALWAYS_VISIBLE));
+        IgnoreRules base = (rules == null) ? IgnoreRules.defaults() : rules;
+        return base.alwaysVisible(Arrays.asList(ALWAYS_VISIBLE))
+                .alwaysIgnored(Arrays.asList(LOCKED_IGNORED));
     }
 
     /**
-     * 内置清单（供设置页渲染勾选框）：就是框架默认表，已排序。
+     * 内置清单（供设置页渲染勾选框）：框架默认表 + 固定排除项，已排序。
      *
-     * <p>不落盘、不进 settings.json，永远取当前版本的默认值。
-     * 不叠加任何应用层自有项，保证「页面上看到的每一项都来自统一排除表」。</p>
+     * <p>不落盘、不进 settings.json，永远取当前版本的默认值。固定排除项见 {@link #lockedNames()}。</p>
      */
     public static List<String> builtinNames() {
-        return new ArrayList<>(new TreeSet<>(IgnoreRules.defaultIgnoredNames()));
+        TreeSet<String> names = new TreeSet<>(IgnoreRules.defaultIgnoredNames());
+        names.addAll(Arrays.asList(LOCKED_IGNORED));
+        return new ArrayList<>(names);
     }
 
     /**
-     * 与旧接口兼容的名称判定（不区分节点类型；监听侧删除事件拿不到类型）。
-     *
-     * @param name 单个路径段名称
+     * 固定排除项（设置页置灰；放行无效）。
      */
-    public static boolean isIgnoredName(String name) {
-        return isIgnoredName(name, true);
-    }
-
-    /**
-     * 名称是否忽略（使用应用层默认规则，仅供无引擎上下文的场景兜底）。
-     *
-     * @param name      单个路径段名称
-     * @param directory 是否目录节点（强制可见名单只对目录生效）
-     */
-    public static boolean isIgnoredName(String name, boolean directory) {
-        return appDefaults().isIgnored(name, directory);
-    }
-
-    /**
-     * 相对路径是否忽略（使用应用层默认规则，仅供无引擎上下文的场景兜底）。
-     *
-     * @param relative 相对于根的路径
-     */
-    public static boolean isIgnoredPath(Path relative) {
-        return appDefaults().isIgnoredPath(relative);
+    public static List<String> lockedNames() {
+        return new ArrayList<>(new TreeSet<>(Arrays.asList(LOCKED_IGNORED)));
     }
 
     private FilerIgnoreRules() {

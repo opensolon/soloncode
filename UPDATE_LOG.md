@@ -1,8 +1,9 @@
 
 ### vNEXT
 
-* 添加 soloncode web 设置「通用」新增「文件树显示」：内置排除目录（.git、node_modules、target 等）可逐个勾选是否显示，还可追加自定义排除目录，保存后立即生效（文件树的展示与文件变更推送同时切换，不会出现「看得见但不推送」）；`.files`（附件目录）始终可见；该设置只影响展示与监听范围，不改变 AI 或接口按路径读写文件的能力。注意本产品及其他工具的状态目录（.soloncode、.claude、.opencode）<b>不在</b>默认排除表内，需要隐藏的请自行勾选
-* 调整 soloncode 排除规则统一收口到引擎（solon-ai `IgnoreRules`）：终端工具的文件搜索、代码清单生成、技能文件采样、文件面板、文件监听不再各自维护一份互不一致的排除表
+* 添加 soloncode 遵守 `.gitignore`（默认开启，设置「通用 → 文件树显示 → 遵守 .gitignore」可关）：AI 的 ls/grep/glob 递归遍历、代码清单扫描、全文索引与文件搜索跳过被忽略的条目，文件树照常列出、只灰显；显式指定的搜索根（如 `ls target/`）与按路径读写不受影响。规则来源：各层 `.gitignore`（深层覆盖上层）与 `.git/info/exclude`，支持 worktree/子模块，嵌套仓库重新计算，父目录被忽略时取反放不回；只在 git 仓库内生效，区分大小写，不读全局 `core.excludesFile`。纯 Java 实现（solon-ai `GitIgnores`），不依赖 git 命令或 JGit，开关由 `IgnoreRules.respectGitignore` 承载
+* 添加 soloncode web 设置「通用」新增「文件树显示」：「显示隐藏项」开关（默认关）；内置排除目录（node_modules、target、dist 等）可逐个勾选是否排除，还可追加自定义排除目录，保存后立即生效（文件树的展示与文件变更推送同时切换，不会出现「看得见但不推送」）。`.files`（附件目录）始终可见；版本库目录（.git、.svn、.hg）始终排除、页面置灰；只接受单个目录名，含路径或通配符的名字保存时报错。该设置同时影响文件树、文件监听、AI 文件工具的搜索范围与代码清单扫描，不改变 AI 或接口按路径直接读写文件的能力。本产品及其他工具的状态目录（.soloncode、.claude、.opencode）不在默认排除表内（与 opencode、deepseek-harness 一致）
+* 调整 soloncode 排除规则统一收口到引擎（solon-ai `IgnoreRules`）：终端工具的文件搜索、代码清单生成、技能文件采样、文件面板、文件监听不再各自维护一份互不一致的排除表，各类也不再自加名字（终端工具不再自动排除 harnessHome 顶层目录，其中的会话、记忆等状态仍由受保护路径拒绝读写）；技能文件清单改为按相对路径逐段判定（修复 node_modules、.git 下的文件进清单）；内置排除表新增 .hg、coverage
 * 移除 soloncode 系统属性 `-Dsoloncode.filer.excludeDirs.allow/extra`，改由设置页（settings.json）承载；此前用该参数配置过的部署请改到「通用 → 文件树显示」中设置
 
 

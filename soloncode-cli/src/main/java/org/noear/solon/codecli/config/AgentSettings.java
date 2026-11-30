@@ -424,6 +424,8 @@ public class AgentSettings implements Serializable {
                 ? new ArrayList<String>() : new ArrayList<>(source.getFilerAllowDirs()));
         target.setFilerExtraDirs(source.getFilerExtraDirs() == null
                 ? new ArrayList<String>() : new ArrayList<>(source.getFilerExtraDirs()));
+        target.setFilerShowHidden(source.isFilerShowHidden());
+        target.setFilerRespectGitignore(source.isFilerRespectGitignore());
     }
 
     private static void copyPermission(PermissionGroupDo target, PermissionGroupDo source) {

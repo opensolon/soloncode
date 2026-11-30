@@ -2,6 +2,7 @@ package org.noear.solon.codecli.api.web.settings;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.noear.snack4.ONode;
 import org.noear.solon.ai.util.IgnoreRules;
 import org.noear.solon.codecli.config.entity.GeneralGroupDo;
 import org.noear.solon.codecli.workspace.WorkspaceManager;
@@ -75,6 +76,8 @@ public class FilerSettingsContractTest {
         assertTrue(html.contains("data-i18n=\"general.filer.title\""), "必须有「文件树显示」卡片标题");
         assertTrue(html.contains("id=\"generalFilerBuiltinList\""), "必须有内置清单勾选容器");
         assertTrue(html.contains("id=\"generalFilerExtraDirs\""), "必须有自定义追加输入框");
+        assertTrue(html.contains("id=\"generalFilerShowHidden\""), "必须有「显示隐藏项」开关");
+        assertTrue(html.contains("id=\"generalFilerRespectGitignore\""), "必须有「遵守 .gitignore」开关");
 
         // 卡片必须落在「通用」页签内，且不引入系统属性配置入口
         int general = html.indexOf("data-i18n=\"general.title\"");
@@ -85,12 +88,13 @@ public class FilerSettingsContractTest {
     }
 
     @Test
-    @DisplayName("i18n：所有语言都补齐了新增的 6 个 key")
+    @DisplayName("i18n：所有语言都补齐了新增的 8 个 key")
     void allLocalesHaveFilerKeys() throws IOException {
         String[] locales = {"zh-CN", "zh-TW", "en", "ja", "ko", "de", "fr", "es", "it", "ru", "uk",
                 "pl", "tr", "vi", "th", "ar", "bs", "br", "da", "gr", "no", "bn"};
         String[] keys = {"general.filer.title", "general.filer.desc", "general.filer.builtinLabel",
-                "general.filer.extraLabel", "general.filer.extraPlaceholder", "general.filer.note"};
+                "general.filer.extraLabel", "general.filer.extraPlaceholder", "general.filer.note",
+                "general.filer.showHiddenDesc", "general.filer.respectGitignoreDesc"};
 
         List<String> missing = new ArrayList<>();
         for (String locale : locales) {
@@ -102,5 +106,18 @@ public class FilerSettingsContractTest {
             }
         }
         assertTrue(missing.isEmpty(), "缺少 i18n 文案: " + missing);
+    }
+
+    @Test
+    @DisplayName("保存校验：只接受单个目录名，拒绝路径、.. 与通配符（参照 deepseek-harness）")
+    void saveRejectsPathAndWildcardNames() {
+        assertEquals(null, WebSettingsController.findInvalidFilerName(
+                ONode.ofJson("[\"dist\", \" out \", \"\", \".idea\"]")));
+        assertEquals(null, WebSettingsController.findInvalidFilerName(null));
+        for (String bad : Arrays.asList("*.log", "a/b", "a\\\\b", "..", "tmp?", "{a,b}", "!keep", "[ab]")) {
+            String json = "[\"ok\", \"" + bad + "\"]";
+            assertTrue(WebSettingsController.findInvalidFilerName(ONode.ofJson(json)) != null,
+                    "应拒绝: " + bad);
+        }
     }
 }

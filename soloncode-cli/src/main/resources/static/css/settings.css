@@ -970,6 +970,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+/* 固定排除项（版本库目录）：置灰、不可取消 */
+.general-filer-item.is-locked,
+.general-filer-item.is-locked input[type="checkbox"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
 
 .general-input {
     width: 100%;

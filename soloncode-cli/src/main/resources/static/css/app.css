@@ -1684,6 +1684,11 @@ body {
     flex: 0 1 auto;
 }
 
+/* 被 .gitignore 忽略的条目：照常列出、可打开，只灰显（作用在行上，嵌套时不叠加变淡） */
+.file-node.is-gitignored > .file-node-row {
+    opacity: 0.5;
+}
+
 .file-arrow {
     margin-right: 2px;
     transition: transform 0.15s;

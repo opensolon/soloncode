@@ -350,9 +350,10 @@
     // 通用表单是否已从服务端回填过（外观页复用同一份表单，未回填就提交会清空配置）
     var generalLoaded = false;
 
-    // ===== 文件树显示（内置排除清单 + 自定义追加） =====
-    // 内置清单来自服务端（不落盘），勾选 = 显示；未勾选项进 filerAllowDirs
+    // ===== 文件树显示（显示隐藏项 + 内置排除清单 + 自定义追加） =====
+    // 内置清单来自服务端（不落盘），勾选 = 排除；未勾选项进 filerAllowDirs；固定排除项（版本库目录）置灰
     var filerBuiltinNames = [];
+    var filerLockedNames = {};
 
     /** 逗号分隔字符串 → 去空白、去空串、去重 */
     function splitNames(text) {
@@ -375,9 +376,11 @@
         var released = {};
         (allowDirs || []).forEach(function (n) { released[n] = true; });
         var html = filerBuiltinNames.map(function (name) {
-            var checked = released[name] ? '' : ' checked';
-            return '<label class="general-filer-item">'
-                + '<input type="checkbox" data-name="' + name.replace(/"/g, '&quot;') + '"' + checked + '/>'
+            var locked = !!filerLockedNames[name];
+            var checked = (locked || !released[name]) ? ' checked' : '';
+            var disabled = locked ? ' disabled' : '';
+            return '<label class="general-filer-item' + (locked ? ' is-locked' : '') + '">'
+                + '<input type="checkbox" data-name="' + name.replace(/"/g, '&quot;') + '"' + checked + disabled + '/>'
                 + '<span>' + name + '</span>'
                 + '</label>';
         }).join('');
@@ -388,7 +391,7 @@
     function collectFilerAllowDirs() {
         var list = [];
         $('#generalFilerBuiltinList input[type=checkbox]').each(function () {
-            if (!$(this).is(':checked')) {
+            if (!$(this).is(':checked') && !$(this).is(':disabled')) {
                 list.push($(this).attr('data-name'));
             }
         });
@@ -398,8 +401,10 @@
     function loadGeneralSettings() {
         // 内置清单必须先到，否则回填时无法渲染勾选框（两者并行发出，回填时等两个都齐）
         var pBuiltin = $.get('/web/settings/general/filer-builtin', function (resp) {
-            if (resp.code === 200 && Array.isArray(resp.data)) {
-                filerBuiltinNames = resp.data;
+            if (resp.code === 200 && resp.data && Array.isArray(resp.data.names)) {
+                filerBuiltinNames = resp.data.names;
+                filerLockedNames = {};
+                (resp.data.locked || []).forEach(function (n) { filerLockedNames[n] = true; });
             }
         }).fail(function () { console.error('[Settings] Failed to load filer builtin dirs'); });
 
@@ -447,6 +452,8 @@
                 var extraDirs = Array.isArray(d.filerExtraDirs) ? d.filerExtraDirs : [];
                 renderFilerBuiltinList(allowDirs);
                 $('#generalFilerExtraDirs').val(extraDirs.join(', '));
+                $('#generalFilerShowHidden').prop('checked', !!d.filerShowHidden);
+                $('#generalFilerRespectGitignore').prop('checked', d.filerRespectGitignore !== false);
 
                 // 日志
                 $('#generalLogLevel').val(d.logLevel || '');
@@ -543,9 +550,11 @@
             defaultReasoningEffort: $('#generalDefaultReasoningEffort').val() || null,
             modelDefaultContextLength: parseNumStr($('#generalModelDefaultContextLength').val().trim()) || 0,
             modelDefaultConcurrency: parseNumStr($('#generalModelDefaultConcurrency').val().trim()) || 0,
-            // 文件树显示：勾选的 = 从内置清单放行（未勾选项进 allowDirs）
+            // 文件树显示：勾选 = 排除（未勾选的内置项进 allowDirs，即放行）
             filerAllowDirs: collectFilerAllowDirs(),
-            filerExtraDirs: splitNames($('#generalFilerExtraDirs').val())
+            filerExtraDirs: splitNames($('#generalFilerExtraDirs').val()),
+            filerShowHidden: $('#generalFilerShowHidden').is(':checked'),
+            filerRespectGitignore: $('#generalFilerRespectGitignore').is(':checked')
         };
 
         $generalSaveBtn.prop('disabled', true);

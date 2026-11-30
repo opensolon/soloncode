@@ -748,6 +748,7 @@
     // ---- 渲染并追加单个节点 ----
     function appendNode(node, $container, indent) {
         var $nodeEl = $('<div>').addClass('file-node')
+            .toggleClass('is-gitignored', !!node.ignored)
             .attr('data-indent', indent)
             .attr('data-path', node.path)
             .attr('data-type', node.type);
@@ -1263,6 +1264,12 @@
 
         // 2) 前后缀剪枝：两端未变的节点不动（最常见路径，一个 DOM 都不碰）
         var $cur = $container.children('.file-node');
+        // 既存节点同步 .gitignore 灰显状态（改了 .gitignore 后不需要重建节点）
+        $cur.each(function() {
+            var $n = $(this);
+            var idx = serverKeys[domKey($n)];
+            if (idx !== undefined && !nodes[idx].id) $n.toggleClass('is-gitignored', !!nodes[idx].ignored);
+        });
         var lead = 0;
         while (lead < nodes.length && lead < $cur.length && domKey($cur.eq(lead)) === nodeKey(nodes[lead])) lead++;
         var tail = 0;

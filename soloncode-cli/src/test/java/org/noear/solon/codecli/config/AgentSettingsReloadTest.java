@@ -5,6 +5,7 @@ import org.noear.solon.codecli.config.entity.ModelDo;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -88,6 +89,29 @@ public class AgentSettingsReloadTest {
         Files.write(file, "{ \"general\": { } }".getBytes(StandardCharsets.UTF_8));
         settings.reloadInPlace();
         assertNull(settings.getGeneral().getHistoryMode());
+    }
+
+    @Test
+    @DisplayName("reloadInPlace 带上文件树展示规则（放行/追加/显示隐藏项）")
+    void reloadInPlace_copiesFilerSettings() throws Exception {
+        Path settingsDir = tempHome.resolve(".soloncode");
+        Files.createDirectories(settingsDir);
+        Path file = settingsDir.resolve("settings.json");
+        Files.write(file, ("{ \"general\": { \"filerAllowDirs\": [\"venv\"], \"filerExtraDirs\": [\"out\"],"
+                + " \"filerShowHidden\": true, \"filerRespectGitignore\": false } }").getBytes(StandardCharsets.UTF_8));
+
+        AgentSettings settings = new AgentSettings();
+        assertTrue(settings.reloadInPlace());
+        assertEquals(Collections.singletonList("venv"), settings.getGeneral().getFilerAllowDirs());
+        assertEquals(Collections.singletonList("out"), settings.getGeneral().getFilerExtraDirs());
+        assertTrue(settings.getGeneral().isFilerShowHidden(), "copyGeneral 漏字段时重启后会变回默认");
+        assertFalse(settings.getGeneral().isFilerRespectGitignore());
+
+        Files.write(file, "{ \"general\": { } }".getBytes(StandardCharsets.UTF_8));
+        settings.reloadInPlace();
+        assertFalse(settings.getGeneral().isFilerShowHidden());
+        assertTrue(settings.getGeneral().isFilerRespectGitignore(), "缺省遵守 .gitignore");
+        assertTrue(settings.getGeneral().getFilerAllowDirs().isEmpty());
     }
 
     @Test

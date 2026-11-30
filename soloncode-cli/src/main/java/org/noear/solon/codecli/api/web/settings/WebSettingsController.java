@@ -430,12 +430,37 @@ public class WebSettingsController extends BaseSettingsController {
 
     /**
      * 内置排除清单（供设置页渲染勾选框）：不落盘、不进 settings.json，永远取当前版本应用层的默认值。
+     *
+     * <p>{@code names} 是全部内置项，{@code locked} 是其中固定排除、页面置灰的项（版本库目录）。</p>
      */
     @Get
     @Mapping("/web/settings/general/filer-builtin")
-    public Result<List<String>> filerBuiltinDirs() {
-        // 强制项（.soloncode）不列入勾选：放行也无效，列出来只会误导用户
-        return Result.succeed(FilerIgnoreRules.builtinNames());
+    public Result<Map<String, List<String>>> filerBuiltinDirs() {
+        Map<String, List<String>> data = new LinkedHashMap<>();
+        data.put("names", FilerIgnoreRules.builtinNames());
+        data.put("locked", FilerIgnoreRules.lockedNames());
+        return Result.succeed(data);
+    }
+
+    /**
+     * 校验文件树排除名：只接受单个目录名的字面值（参照 deepseek-harness：不接受路径、{@code ..}、通配符）。
+     *
+     * @return 第一个不合法的名字；都合法时返回 null
+     */
+    static String findInvalidFilerName(ONode node) {
+        if (node == null || node.isArray() == false) {
+            return null;
+        }
+        for (ONode item : node.getArray()) {
+            String name = item.isNull() ? "" : item.getString().trim();
+            if (name.isEmpty()) {
+                continue;
+            }
+            if (IgnoreRules.isValidName(name) == false) {
+                return name;
+            }
+        }
+        return null;
     }
 
     /**
@@ -488,6 +513,16 @@ public class WebSettingsController extends BaseSettingsController {
     public Result generalSave(@Body String json) throws Exception {
         ONode tmp = ONode.ofJson(json);
         if (tmp.isObject()) {
+            // 先校验再绑定：验证失败时内存配置不能被半截改动
+            String badName = findInvalidFilerName(tmp.get("filerExtraDirs"));
+            if (badName == null) {
+                badName = findInvalidFilerName(tmp.get("filerAllowDirs"));
+            }
+            if (badName != null) {
+                return Result.failure("目录名不合法：" + badName
+                        + "（只接受单个目录名，不支持路径、.. 与通配符 * ? [ ] { } !）");
+            }
+
             tmp.bindTo(settings().getGeneral());
 
             // 处理 proxyHost/proxyPort/noProxy 清空：bindTo 遇到 null 值会跳过，需要手动处理
@@ -536,7 +571,7 @@ public class WebSettingsController extends BaseSettingsController {
             g.setModelDefaultContextLength(Math.max(0L, g.getModelDefaultContextLength()));
             g.setModelDefaultConcurrency(Math.max(0, g.getModelDefaultConcurrency()));
 
-            // 文件树展示规则：只承载「名字」，去空白、去空串、去重、拒含路径分隔符与 .. 的项
+            // 文件树展示规则：只承载「名字」，去空白、去空串、去重（不合法的名字上面已拒绝）
             g.setFilerAllowDirs(new ArrayList<>(IgnoreRules.normalize(g.getFilerAllowDirs())));
             g.setFilerExtraDirs(new ArrayList<>(IgnoreRules.normalize(g.getFilerExtraDirs())));
         }
