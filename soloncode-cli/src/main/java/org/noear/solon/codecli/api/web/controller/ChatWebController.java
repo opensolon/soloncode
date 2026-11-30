@@ -97,27 +97,9 @@ public class ChatWebController extends AbstractWebController {
                 list.add(item);
             }
         }
-        list.sort((a, b) -> {
-            String nameA = (String) a.getOrDefault("name", "");
-            String nameB = (String) b.getOrDefault("name", "");
-            return nameA.compareToIgnoreCase(nameB);
-        });
-
-        // 同一模型配置了多个渠道时，在名称后标注渠道，否则下拉里几项长得一模一样
-        Map<String, Integer> nameCount = new LinkedHashMap<>();
-        for (Map item : list) {
-            String name = (String) item.getOrDefault("name", "");
-            nameCount.merge(name, 1, Integer::sum);
-        }
-        for (Map item : list) {
-            String name = (String) item.getOrDefault("name", "");
-            if (nameCount.getOrDefault(name, 0) > 1) {
-                String provider = (String) item.get("provider");
-                if (Assert.isNotEmpty(provider)) {
-                    item.put("displayName", name + " (" + provider + ")");
-                }
-            }
-        }
+        // 按 model 排序（不是 name）：同一模型的不同供应商排在一起，一个出错时就近切换。
+        // 下拉项第二行显示「provider [standard]」，同名模型靠它区分，不再在名称后标注渠道。
+        list.sort(ChatWebController::compareModelItem);
 
         data.put("list", list);
 
@@ -184,6 +166,29 @@ public class ChatWebController extends AbstractWebController {
         data.put("selectedAgent", selectedAgent);
 
         return Result.succeed(data);
+    }
+
+    /**
+     * 模型下拉排序：model（为空时用 name，与前端 modelDisplayName 同口径）→ provider → name，均忽略大小写。
+     */
+    public static int compareModelItem(Map a, Map b) {
+        int c = textOf(a, "model", "name").compareToIgnoreCase(textOf(b, "model", "name"));
+        if (c == 0) {
+            c = textOf(a, "provider", null).compareToIgnoreCase(textOf(b, "provider", null));
+        }
+        if (c == 0) {
+            c = textOf(a, "name", null).compareToIgnoreCase(textOf(b, "name", null));
+        }
+        return c;
+    }
+
+    private static String textOf(Map item, String key, String fallbackKey) {
+        Object v = item.get(key);
+        String s = v == null ? "" : String.valueOf(v).trim();
+        if (s.isEmpty() && fallbackKey != null) {
+            return textOf(item, fallbackKey, null);
+        }
+        return s;
     }
 
     /**

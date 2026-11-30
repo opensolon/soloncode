@@ -1502,8 +1502,6 @@ function getCurrentModelMeta() {
         name: raw.name || raw.model,
         model: raw.model,
         provider: raw.provider || '',
-        // 同一模型配置了多个渠道时，后端给出带渠道标注的展示名；仅用于展示，选中值仍是 name
-        displayName: raw.displayName || window.modelDisplayName(raw),
         desc: raw.description,
         contextLength: raw.contextLength || 0,
         standard: raw.standard || '',
@@ -1670,28 +1668,17 @@ function renderModelUI() {
     $('#chatModelCurrent').attr('title', title);
     $('#newChatModelCurrent').attr('title', title);
 
-    function buildDescLine(m) {
-        var standard = m.standard || 'openai';
-        var hasDesc = !!(m.desc);
-        var parts = [];
-        if (hasDesc) {
-            parts.push(escapeHtml(m.desc));
-        }
-        parts.push('<span class="model-item-standard">[' + escapeHtml(standard) + ']</span>');
-        return '<span class="model-item-desc">' + parts.join(' ') + '</span>';
-    }
-
     var html = '';
     var isEmpty = modelList.length === 0;
     for (var i = 0; i < modelList.length; i++) {
         var m = modelList[i];
         var cls = m.name === currentModel ? ' active' : '';
-        var ctxLen = m.contextLength ? (m.contextLength >= 1000000 && m.contextLength % 1000000 === 0 ? (m.contextLength / 1000000) + 'm' : (m.contextLength >= 1000 ? (m.contextLength / 1000) + 'k' : m.contextLength)) : '';
         // data-model 保持完整 name（选中与回填的锚点）；data-search 汇总三种可检索文本
         var searchKey = (m.name + ' ' + (m.model || '') + ' ' + window.modelProviderLabel(m)).toLowerCase();
-        html += '<div class="model-dropdown-item' + cls + '" data-model="' + escapeHtml(m.name) + '" data-search="' + escapeHtml(searchKey) + '">'
-            + '<span class="model-item-name">' + escapeHtml(m.displayName || m.name) + (ctxLen ? '<span class="model-item-ctx">' + ctxLen + '</span>' : '') + '</span>'
-            + buildDescLine(m)
+        // 两行：model / provider [standard]（与自动任务同一份实现）；完整 name 与描述进 title 供溯源
+        var itemTitle = m.name + (m.desc && m.desc !== m.model && m.desc !== m.name ? '\n' + m.desc : '');
+        html += '<div class="model-dropdown-item' + cls + '" data-model="' + escapeHtml(m.name) + '" data-search="' + escapeHtml(searchKey) + '" title="' + escapeHtml(itemTitle) + '">'
+            + window.modelItemHtml(m)
             + '</div>';
     }
     if (isEmpty) {

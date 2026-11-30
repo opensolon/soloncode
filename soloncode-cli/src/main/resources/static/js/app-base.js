@@ -642,6 +642,46 @@ window.modelProviderLabel = function (m) {
     return name.substring(0, idx).replace(/[-_/:.\\s]+$/, '');
 };
 
+/**
+ * 模型下拉排序（与后端 ChatWebController#compareModelItem 同规则）：
+ * model（为空时用 name）→ provider → name，均忽略大小写。
+ * 供数据源不是 /web/chat/models 的下拉（如智能体「运行模型」）在前端排序。
+ */
+window.compareModelItem = function (a, b) {
+    function key(m) { return window.modelDisplayName(m).toLowerCase(); }
+    function text(m, k) { return String((m && m[k]) || '').trim().toLowerCase(); }
+    function cmp(x, y) { return x < y ? -1 : (x > y ? 1 : 0); }
+    return cmp(key(a), key(b)) || cmp(text(a, 'provider'), text(b, 'provider')) || cmp(text(a, 'name'), text(b, 'name'));
+};
+
+/**
+ * 模型下拉项的两行内容（输入面板与自动任务共用，保证长得一样）：
+ * <pre>
+ * model                 [128k]
+ * provider [standard]
+ * </pre>
+ * 列表按 model 排序（ChatWebController#models / window.compareModelItem），同一 model 的不同供应商排在一起，
+ * 一个出错时可就近换到另一个供应商。输入面板、自动任务、智能体「运行模型」三处共用。
+ * 外层 .model-dropdown-item 与 data-* 由调用方负责。
+ * @param {Object} m 模型项 {name, model, provider, standard, contextLength}
+ * @returns {string} HTML 片段
+ */
+window.modelItemHtml = function (m) {
+    m = m || {};
+    var len = m.contextLength || 0;
+    var ctx = !len ? ''
+        : (len >= 1000000 && len % 1000000 === 0) ? (len / 1000000) + 'm'
+        : (len >= 1000 ? (len / 1000) + 'k' : '' + len);
+    var provider = window.modelProviderLabel(m);
+    var standard = m.standard || 'openai';
+    return '<span class="model-item-name">' + escapeHtml(window.modelDisplayName(m))
+        + (ctx ? '<span class="model-item-ctx">' + ctx + '</span>' : '') + '</span>'
+        + '<span class="model-item-desc">'
+        // 空格在 flex 容器（输入面板，靠 gap）里会被忽略，在自动任务的 -webkit-box 里充当间隔
+        + (provider ? '<span class="model-item-provider">' + escapeHtml(provider) + '</span> ' : '')
+        + '<span class="model-item-standard">[' + escapeHtml(standard) + ']</span></span>';
+};
+
 /** 归一：只取推理相关的能力字段，供不加载 app-history.js 的页面（自动任务 / 智能体编辑）使用 */
 window.modelCapabilityOf = function (raw) {
     raw = raw || {};

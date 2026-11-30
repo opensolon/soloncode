@@ -51,13 +51,6 @@
     var modelOptions = null;
     var currentModelValue = '';
 
-    function fmtCtxLen(len) {
-        if (!len) return '';
-        if (len >= 1000000 && len % 1000000 === 0) return (len / 1000000) + 'm';
-        if (len >= 1000) return (len / 1000) + 'k';
-        return '' + len;
-    }
-
     // 同步触发器文案：留空显示“跟随对话”，否则显示模型短名（不带供应商前缀）。
     function modelDisplayOf(value) {
         if (!value) return '';
@@ -81,29 +74,25 @@
     }
 
     // 渲染下拉项：首项“跟随对话”（空值）+ 已配置模型列表；保留当前选中值即使不在列表内。
+    // 条目与输入面板、自动任务统一：model / provider [standard]，按 model 排序。
+    // 数据源 /web/settings/llm/models 同时供设置页模型列表使用（按 name 排），故在此处前端重排。
     function renderModelDropdown(list) {
         var seen = {};
         var html = '<div class="model-dropdown-item' + (currentModelValue ? '' : ' active') + '" data-model="">'
             + '<span class="model-item-name">' + escapeHtml(I18n.t('agents.modelFollowDefault')) + '</span>'
             + '<span class="model-item-desc">' + escapeHtml(I18n.t('agents.modelHint')) + '</span>'
             + '</div>';
-        (list || []).forEach(function (item) {
-            var name = (item && (item.name || item.model)) || '';
+        (list || []).filter(function (item) { return !!item; }).slice().sort(window.compareModelItem).forEach(function (item) {
+            var name = item.name || item.model || '';
             if (!name || seen[name]) return;
             // 去重键必须是完整 name：两个供应商可能有同名 short model
             seen[name] = true;
-            var standard = (item && item.standard) || 'openai';
-            var ctxLen = fmtCtxLen(item && item.contextLength);
-            var descParts = [];
-            // provider 徽标前置：短名撞车时靠它区分
-            var source = window.modelProviderLabel(item);
-            if (source) descParts.push('<span class="model-item-provider">' + escapeHtml(source) + '</span>');
-            if (item && item.description) descParts.push(escapeHtml(item.description));
-            descParts.push('<span class="model-item-standard">[' + escapeHtml(standard) + ']</span>');
             var cls = name === currentModelValue ? ' active' : '';
-            html += '<div class="model-dropdown-item' + cls + '" data-model="' + escapeAttr(name) + '" title="' + escapeAttr(name) + '">'
-                + '<span class="model-item-name">' + escapeHtml(window.modelDisplayName(item)) + (ctxLen ? '<span class="model-item-ctx">' + ctxLen + '</span>' : '') + '</span>'
-                + '<span class="model-item-desc">' + descParts.join(' ') + '</span>'
+            // 完整 name 与描述进 title 供溯源（与输入面板、自动任务一致）
+            var desc = item.description || '';
+            var itemTitle = name + (desc && desc !== item.model && desc !== name ? '\n' + desc : '');
+            html += '<div class="model-dropdown-item' + cls + '" data-model="' + escapeAttr(name) + '" title="' + escapeAttr(itemTitle) + '">'
+                + window.modelItemHtml(item)
                 + '</div>';
         });
         if (currentModelValue && !seen[currentModelValue]) {

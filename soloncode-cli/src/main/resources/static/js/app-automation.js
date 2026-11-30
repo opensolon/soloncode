@@ -282,7 +282,7 @@
     function capFilterAvailable(kind, values, items) {
         return window.Capabilities ? window.Capabilities.filterAvailable(kind, values, items) : values;
     }
-    // 渲染下拉项：items=[{value,label,desc}]，空值项始终在首位
+    // 渲染下拉项：items=[{value,label,desc,html?,title?}]，空值项始终在首位；html 为现成的条目内容（模型项用）
     function renderSelItems(box, items, selected, emptyLabel, emptyDesc) {
         var html = '<div class="model-dropdown-item' + (selected ? '' : ' active') + '" data-value="">' +
             '<span class="model-item-name">' + esc(emptyLabel) + '</span>' +
@@ -293,9 +293,11 @@
             var cls = it.value === selected ? ' active' : '';
             labelMap[it.value] = it.label;
             html += '<div class="model-dropdown-item' + cls + '" data-value="' + esc(it.value) + '"' +
-                (it.search ? ' data-search="' + esc(it.search.toLowerCase()) + '"' : '') + '>' +
-                '<span class="model-item-name">' + esc(it.value) + '</span>' +
-                (it.desc ? '<span class="model-item-desc">' + esc(it.desc) + '</span>' : '') + '</div>';
+                (it.search ? ' data-search="' + esc(it.search.toLowerCase()) + '"' : '') +
+                (it.title ? ' title="' + esc(it.title) + '"' : '') + '>' +
+                (it.html ? it.html :
+                    '<span class="model-item-name">' + esc(it.value) + '</span>' +
+                    (it.desc ? '<span class="model-item-desc">' + esc(it.desc) + '</span>' : '')) + '</div>';
         });
         if (selected && !items.some(function (x) { return x.value === selected; })) {
             html += '<div class="model-dropdown-item active" data-value="' + esc(selected) + '">' +
@@ -851,12 +853,16 @@
             modelBox.__defaultEffort = (data && data.reasoningEffort) || '';
             var items = list.map(function (x) {
                 var v = x.name || x.model;
+                var desc = x.description || '';
                 return {
                     value: v,
                     // 显示短名（不带供应商前缀），完整值仍作选中键
                     label: window.modelDisplayName(x) || v,
                     provider: window.modelProviderLabel(x),
-                    desc: x.description || '',
+                    desc: desc,
+                    // 条目与输入面板同一份实现：model / provider [standard]；完整 name 与描述进 title
+                    html: window.modelItemHtml(x),
+                    title: v + (desc && desc !== x.model && desc !== v ? '\n' + desc : ''),
                     search: [x.name || '', x.model || '', window.modelProviderLabel(x)].join(' ')
                 };
             }).filter(function (x) { return x.value; });
