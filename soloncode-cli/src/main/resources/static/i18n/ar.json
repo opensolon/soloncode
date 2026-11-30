@@ -264,7 +264,7 @@
   "general.sandbox.title": "وضع البيئة المعزولة",
   "general.filer.title": "عرض الملفات",
   "general.filer.desc": "يتحكم في الدلائل المستثناة. يؤثر في شجرة الملفات ومراقبة الملفات ونطاق البحث لأدوات الملفات في AI وفحص قائمة الشيفرة.",
-  "general.filer.showHiddenDesc": "إظهار العناصر المخفية التي تبدأ بنقطة (مثل .idea و.vscode و.env)، باستثناء .files",
+  "general.filer.showHiddenDesc": "إظهار العناصر المخفية التي تبدأ بنقطة (مثل .idea و.vscode و.env)؛ يظهر .files دائمًا",
   "general.filer.respectGitignoreDesc": "احترام .gitignore: تتخطى أدوات ملفات الذكاء الاصطناعي وقائمة الشيفرة والبحث عن الملفات العناصر المتجاهلة، وتظهر في شجرة الملفات باهتة فقط",
   "general.filer.builtinLabel": "الدلائل المستثناة المدمجة",
   "general.filer.extraLabel": "دلائل مستثناة إضافية",

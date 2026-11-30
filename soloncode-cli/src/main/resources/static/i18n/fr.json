@@ -264,7 +264,7 @@
   "general.sandbox.title": "Mode bac à sable",
   "general.filer.title": "Affichage des fichiers",
   "general.filer.desc": "Détermine quels répertoires sont exclus. S'applique à l'arborescence, à la surveillance des fichiers, à la portée de recherche des outils de fichiers de l'AI et à l'analyse de l'inventaire du code.",
-  "general.filer.showHiddenDesc": "Afficher les éléments masqués commençant par un point (ex. .idea, .vscode, .env), sauf .files",
+  "general.filer.showHiddenDesc": "Afficher les éléments masqués commençant par un point (ex. .idea, .vscode, .env) ; .files est toujours affiché",
   "general.filer.respectGitignoreDesc": "Respecter .gitignore : les outils de fichiers de l'IA, l'inventaire du code et la recherche de fichiers ignorent les entrées exclues ; l'arborescence les grise seulement",
   "general.filer.builtinLabel": "Répertoires exclus intégrés",
   "general.filer.extraLabel": "Répertoires exclus supplémentaires",

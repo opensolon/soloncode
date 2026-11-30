@@ -264,7 +264,7 @@
   "general.sandbox.title": "Modo caja de arena",
   "general.filer.title": "Visualización de archivos",
   "general.filer.desc": "Controla qué directorios se excluyen. Afecta al árbol de archivos, la vigilancia de archivos, el ámbito de búsqueda de las herramientas de archivos de la AI y el escaneo del inventario de código.",
-  "general.filer.showHiddenDesc": "Mostrar elementos ocultos que empiezan por punto (p. ej. .idea, .vscode, .env), excepto .files",
+  "general.filer.showHiddenDesc": "Mostrar elementos ocultos que empiezan por punto (p. ej. .idea, .vscode, .env); .files se muestra siempre",
   "general.filer.respectGitignoreDesc": "Respetar .gitignore: las herramientas de archivos de la IA, el inventario de código y la búsqueda de archivos omiten las entradas ignoradas; el árbol de archivos solo las atenúa",
   "general.filer.builtinLabel": "Directorios excluidos integrados",
   "general.filer.extraLabel": "Directorios excluidos adicionales",

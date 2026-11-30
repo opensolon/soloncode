@@ -264,7 +264,7 @@
   "general.sandbox.title": "Modo Sandbox",
   "general.filer.title": "Exibição de arquivos",
   "general.filer.desc": "Controla quais diretórios são excluídos. Afeta a árvore de arquivos, o monitoramento de arquivos, o escopo de busca das ferramentas de arquivos da AI e a varredura do inventário de código.",
-  "general.filer.showHiddenDesc": "Mostrar itens ocultos que começam com ponto (ex.: .idea, .vscode, .env), exceto .files",
+  "general.filer.showHiddenDesc": "Mostrar itens ocultos que começam com ponto (ex.: .idea, .vscode, .env); .files é sempre exibido",
   "general.filer.respectGitignoreDesc": "Respeitar .gitignore: as ferramentas de arquivos da AI, o inventário de código e a busca de arquivos ignoram as entradas excluídas; a árvore de arquivos apenas as esmaece",
   "general.filer.builtinLabel": "Diretórios excluídos integrados",
   "general.filer.extraLabel": "Diretórios excluídos adicionais",

@@ -266,7 +266,7 @@
   "general.sandbox.title": "Sandbox Mode",
   "general.filer.title": "File Display",
   "general.filer.desc": "Controls which directories are excluded. Applies to the file tree, file watching, the AI file tools' search scope and the code inventory scan.",
-  "general.filer.showHiddenDesc": "Show hidden items starting with a dot (e.g. .idea, .vscode, .env), except .files",
+  "general.filer.showHiddenDesc": "Show hidden items starting with a dot (e.g. .idea, .vscode, .env); .files is always shown",
   "general.filer.respectGitignoreDesc": "Respect .gitignore: AI file tools, the code inventory and file search skip ignored entries; the file tree only greys them out",
   "general.filer.builtinLabel": "Built-in excluded directories",
   "general.filer.extraLabel": "Additional excluded directories",

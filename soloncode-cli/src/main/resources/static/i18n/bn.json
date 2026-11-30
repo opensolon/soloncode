@@ -264,7 +264,7 @@
   "general.sandbox.title": "স্যান্ডবক্স মোড",
   "general.filer.title": "ফাইল প্রদর্শন",
   "general.filer.desc": "কোন ডিরেক্টরিগুলো বাদ দেওয়া হবে তা নিয়ন্ত্রণ করে। ফাইল ট্রি, ফাইল পর্যবেক্ষণ, AI ফাইল টুলের অনুসন্ধানের পরিসর এবং কোড তালিকা স্ক্যান — সবকিছুতে প্রযোজ্য। কোনো ডিরেক্টরি দেখাতে টিক তুলে দিন।",
-  "general.filer.showHiddenDesc": "ডট দিয়ে শুরু হওয়া লুকানো আইটেম দেখান (যেমন .idea, .vscode, .env), .files ছাড়া",
+  "general.filer.showHiddenDesc": "ডট দিয়ে শুরু হওয়া লুকানো আইটেম দেখান (যেমন .idea, .vscode, .env); .files সবসময় দেখানো হয়",
   "general.filer.respectGitignoreDesc": ".gitignore মেনে চলুন: AI ফাইল টুল, কোড তালিকা ও ফাইল অনুসন্ধান উপেক্ষিত এন্ট্রিগুলো এড়িয়ে যায়; ফাইল ট্রিতে সেগুলো শুধু ধূসর দেখায়",
   "general.filer.builtinLabel": "অন্তর্নির্মিত বাদ দেওয়া ডিরেক্টরি",
   "general.filer.extraLabel": "অতিরিক্ত বাদ দেওয়া ডিরেক্টরি",

@@ -266,7 +266,7 @@
   "general.sandbox.title": "Chế độ sandbox",
   "general.filer.title": "Hiển thị tệp",
   "general.filer.desc": "Kiểm soát những thư mục bị loại trừ. Áp dụng cho cây tệp, theo dõi tệp, phạm vi tìm kiếm của công cụ tệp AI và quét danh mục mã.",
-  "general.filer.showHiddenDesc": "Hiển thị các mục ẩn bắt đầu bằng dấu chấm (ví dụ: .idea, .vscode, .env), trừ .files",
+  "general.filer.showHiddenDesc": "Hiển thị các mục ẩn bắt đầu bằng dấu chấm (ví dụ: .idea, .vscode, .env); .files luôn được hiển thị",
   "general.filer.respectGitignoreDesc": "Tuân theo .gitignore: công cụ tệp của AI, danh mục mã và tìm kiếm tệp bỏ qua các mục bị bỏ qua; cây tệp chỉ làm mờ chúng",
   "general.filer.builtinLabel": "Thư mục loại trừ mặc định",
   "general.filer.extraLabel": "Thư mục loại trừ bổ sung",

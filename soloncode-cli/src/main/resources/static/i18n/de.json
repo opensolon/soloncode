@@ -264,7 +264,7 @@
   "general.sandbox.title": "Sandbox-Modus",
   "general.filer.title": "Dateianzeige",
   "general.filer.desc": "Legt fest, welche Verzeichnisse ausgeschlossen werden. Gilt für den Dateibaum, die Dateiüberwachung, den Suchbereich der AI-Dateiwerkzeuge und den Code-Inventar-Scan.",
-  "general.filer.showHiddenDesc": "Versteckte Einträge anzeigen, die mit einem Punkt beginnen (z. B. .idea, .vscode, .env), außer .files",
+  "general.filer.showHiddenDesc": "Versteckte Einträge anzeigen, die mit einem Punkt beginnen (z. B. .idea, .vscode, .env); .files wird immer angezeigt",
   "general.filer.respectGitignoreDesc": ".gitignore beachten: KI-Dateiwerkzeuge, Code-Inventar und Dateisuche überspringen ignorierte Einträge; der Dateibaum graut sie nur aus",
   "general.filer.builtinLabel": "Integrierte ausgeschlossene Verzeichnisse",
   "general.filer.extraLabel": "Zusätzlich ausgeschlossene Verzeichnisse",

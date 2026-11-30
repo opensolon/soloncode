@@ -264,7 +264,7 @@
   "general.sandbox.title": "サンドボックスモード",
   "general.filer.title": "ファイル表示",
   "general.filer.desc": "除外するディレクトリを制御します。ファイルツリー、ファイル監視、AI ファイルツールの検索範囲、コードインベントリのスキャンに適用されます。",
-  "general.filer.showHiddenDesc": "ドットで始まる隠し項目を表示（例: .idea、.vscode、.env）。.files は除く",
+  "general.filer.showHiddenDesc": "ドットで始まる隠し項目を表示（例: .idea、.vscode、.env）。.files は常に表示されます",
   "general.filer.respectGitignoreDesc": ".gitignore に従う：AI ファイルツール・コード一覧・ファイル検索は無視された項目をスキップし、ファイルツリーではグレー表示のみ",
   "general.filer.builtinLabel": "既定の除外ディレクトリ",
   "general.filer.extraLabel": "追加の除外ディレクトリ",

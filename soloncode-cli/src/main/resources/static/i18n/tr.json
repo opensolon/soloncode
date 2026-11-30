@@ -264,7 +264,7 @@
   "general.sandbox.title": "Sandbox Modu",
   "general.filer.title": "Dosya Görünümü",
   "general.filer.desc": "Hangi dizinlerin hariç tutulacağını belirler. Dosya ağacı, dosya izleme, AI dosya araçlarının arama kapsamı ve kod envanteri taraması için geçerlidir.",
-  "general.filer.showHiddenDesc": "Nokta ile başlayan gizli öğeleri göster (ör. .idea, .vscode, .env), .files hariç",
+  "general.filer.showHiddenDesc": "Nokta ile başlayan gizli öğeleri göster (ör. .idea, .vscode, .env); .files her zaman gösterilir",
   "general.filer.respectGitignoreDesc": ".gitignore'a uy: AI dosya araçları, kod envanteri ve dosya araması yok sayılan girdileri atlar; dosya ağacı bunları yalnızca soluk gösterir",
   "general.filer.builtinLabel": "Yerleşik hariç tutulan dizinler",
   "general.filer.extraLabel": "Ek hariç tutulan dizinler",

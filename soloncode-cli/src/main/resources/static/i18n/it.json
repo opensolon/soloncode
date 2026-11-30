@@ -264,7 +264,7 @@
   "general.sandbox.title": "Modalità sandbox",
   "general.filer.title": "Visualizzazione file",
   "general.filer.desc": "Controlla quali cartelle vengono escluse. Si applica all'albero file, al monitoraggio dei file, all'ambito di ricerca degli strumenti file dell'AI e alla scansione dell'inventario del codice.",
-  "general.filer.showHiddenDesc": "Mostra gli elementi nascosti che iniziano con un punto (es. .idea, .vscode, .env), tranne .files",
+  "general.filer.showHiddenDesc": "Mostra gli elementi nascosti che iniziano con un punto (es. .idea, .vscode, .env); .files è sempre visibile",
   "general.filer.respectGitignoreDesc": "Rispetta .gitignore: gli strumenti file dell'AI, l'inventario del codice e la ricerca file saltano le voci ignorate; l'albero dei file le mostra solo in grigio",
   "general.filer.builtinLabel": "Cartelle escluse predefinite",
   "general.filer.extraLabel": "Cartelle escluse aggiuntive",

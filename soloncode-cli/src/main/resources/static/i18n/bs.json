@@ -264,7 +264,7 @@
   "general.sandbox.title": "Sandbox način rada",
   "general.filer.title": "Prikaz datoteka",
   "general.filer.desc": "Određuje koje su mape isključene. Utiče na stablo datoteka, praćenje datoteka, opseg pretrage AI alata za datoteke i skeniranje popisa koda.",
-  "general.filer.showHiddenDesc": "Prikaži skrivene stavke koje počinju tačkom (npr. .idea, .vscode, .env), osim .files",
+  "general.filer.showHiddenDesc": "Prikaži skrivene stavke koje počinju tačkom (npr. .idea, .vscode, .env); .files se uvijek prikazuje",
   "general.filer.respectGitignoreDesc": "Poštuj .gitignore: AI alati za datoteke, popis koda i pretraga datoteka preskaču ignorisane stavke; stablo datoteka ih samo zasivi",
   "general.filer.builtinLabel": "Ugrađene isključene mape",
   "general.filer.extraLabel": "Dodatne isključene mape",

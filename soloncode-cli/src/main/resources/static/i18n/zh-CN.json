@@ -266,7 +266,7 @@
   "general.sandbox.title": "沙盒模式",
   "general.filer.title": "文件显示",
   "general.filer.desc": "控制哪些目录被排除。同时影响文件树、文件监听、AI 文件工具的搜索范围与代码清单扫描。",
-  "general.filer.showHiddenDesc": "显示点号开头的隐藏项（如 .idea、.vscode、.env），.files 除外",
+  "general.filer.showHiddenDesc": "显示点号开头的隐藏项（如 .idea、.vscode、.env），.files 会一直显示",
   "general.filer.respectGitignoreDesc": "遵守 .gitignore：AI 文件工具、代码清单与文件搜索跳过被忽略的条目，文件树里只灰显",
   "general.filer.builtinLabel": "内置排除目录",
   "general.filer.extraLabel": "额外排除目录",

@@ -264,7 +264,7 @@
   "general.sandbox.title": "Tryb piaskownicy",
   "general.filer.title": "Widok plików",
   "general.filer.desc": "Określa, które katalogi są wykluczone. Dotyczy drzewa plików, monitorowania plików, zakresu wyszukiwania narzędzi plikowych AI oraz skanowania spisu kodu.",
-  "general.filer.showHiddenDesc": "Pokaż ukryte elementy zaczynające się od kropki (np. .idea, .vscode, .env), z wyjątkiem .files",
+  "general.filer.showHiddenDesc": "Pokaż ukryte elementy zaczynające się od kropki (np. .idea, .vscode, .env); .files jest zawsze widoczny",
   "general.filer.respectGitignoreDesc": "Przestrzegaj .gitignore: narzędzia plikowe AI, spis kodu i wyszukiwanie plików pomijają ignorowane wpisy; drzewo plików tylko je wyszarza",
   "general.filer.builtinLabel": "Wbudowane wykluczone katalogi",
   "general.filer.extraLabel": "Dodatkowe wykluczone katalogi",

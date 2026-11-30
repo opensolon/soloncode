@@ -264,7 +264,7 @@
   "general.sandbox.title": "Sandkassetilstand",
   "general.filer.title": "Filvisning",
   "general.filer.desc": "Styrer, hvilke mapper der udelukkes. Gælder for filtræet, filovervågning, søgeområdet for AI's filværktøjer og kodeoversigtsscanningen.",
-  "general.filer.showHiddenDesc": "Vis skjulte elementer, der starter med punktum (f.eks. .idea, .vscode, .env), undtagen .files",
+  "general.filer.showHiddenDesc": "Vis skjulte elementer, der starter med punktum (f.eks. .idea, .vscode, .env); .files vises altid",
   "general.filer.respectGitignoreDesc": "Respektér .gitignore: AI-filværktøjer, kodeoversigten og filsøgning springer ignorerede elementer over; filtræet viser dem kun nedtonet",
   "general.filer.builtinLabel": "Indbyggede udelukkede mapper",
   "general.filer.extraLabel": "Yderligere udelukkede mapper",
