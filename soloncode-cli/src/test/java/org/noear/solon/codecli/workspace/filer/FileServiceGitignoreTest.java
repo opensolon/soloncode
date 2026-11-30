@@ -2,7 +2,7 @@ package org.noear.solon.codecli.workspace.filer;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.noear.solon.ai.util.IgnoreRules;
+import org.noear.solon.ai.ignore.IgnoreRules;
 import org.noear.solon.codecli.config.entity.GeneralGroupDo;
 import org.noear.solon.codecli.workspace.WorkspaceManager;
 import org.noear.solon.core.handle.Result;

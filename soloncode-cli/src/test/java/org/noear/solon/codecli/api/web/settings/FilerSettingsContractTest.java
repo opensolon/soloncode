@@ -3,7 +3,7 @@ package org.noear.solon.codecli.api.web.settings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.noear.snack4.ONode;
-import org.noear.solon.ai.util.IgnoreRules;
+import org.noear.solon.ai.ignore.IgnoreRules;
 import org.noear.solon.codecli.config.entity.GeneralGroupDo;
 import org.noear.solon.codecli.workspace.WorkspaceManager;
 import org.noear.solon.codecli.workspace.filer.FilerIgnoreRules;
@@ -64,8 +64,13 @@ public class FilerSettingsContractTest {
         assertFalse(custom.isIgnored("node_modules"), "放行后不再隐藏");
         assertTrue(custom.isIgnored("dist"), "自定义追加生效");
         assertTrue(custom.isIgnored(".git"), "未放行的默认项保持排除");
-        assertTrue(custom.getAlwaysVisible().contains(".venv"),
-                "放行的点号目录必须进白名单，否则仍会被「点号开头即隐藏」拦下");
+        assertFalse(custom.isIgnored(".venv", false), "放行的点号名不再被「点号开头即隐藏」拦下");
+        assertFalse(custom.getAlwaysVisible().contains(".venv"), "放行不压过 .gitignore");
+        assertTrue(custom.isIgnored(".git"), "版本库目录仍固定排除");
+
+        // 用户把附件目录写进自定义排除也藏不掉（固定可见优先，与合成顺序无关）
+        g.setFilerExtraDirs(new ArrayList<>(Arrays.asList(".files")));
+        assertFalse(WorkspaceManager.resolveIgnoreRules(g).isIgnored(".files", true));
     }
 
     @Test

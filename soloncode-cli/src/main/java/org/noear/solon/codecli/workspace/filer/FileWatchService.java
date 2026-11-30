@@ -8,7 +8,7 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import org.noear.solon.codecli.workspace.WorkspaceLogRouter;
-import org.noear.solon.ai.util.IgnoreRules;
+import org.noear.solon.ai.ignore.IgnoreRules;
 
 import java.util.*;
 import java.util.concurrent.*;

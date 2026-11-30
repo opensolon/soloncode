@@ -38,7 +38,7 @@ import org.noear.solon.codecli.config.entity.*;
 import org.noear.solon.codecli.workspace.filer.FileWatchService;
 import org.noear.solon.codecli.workspace.filer.FileService;
 import org.noear.solon.codecli.workspace.filer.FilerIgnoreRules;
-import org.noear.solon.ai.util.IgnoreRules;
+import org.noear.solon.ai.ignore.IgnoreRules;
 import org.noear.solon.codecli.workspace.git.GitService;
 import org.noear.solon.codecli.session.SessionJanitor;
 import org.noear.solon.codecli.session.SessionManager;
@@ -130,13 +130,13 @@ public class WorkspaceManager implements WorkspaceRegistry {
     /**
      * 通用页「文件树展示」（显示隐藏项 + 从内置清单放行 + 自定义追加）→ 引擎下发的排除规则。
      *
-     * <p>合成顺序：应用层默认 → 用户配置（显示隐藏项 / 遵守 .gitignore → 放行 → 追加）→ 应用层固定项。
-     * 用户取消勾选（放行）时以用户选择为准；附件目录可见、版本库目录排除不受用户配置影响。</p>
+     * <p>合成：框架默认 → 用户配置（显示隐藏项 / 遵守 .gitignore / 放行 / 追加）→ 应用层固定项。
+     * 附件目录可见、版本库目录排除优先级最高，不受用户配置影响。</p>
      *
      * <p>存差异而不是全量清单：升级后官方默认表新增项时，老用户的配置不会把新项永久锁在排除之外。</p>
      */
     public static IgnoreRules resolveIgnoreRules(GeneralGroupDo g) {
-        IgnoreRules base = FilerIgnoreRules.appDefaults();
+        IgnoreRules base = IgnoreRules.defaults();
         if (g != null) {
             base = base
                     .hideDotNames(!g.isFilerShowHidden())

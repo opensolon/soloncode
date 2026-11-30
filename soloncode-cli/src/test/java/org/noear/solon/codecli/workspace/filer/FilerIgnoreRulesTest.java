@@ -1,6 +1,6 @@
 package org.noear.solon.codecli.workspace.filer;
 
-import org.noear.solon.ai.util.IgnoreRules;
+import org.noear.solon.ai.ignore.IgnoreRules;
 import org.noear.solon.codecli.config.entity.GeneralGroupDo;
 import org.noear.solon.codecli.workspace.WorkspaceFiles;
 import org.noear.solon.codecli.workspace.WorkspaceManager;
@@ -148,15 +148,15 @@ public class FilerIgnoreRulesTest {
     }
 
     /**
-     * allow 中点号开头的项需同时进隐藏白名单 ——
-     * 否则仅从排除表移除仍会被「点号开头一律忽略」规则拦下，配置看似生效实际无效。
+     * allow 中点号开头的项不能再被「点号开头一律忽略」拦下，否则配置看似生效实际无效；
+     * 但放行不等于固定可见，不压过 .gitignore。
      */
     @Test
     public void testAllowDotPrefixedDirBecomesVisible() {
         IgnoreRules rules = IgnoreRules.defaults().unignore(Collections.singletonList(".venv"));
 
-        assertFalse(rules.isIgnored(".venv"), ".venv must be whitelisted to be actually visible");
-        assertTrue(rules.getAlwaysVisible().contains(".venv"));
+        assertFalse(rules.isIgnored(".venv"), ".venv must be actually visible after allow");
+        assertFalse(rules.getAlwaysVisible().contains(".venv"), "allow must not override .gitignore");
     }
 
     /**

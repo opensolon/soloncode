@@ -19,8 +19,8 @@ import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.mount.source.FileMountSource;
 import org.noear.solon.ai.mount.Mount;
 import org.noear.solon.ai.mount.MountType;
-import org.noear.solon.ai.util.GitIgnores;
-import org.noear.solon.ai.util.IgnoreRules;
+import org.noear.solon.ai.ignore.GitIgnoreMatcher;
+import org.noear.solon.ai.ignore.IgnoreRules;
 import org.noear.solon.codecli.workspace.filer.FilerIgnoreRules;
 import org.noear.solon.core.handle.Result;
 
@@ -692,7 +692,7 @@ public class FileService {
      * @return 当前层级的文件/目录信息列表
      */
     private List<Map> buildTree(Path dir, Path rootPath, int maxDepth, int currentDepth, boolean followLinks,
-                                IgnoreRules rules, GitIgnores.Matcher gitignore) {
+                                IgnoreRules rules, GitIgnoreMatcher gitignore) {
         File[] files = dir.toFile().listFiles();
         if (files == null) return Collections.emptyList();
 
@@ -742,7 +742,7 @@ public class FileService {
      * @param gitignore   .gitignore 匹配器（被忽略的条目不进结果，被忽略的目录不再深入）
      */
     private void searchFiles(File dir, Path rootPath, String keyword, List<Map> results, int depth, boolean followLinks,
-                             IgnoreRules rules, GitIgnores.Matcher gitignore) {
+                             IgnoreRules rules, GitIgnoreMatcher gitignore) {
         if (depth > 20) return;
         File[] files = dir.listFiles();
         if (files == null) return;

@@ -1,6 +1,6 @@
 package org.noear.solon.codecli.workspace.filer;
 
-import org.noear.solon.ai.util.IgnoreRules;
+import org.noear.solon.ai.ignore.IgnoreRules;
 import org.noear.solon.codecli.workspace.WorkspaceFiles;
 
 import java.util.ArrayList;
@@ -44,7 +44,7 @@ public final class FilerIgnoreRules {
 
 
     /**
-     * 应用层默认规则：框架默认表 + 附件目录强制可见。
+     * 应用层默认规则：框架默认规则 + 应用层固定项（附件目录可见、版本库目录排除）。
      *
      * <p><b>不追加任何应用层自有默认项</b>：本产品以及其他工具的状态目录（{@code .soloncode}、
      * {@code .claude}、{@code .opencode} ……）不在这里预先隐藏——排除表只该描述「技术栈通用」的
@@ -57,10 +57,9 @@ public final class FilerIgnoreRules {
     }
 
     /**
-     * 兜底叠加：附件目录始终可见、版本库目录始终排除。
+     * 叠加应用层固定项：附件目录始终可见、版本库目录始终排除。
      *
-     * <p>放在用户配置之后调用（用户的追加排除会抹掉固定可见，这里再夹一道）；
-     * 也用于规则可能来自引擎之外（或为 null）的场景。重复调用无副作用。</p>
+     * <p>固定项的优先级高于排除表，与调用顺序无关，调用一次即可；规则为 null 时从框架默认规则开始。</p>
      */
     public static IgnoreRules decorate(IgnoreRules rules) {
         IgnoreRules base = (rules == null) ? IgnoreRules.defaults() : rules;

@@ -26,7 +26,7 @@ import org.noear.solon.codecli.workspace.WorkspaceRuntimePort;
 import org.noear.solon.core.handle.UploadedFile;
 
 import org.noear.solon.ai.harness.HarnessEngine;
-import org.noear.solon.ai.util.IgnoreRules;
+import org.noear.solon.ai.ignore.IgnoreRules;
 import org.noear.solon.codecli.workspace.filer.FilerIgnoreRules;
 import org.noear.solon.annotation.*;
 import org.noear.solon.codecli.config.AgentFlags;
