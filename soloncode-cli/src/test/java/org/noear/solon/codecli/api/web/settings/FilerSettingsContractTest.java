@@ -43,30 +43,25 @@ public class FilerSettingsContractTest {
     }
 
     @Test
-    @DisplayName("设置项 → 排除规则：AI 规则只含版本库目录 + 追加；搜索规则再叠加内置清单（可放行）")
+    @DisplayName("设置项 → 排除规则：AI 文件工具与文件搜索共用一套（内置清单可放行 + 额外追加）")
     void settingsResolveToIgnoreRules() {
         GeneralGroupDo g = new GeneralGroupDo();
-        IgnoreRules ai = WorkspaceManager.resolveIgnoreRules(g);
-        IgnoreRules search = WorkspaceManager.resolveSearchRules(g);
+        IgnoreRules rules = WorkspaceManager.resolveIgnoreRules(g);
 
-        // 未配置时：AI 规则 = 框架默认表；搜索规则 = 内置清单
-        assertEquals(new java.util.TreeSet<>(IgnoreRules.defaultIgnoredNames()), new java.util.TreeSet<>(ai.getIgnoredNames()));
+        // 未配置时：排除规则 = 内置清单（含版本库目录）
         assertEquals(FilerIgnoreRules.builtinNames(),
-                new ArrayList<>(new java.util.TreeSet<>(search.getIgnoredNames())),
-                "未配置时搜索规则必须等于内置清单");
+                new ArrayList<>(new java.util.TreeSet<>(rules.getIgnoredNames())),
+                "未配置时排除规则必须等于内置清单");
 
         g.setFilerAllowDirs(new ArrayList<>(Arrays.asList(".venv", "node_modules")));
         g.setFilerExtraDirs(new ArrayList<>(Arrays.asList("out")));
-        IgnoreRules customAi = WorkspaceManager.resolveIgnoreRules(g);
-        IgnoreRules customSearch = WorkspaceManager.resolveSearchRules(g);
+        IgnoreRules custom = WorkspaceManager.resolveIgnoreRules(g);
 
-        assertFalse(customSearch.getIgnoredNames().contains(".venv"), "放行后搜索不再按名字排除");
-        assertFalse(customSearch.isIgnored("node_modules", true), "放行后搜索不再跳过");
-        assertTrue(customSearch.isIgnored("out", true), "自定义追加作用于搜索");
-        assertTrue(customAi.isIgnored("out", true), "自定义追加作用于 AI");
-        assertFalse(customAi.isIgnored("node_modules", true), "AI 规则不含内置清单");
-        assertTrue(customSearch.isIgnored(".git", true), "版本库目录仍固定排除");
-        assertTrue(customAi.isIgnored(".git", true), "版本库目录仍固定排除");
+        assertFalse(custom.getIgnoredNames().contains(".venv"), "放行后不再按名字排除");
+        assertFalse(custom.isIgnored("node_modules", true), "放行后不再跳过");
+        assertTrue(custom.isIgnored("vendor", true), "未放行的内置项照旧排除");
+        assertTrue(custom.isIgnored("out", true), "自定义追加生效");
+        assertTrue(custom.isIgnored(".git", true), "版本库目录仍固定排除");
 
         // 用户把附件目录写进自定义排除也藏不掉（固定可见优先，与合成顺序无关）
         g.setFilerExtraDirs(new ArrayList<>(Arrays.asList(".files")));
@@ -87,6 +82,9 @@ public class FilerSettingsContractTest {
         assertTrue(toggle > 0 && refresh > toggle, "显示隐藏项按钮紧挨刷新按钮（在其左侧）");
         assertTrue(html.substring(toggle - 120, toggle).contains("active"), "默认显示（按钮初始为 active）");
         assertTrue(html.contains("id=\"generalFilerRespectGitignore\""), "必须有「遵守 .gitignore」开关");
+        // 内置与额外排除作用范围已统一，标签不再逐项标注生效范围
+        assertTrue(html.contains("data-i18n=\"general.filer.builtinLabel\">内置排除目录</label>"),
+                "内置排除目录不再标注「仅文件搜索」");
 
         // 卡片必须落在「通用」页签内，且不引入系统属性配置入口
         int general = html.indexOf("data-i18n=\"general.title\"");
@@ -97,11 +95,11 @@ public class FilerSettingsContractTest {
     }
 
     @Test
-    @DisplayName("i18n：所有语言都有文件排除与工具栏的 key，且不再有 showHiddenDesc")
+    @DisplayName("i18n：所有语言都有文件排除与工具栏的 key，且不再有 showHiddenDesc / desc")
     void allLocalesHaveFilerKeys() throws IOException {
         String[] locales = {"zh-CN", "zh-TW", "en", "ja", "ko", "de", "fr", "es", "it", "ru", "uk",
                 "pl", "tr", "vi", "th", "ar", "bs", "br", "da", "gr", "no", "bn"};
-        String[] keys = {"general.filer.title", "general.filer.desc", "general.filer.builtinLabel",
+        String[] keys = {"general.filer.title", "general.filer.builtinLabel",
                 "general.filer.extraLabel", "general.filer.extraPlaceholder", "general.filer.note",
                 "general.filer.respectGitignoreDesc", "workspace.toggleHidden"};
 
@@ -115,6 +113,15 @@ public class FilerSettingsContractTest {
             }
             if (json.contains("\"general.filer.showHiddenDesc\"")) {
                 missing.add(locale + ": stale general.filer.showHiddenDesc");
+            }
+            // 卡片说明行已删除（用户要求），对应文案不应残留
+            if (json.contains("\"general.filer.desc\"")) {
+                missing.add(locale + ": stale general.filer.desc");
+            }
+            // 作用范围已统一：内置清单标签不再带括号注解（原「仅文件搜索」）
+            String builtin = ONode.ofJson(json).get("general.filer.builtinLabel").getString();
+            if (builtin == null || builtin.matches(".*[(（].*")) {
+                missing.add(locale + ": general.filer.builtinLabel still has scope note");
             }
         }
         assertTrue(missing.isEmpty(), "缺少 i18n 文案: " + missing);

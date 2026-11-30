@@ -105,7 +105,7 @@ public class FileServiceGitignoreTest {
         assertFalse(service.search("A.class").getData().stream().anyMatch(m -> String.valueOf(m.get("path")).startsWith("target/")),
                 "搜索跳过内置清单里的同名目录");
 
-        IgnoreRules rules = FilerIgnoreRules.searchRules(null, null);
+        IgnoreRules rules = FilerIgnoreRules.appDefaults();
         assertFalse(rules.isIgnoredPath(java.nio.file.Paths.get("build")), "监听事件：末段类型未知时不应漏推");
         assertTrue(rules.isIgnoredPath(java.nio.file.Paths.get("build/out.txt")), "中间段必然是目录，仍按排除表");
     }

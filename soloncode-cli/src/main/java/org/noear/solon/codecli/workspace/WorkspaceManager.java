@@ -128,20 +128,21 @@ public class WorkspaceManager implements WorkspaceRegistry {
     }
 
     /**
-     * 通用页「文件排除」→ 引擎下发的 AI 规则（文件工具、代码清单、技能文件清单）。
+     * 通用页「文件排除」→ 排除规则：AI 文件工具（引擎下发：ls/glob/grep、项目识别、技能文件清单）
+     * 与文件面板搜索共用这一套。
      *
-     * <p>合成：框架默认（版本库目录）→ 遵守 .gitignore → 用户追加 → 应用层固定项。
-     * 不按依赖、构建输出等名字排除（与 opencode 一致）；内置清单与放行只作用于文件面板搜索，
-     * 见 {@link #resolveSearchRules(GeneralGroupDo)}。</p>
+     * <p>合成：框架默认（版本库目录）→ 遵守 .gitignore → 内置清单（扣掉放行的）→ 用户追加 → 应用层固定项。
+     * 内置与额外排除作用范围相同，设置页无需逐项标注生效范围，见 {@link FilerIgnoreRules#compose}。</p>
      */
     public static IgnoreRules resolveIgnoreRules(GeneralGroupDo g) {
         IgnoreRules base = IgnoreRules.defaults();
-        if (g != null) {
-            base = base
-                    .respectGitignore(g.isFilerRespectGitignore())
-                    .ignore(g.getFilerExtraDirs());
+        if (g == null) {
+            return FilerIgnoreRules.compose(base, null);
         }
-        return FilerIgnoreRules.decorate(base);
+        base = base
+                .respectGitignore(g.isFilerRespectGitignore())
+                .ignore(g.getFilerExtraDirs());
+        return FilerIgnoreRules.compose(base, g.getFilerAllowDirs());
     }
 
     /**
@@ -157,15 +158,6 @@ public class WorkspaceManager implements WorkspaceRegistry {
         } else {
             root.onDemand().watchVcs(true);
         }
-    }
-
-    /**
-     * 文件面板搜索规则：AI 规则 + 常见重目录（扣掉用户在内置清单里放行的）。
-     *
-     * <p>存差异而不是全量清单：升级后内置清单新增项时，老用户的配置不会把新项永久锁在排除之外。</p>
-     */
-    public static IgnoreRules resolveSearchRules(GeneralGroupDo g) {
-        return FilerIgnoreRules.searchRules(resolveIgnoreRules(g), g == null ? null : g.getFilerAllowDirs());
     }
 
     /**
@@ -1024,7 +1016,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
 
         SessionManager sessionManager = (SessionManager) engine.getSessionProvider();
         FileService fileService = new FileService(workspacePath, engine)
-                .reloadRules(resolveTreeRules(wsSettings.getGeneral()), resolveSearchRules(wsSettings.getGeneral()))
+                .reloadRules(resolveTreeRules(wsSettings.getGeneral()), resolveIgnoreRules(wsSettings.getGeneral()))
                 .watchService(fileWatchService);
         GitService gitService = new GitService(workspacePath, engine);
 

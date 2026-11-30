@@ -59,12 +59,13 @@ public class FileService {
     private final HarnessEngine engine;
 
     /**
-     * 文件树规则（显示全部，见 {@link FilerIgnoreRules#treeRules}）与文件搜索规则（见 {@link FilerIgnoreRules#searchRules}）。
+     * 文件树规则（显示全部，见 {@link FilerIgnoreRules#treeRules}）与文件搜索规则
+     * （与 AI 文件工具同一套，见 {@link FilerIgnoreRules#compose}）。
      *
      * <p>由 {@link #reloadRules} 热替换；规则每次请求取一次，一次遍历内传递同一实例。</p>
      */
     private volatile IgnoreRules treeRules = FilerIgnoreRules.treeRules(true);
-    private volatile IgnoreRules searchRules = FilerIgnoreRules.searchRules(null, null);
+    private volatile IgnoreRules searchRules = FilerIgnoreRules.appDefaults();
 
     /** 文件监听（按需模式：列出哪个目录就监听哪个）；可为 null */
     private volatile FileWatchService watchService;

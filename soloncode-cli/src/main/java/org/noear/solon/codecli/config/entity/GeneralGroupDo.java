@@ -104,11 +104,12 @@ public class GeneralGroupDo implements Serializable {
 
     //====================
 
-    //文件排除：从内置清单（常见重目录）里放行的目录名（勾选取消项；只作用于文件面板搜索）
+    //文件排除（以下三项作用范围相同：AI 文件工具与文件搜索跳过；文件树始终显示全部）
+    //文件排除：从内置清单（常见重目录）里放行的目录名（勾选取消项）
     private List<String> filerAllowDirs = new ArrayList<>();
-    //文件排除：额外追加排除的目录名（自定义输入；AI 文件工具、代码清单与文件搜索都跳过）
+    //文件排除：额外追加排除的目录名（自定义输入）
     private List<String> filerExtraDirs = new ArrayList<>();
-    //文件排除：是否遵守 .gitignore（默认遵守：AI 文件工具、代码清单、文件搜索跳过被忽略的条目；文件树只灰显）
+    //文件排除：是否遵守 .gitignore（默认遵守；文件树里被忽略的条目只灰显）
     //（文件树是否显示点号项已移到文件树工具栏，由前端本地记住，不再落盘）
     private boolean filerRespectGitignore = true;
 

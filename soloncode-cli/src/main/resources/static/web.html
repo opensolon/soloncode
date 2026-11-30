@@ -823,10 +823,9 @@
                                     </div>
                                 </div>
                                 <div class="general-card-body">
-                                    <div class="general-toggle-desc" data-i18n="general.filer.desc">控制 AI 文件工具、代码清单与文件搜索跳过哪些目录。文件树始终显示全部，点号开头的隐藏项可在文件树工具栏切换。</div>
-                                    <div class="general-toggle-row settings-gap-top-md">
+                                    <div class="general-toggle-row">
                                         <div class="general-toggle-info">
-                                            <span class="general-toggle-desc" data-i18n="general.filer.respectGitignoreDesc">遵守 .gitignore：AI 文件工具、代码清单与文件搜索跳过被忽略的条目，文件树里只灰显</span>
+                                            <span class="general-toggle-desc" data-i18n="general.filer.respectGitignoreDesc">遵守 .gitignore：跳过被忽略的条目，文件树里只灰显</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalFilerRespectGitignore"/>
@@ -834,14 +833,14 @@
                                         </label>
                                     </div>
                                     <div class="general-field settings-gap-top-md">
-                                        <label class="general-field-label" data-i18n="general.filer.builtinLabel">内置排除目录（仅文件搜索）</label>
+                                        <label class="general-field-label" data-i18n="general.filer.builtinLabel">内置排除目录</label>
                                         <div id="generalFilerBuiltinList" class="general-filer-list"></div>
                                     </div>
                                     <div class="general-field settings-gap-top-md">
                                         <label class="general-field-label" data-i18n="general.filer.extraLabel">额外排除目录</label>
-                                        <input type="text" class="general-input" id="generalFilerExtraDirs" placeholder="dist, coverage（逗号分隔，可留空）" data-i18n-placeholder="general.filer.extraPlaceholder" autocomplete="off"/>
+                                        <input type="text" class="general-input" id="generalFilerExtraDirs" placeholder="logs, tmp（逗号分隔，可留空）" data-i18n-placeholder="general.filer.extraPlaceholder" autocomplete="off"/>
                                     </div>
-                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.filer.note">只填单个目录名，不支持路径与通配符。此处不改变 AI 或接口按路径直接读写文件的能力。</div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.filer.note">只填单个目录名，不支持路径与通配符。</div>
                                 </div>
                             </div>
 

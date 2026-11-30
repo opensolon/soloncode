@@ -47,7 +47,8 @@ import static java.nio.file.StandardWatchEventKinds.*;
  *   <li><b>限深</b>（{@link WatchRoot#maxDepth(int)}，技能 / 智能体挂载用）：递归到指定目录深度，与发现深度对齐。</li>
  *   <li><b>递归</b>（默认）：递归整棵树。</li>
  * </ul>
- * <p>后两种递归注册时跳过规则排除的目录和 {@link FilerIgnoreRules#isHeavyDir(String) 常见重目录}。</p>
+ * <p>后两种递归注册时跳过规则排除的目录和 {@link FilerIgnoreRules#isHeavyDir(String) 常见重目录}
+ * （后者不看用户放行：放行只关乎可见性，递归监听依赖目录的成本不变）。</p>
  *
  * <h3>版本库状态</h3>
  * <p>按需监听后，收起目录里的改动不再产生事件。{@link WatchRoot#watchVcs(boolean)} 另外监听 git 目录的

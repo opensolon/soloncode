@@ -389,7 +389,8 @@ public class WebSettingsController extends BaseSettingsController {
         }
         try {
             if (ctx.getFileService() != null) {
-                ctx.getFileService().reloadRules(WorkspaceManager.resolveTreeRules(g), WorkspaceManager.resolveSearchRules(g));
+                // 文件搜索与 AI 文件工具共用同一套排除规则
+                ctx.getFileService().reloadRules(WorkspaceManager.resolveTreeRules(g), WorkspaceManager.resolveIgnoreRules(g));
             }
             if (ctx.getFileWatchService() != null) {
                 ctx.getFileWatchService().reloadRules(WorkspaceManager.resolveTreeRules(g));
