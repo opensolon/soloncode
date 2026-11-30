@@ -498,7 +498,8 @@ public class MountSettingsController extends BaseSettingsController {
         if (rootPath == null) return;
 
         WorkspaceContext wsContext = currentContext();
-        FileWatchService.WatchRoot root = fileWatchService().addRoot(mount.getAlias(), rootPath);
+        FileWatchService.WatchRoot root = fileWatchService().addRoot(mount.getAlias(), rootPath,
+                r -> WorkspaceManager.applyWatchMode(r, mount.getType()));
 
         switch (mount.getType()) {
             case FILES:

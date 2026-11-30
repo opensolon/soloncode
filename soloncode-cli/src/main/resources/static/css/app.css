@@ -73,11 +73,12 @@ body {
 .sidebar-search-clear { display: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border: none; background: none; border-radius: 50%; cursor: pointer; color: var(--text-secondary); font-size: 15px; line-height: 1; padding: 0; }
 .sidebar-search-clear:hover { background: var(--bg-hover); color: var(--text-primary); }
 /* 标题行最右侧的搜索入口（与清空按钮同尺寸槽位）。
-   触屏没有悬停，常驻淡显；精确指针设备平时隐藏、悬停标题行时出现（另有 Cmd/Ctrl+K 兜底） */
-.sidebar-search-toggle { width: 24px; height: 24px; padding: 4px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; opacity: 0.65; transition: opacity 0.15s, background 0.15s, color 0.15s; flex-shrink: 0; }
+   触屏没有悬停，常驻显示；精确指针设备平时隐藏、悬停标题行时出现（另有 Cmd/Ctrl+K 兜底）。
+   显示时的透明度与颜色跟清空按钮保持一致（同为 text-secondary、opacity 1），避免两个图标深浅不一 */
+.sidebar-search-toggle { width: 24px; height: 24px; padding: 4px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; opacity: 1; transition: opacity 0.15s, background 0.15s, color 0.15s; flex-shrink: 0; }
 @media (hover: hover) and (pointer: fine) {
     .sidebar-search-toggle { opacity: 0; }
-    .sidebar-title-row:hover .sidebar-search-toggle { opacity: 0.65; }
+    .sidebar-title-row:hover .sidebar-search-toggle { opacity: 1; }
 }
 .sidebar-title-row .sidebar-search-toggle:hover, .sidebar-title-row .sidebar-search-toggle:focus-visible { opacity: 1; background: var(--bg-hover); color: var(--text-primary); }
 .sidebar-title-row.search-open .sidebar-search-toggle { display: none; }
@@ -1401,6 +1402,10 @@ body {
 .file-refresh-btn.spinning svg {
     animation: blob-spin 0.8s linear infinite;
 }
+/* 点号项显示开关：睁眼 = 显示（默认），闭眼 = 隐藏 */
+.file-hidden-toggle-btn .eye-off { display: none; }
+.file-hidden-toggle-btn:not(.active) .eye-on { display: none; }
+.file-hidden-toggle-btn:not(.active) .eye-off { display: block; }
 /* ===== 搜索结果列表 ===== */
 .file-search-results {
     display: none;
@@ -1727,9 +1732,14 @@ body {
     flex: 0 1 auto;
 }
 
-/* 被 .gitignore 忽略的条目：照常列出、可打开，只灰显（作用在行上，嵌套时不叠加变淡） */
-.file-node.is-gitignored > .file-node-row {
+/* 被 .gitignore 忽略的条目与点号隐藏项：照常列出、可打开，只灰显（作用在行上，嵌套时不叠加变淡） */
+.file-node.is-gitignored > .file-node-row,
+.file-node.is-dotfile > .file-node-row {
     opacity: 0.5;
+}
+/* 工具栏关掉「显示隐藏项」时：点号项连同子树一起不显示（.files 不打这个标记） */
+.file-panel-tree.filer-hide-dot .file-node.is-dotfile {
+    display: none;
 }
 
 .file-arrow {

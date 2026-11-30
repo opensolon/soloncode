@@ -2339,6 +2339,8 @@ function handleWebGateChunk(raw) {
     // WebSocket 流结束信号
     if (event === 'system.done') {
         if (!sid) return;
+        // 一轮结束：通知其它面板（Git 面板据此刷新；文件监听是按需的，收起目录里的改动不会推送）
+        $(document).trigger('soloncode:run-done', [sid]);
         var sess = sessionMap[sid] || getOrCreateSession(sid);
         if (p.createdAt) sess._lastCreatedAt = p.createdAt;
         // 已知当前任务后，迟到的旧 run done 只能被忽略，不能结束新任务。

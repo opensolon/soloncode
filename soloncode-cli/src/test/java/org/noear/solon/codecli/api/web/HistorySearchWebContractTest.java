@@ -66,6 +66,23 @@ public class HistorySearchWebContractTest {
                 "搜索展开时应隐藏清空按钮，避免误点");
     }
 
+    /**
+     * 两个图标的常态色都是 text-secondary，显示（悬停标题行）时的透明度也必须一致，
+     * 否则一个深一个浅，看起来像用了不同的颜色。
+     */
+    @Test
+    public void titleRowIconsShareSameColorAndOpacity() throws IOException {
+        String css = resourceText("/static/css/app.css");
+
+        assertTrue(css.contains(".sidebar-title-row:hover .sidebar-search-toggle { opacity: 1; }"),
+                "搜索按钮显示时的透明度应与清空按钮一致（opacity 1）");
+        assertTrue(css.contains(".sidebar-search-toggle { width: 24px; height: 24px; padding: 4px;") 
+                && css.substring(css.indexOf(".sidebar-search-toggle { width: 24px"),
+                        css.indexOf("flex-shrink: 0; }", css.indexOf(".sidebar-search-toggle { width: 24px")) + "flex-shrink: 0; }".length())
+                        .contains("color: var(--text-secondary)"),
+                "搜索按钮的常态色应与清空按钮相同（text-secondary）");
+    }
+
     @Test
     public void quickFindOverlayAndShortcutExist() throws IOException {
         String html = resourceText("/static/web.html");

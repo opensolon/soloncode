@@ -128,23 +128,51 @@ public class WorkspaceManager implements WorkspaceRegistry {
     }
 
     /**
-     * 通用页「文件树展示」（显示隐藏项 + 从内置清单放行 + 自定义追加）→ 引擎下发的排除规则。
+     * 通用页「文件排除」→ 引擎下发的 AI 规则（文件工具、代码清单、技能文件清单）。
      *
-     * <p>合成：框架默认 → 用户配置（显示隐藏项 / 遵守 .gitignore / 放行 / 追加）→ 应用层固定项。
-     * 附件目录可见、版本库目录排除优先级最高，不受用户配置影响。</p>
-     *
-     * <p>存差异而不是全量清单：升级后官方默认表新增项时，老用户的配置不会把新项永久锁在排除之外。</p>
+     * <p>合成：框架默认（版本库目录）→ 遵守 .gitignore → 用户追加 → 应用层固定项。
+     * 不按依赖、构建输出等名字排除（与 opencode 一致）；内置清单与放行只作用于文件面板搜索，
+     * 见 {@link #resolveSearchRules(GeneralGroupDo)}。</p>
      */
     public static IgnoreRules resolveIgnoreRules(GeneralGroupDo g) {
         IgnoreRules base = IgnoreRules.defaults();
         if (g != null) {
             base = base
-                    .hideDotNames(!g.isFilerShowHidden())
                     .respectGitignore(g.isFilerRespectGitignore())
-                    .unignore(g.getFilerAllowDirs())
                     .ignore(g.getFilerExtraDirs());
         }
         return FilerIgnoreRules.decorate(base);
+    }
+
+    /**
+     * 按挂载类型配置监听方式（在 {@code addRoot} 的 setup 里调用）：
+     * <ul>
+     *   <li>工作区与 FILES 挂载：按需（文件树列出哪个目录就监听哪个），并监听 git HEAD / index 供 Git 面板刷新；</li>
+     *   <li>SKILLS / AGENTS 挂载：递归到目录深度 2——发现只找深度 3 以内的文件，它们的变化由深度 2 的目录事件报告。</li>
+     * </ul>
+     */
+    public static void applyWatchMode(FileWatchService.WatchRoot root, MountType type) {
+        if (type == MountType.SKILLS || type == MountType.AGENTS) {
+            root.maxDepth(2);
+        } else {
+            root.onDemand().watchVcs(true);
+        }
+    }
+
+    /**
+     * 文件面板搜索规则：AI 规则 + 常见重目录（扣掉用户在内置清单里放行的）。
+     *
+     * <p>存差异而不是全量清单：升级后内置清单新增项时，老用户的配置不会把新项永久锁在排除之外。</p>
+     */
+    public static IgnoreRules resolveSearchRules(GeneralGroupDo g) {
+        return FilerIgnoreRules.searchRules(resolveIgnoreRules(g), g == null ? null : g.getFilerAllowDirs());
+    }
+
+    /**
+     * 文件树规则：显示全部，只固定排除版本库目录与系统元数据文件；「遵守 .gitignore」只决定灰显标记。
+     */
+    public static IgnoreRules resolveTreeRules(GeneralGroupDo g) {
+        return FilerIgnoreRules.treeRules(g == null || g.isFilerRespectGitignore());
     }
 
     /**
@@ -946,20 +974,14 @@ public class WorkspaceManager implements WorkspaceRegistry {
 
 
         // FileWatchService（自建轮询/初始化线程，需显式带上工作区日志归属）
+        // 文件树按需监听（列出哪个目录就监听哪个），技能 / 智能体挂载按发现深度监听，见 applyWatchMode。
+        // 「在 ~ 下启动」的默认工作区自然只监听根目录（前端不展示文件树，不会有目录被列出）。
         FileWatchService fileWatchService = new FileWatchService()
                 .logWorkspacePath(workspacePath)
-                .ignoreRules(resolveIgnoreRules(wsSettings.getGeneral()));
+                .ignoreRules(resolveTreeRules(wsSettings.getGeneral()));
 
-        // 「在 ~ 下启动」的默认工作区：前端已锁定为工作区面板、根本不展示文件树，
-        // 为它递归注册整棵主目录（~/Library 等动辄上万目录，macOS 下还是轮询实现）纯属浪费，
-        // 且会持续消耗 CPU/IO 与系统 watch 配额。降为只监听根目录自身。
-        // 用户一旦选定真实项目目录，会另建独立工作区上下文（独立 FileWatchService），监听自然恢复完整。
-        boolean shallowWatch = WorkspaceManager.isHomeStartupWorkspace(meta);
-        if (shallowWatch) {
-            LOG.info("[Workspace] Home startup workspace detected, file watch is shallow (root only): {}", workspacePath);
-        }
-        fileWatchService.addRoot("workspace", Paths.get(workspacePath).toAbsolutePath().normalize())
-                .shallow(shallowWatch)
+        fileWatchService.addRoot("workspace", Paths.get(workspacePath).toAbsolutePath().normalize(),
+                        root -> applyWatchMode(root, MountType.FILES))
                 .addHandler(changes -> {
                     // 动态取端口：默认工作区创建早于入口绑定，字段快照可能为 null
                     WorkspaceRuntimePort runtime = getRuntimePort();
@@ -979,7 +1001,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
 
             FileMountSource mountSource = (FileMountSource)mount.getSource();
 
-            FileWatchService.WatchRoot root = fileWatchService.addRoot(mount.getAlias(), mountSource.getRootPath());
+            FileWatchService.WatchRoot root = fileWatchService.addRoot(mount.getAlias(), mountSource.getRootPath(),
+                    r -> applyWatchMode(r, mount.getType()));
             switch (mount.getType()) {
                 case FILES:
                     root.addHandler(changes -> {
@@ -1000,7 +1023,9 @@ public class WorkspaceManager implements WorkspaceRegistry {
         fileWatchService.start();
 
         SessionManager sessionManager = (SessionManager) engine.getSessionProvider();
-        FileService fileService = new FileService(workspacePath, engine);
+        FileService fileService = new FileService(workspacePath, engine)
+                .reloadRules(resolveTreeRules(wsSettings.getGeneral()), resolveSearchRules(wsSettings.getGeneral()))
+                .watchService(fileWatchService);
         GitService gitService = new GitService(workspacePath, engine);
 
         // 循环/自动任务统一存于工作区 tasks.json，已在 LoopExtension 挂接时全量加载恢复

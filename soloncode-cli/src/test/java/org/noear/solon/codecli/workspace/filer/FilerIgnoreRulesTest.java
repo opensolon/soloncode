@@ -21,16 +21,15 @@ import java.util.TreeSet;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * FilerIgnoreRules / IgnoreRules 单元测试
+ * FilerIgnoreRules 单元测试：应用层的三套规则（AI / 搜索 / 文件树）。
  *
- * <p>核心不变式：<b>文件树里能展示的节点，必须也在文件监听范围内</b>。
- * 两侧规则一旦分叉，就会出现「树里看得见、但改动永远不推送」的静默不刷新
- * （历史上 venv/vendor 与 .files 就是这么漏的）。</p>
+ * <ul>
+ *   <li>AI 规则：框架默认（版本库目录）+ .gitignore + 用户追加，不按依赖、构建输出等名字排除（与 opencode 一致）；</li>
+ *   <li>搜索规则：AI 规则 + 常见重目录（可逐项放行）；</li>
+ *   <li>文件树规则：显示全部，只固定排除版本库目录与 .DS_Store、Thumbs.db（与 VS Code、Zed 一致）。</li>
+ * </ul>
  *
- * <p>规则本体已收口到 {@link IgnoreRules}（引擎级唯一来源），本类额外覆盖应用层的约定：
- * {@code .files} 强制可见（藏掉会让附件功能失效）、版本库目录固定排除、「显示隐藏项」开关。</p>
- *
- * <p>注意：排除规则只决定「显示与监听范围」，不是访问控制。隐藏的目录仍可按路径直接读写。</p>
+ * <p>注意：排除规则只决定「显示与遍历范围」，不是访问控制。被排除的目录仍可按路径直接读写。</p>
  */
 public class FilerIgnoreRulesTest {
 
@@ -56,68 +55,89 @@ public class FilerIgnoreRulesTest {
     }
 
     @Test
-    public void testExcludedNames() {
-        // 只断言框架默认表（技术栈通用名）。
-        // .soloncode/.claude/.opencode 这类宿主或其它工具的目录名<b>不在</b>默认表内：
-        // 参考 opencode 与 deepseek-harness 也都不收录自己的状态目录。
-        String[] excluded = {
-                ".git", ".svn", ".hg", ".gradle", ".mvn", ".pytest_cache", "__pycache__",
-                ".venv", "venv", "node_modules", "vendor", "target", "build", "dist", "coverage"
-        };
-        for (String name : excluded) {
-            assertTrue(FilerIgnoreRules.appDefaults().isIgnored(name, true), name + " should be ignored");
+    public void aiRulesOnlyExcludeVersionControlByName() {
+        IgnoreRules ai = FilerIgnoreRules.appDefaults();
+        for (String name : Arrays.asList(".git", ".svn", ".hg", ".jj")) {
+            assertTrue(ai.isIgnored(name, true), name + " should be ignored");
         }
-    }
-
-    @Test
-    public void testHostProductDirsAreNotPreset() {
-        // 应用层不替用户决定隐藏其它工具的目录，也不预置自己的状态目录名
-        for (String name : Arrays.asList(".soloncode", ".claude", ".opencode")) {
-            assertFalse(IgnoreRules.defaultIgnoredNames().contains(name),
-                    name + " 不应出现在框架默认表里");
+        for (String name : Arrays.asList("node_modules", "vendor", "target", "build", "dist", "venv")) {
+            assertFalse(ai.isIgnored(name, true), name + " 交给 .gitignore，不按名字排除");
         }
+        assertTrue(ai.isIgnored(".env", true), "AI 规则沿用框架默认的点号隐藏（终端工具另有 show_hidden）");
+        assertFalse(ai.isIgnored(".files", true), "附件目录固定可见");
     }
 
     @Test
-    public void testHiddenWhitelistAndNormalNames() {
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored(".files", true), ".files is whitelisted for directories");
-        assertTrue(FilerIgnoreRules.appDefaults().isIgnored(".env", true), "other dot-prefixed entries stay ignored");
+    public void searchRulesAddCommonHeavyDirsMinusAllowed() {
+        IgnoreRules search = FilerIgnoreRules.searchRules(FilerIgnoreRules.appDefaults(), null);
+        for (String name : FilerIgnoreRules.heavyDirs()) {
+            assertTrue(search.isIgnored(name, true), name + " 文件搜索默认跳过");
+        }
 
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored("src", true));
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored("README.md", true));
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored("", true), "empty name should not be ignored");
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnored(null, true), "null name should not be ignored");
-
-        // 白名单只对目录生效：同名普通文件仍按隐藏文件处理
-        assertTrue(FilerIgnoreRules.appDefaults().isIgnored(".files", false));
+        IgnoreRules allowed = FilerIgnoreRules.searchRules(FilerIgnoreRules.appDefaults(), Arrays.asList("vendor", ".git"));
+        assertFalse(allowed.isIgnored("vendor", true), "放行后不跳过");
+        assertTrue(allowed.isIgnored("node_modules", true), "未放行的照旧");
+        assertTrue(allowed.isIgnored(".git", true), "版本库目录放行无效");
     }
 
     @Test
-    public void testIgnoredPathChecksEverySegment() {
-        assertTrue(FilerIgnoreRules.appDefaults().isIgnoredPath(Paths.get("src/node_modules/lib/index.js")));
-        assertTrue(FilerIgnoreRules.appDefaults().isIgnoredPath(Paths.get("a/.git/config")));
-        assertTrue(FilerIgnoreRules.appDefaults().isIgnoredPath(Paths.get("web/vendor/jquery.js")));
+    public void extraDirsWinOverAllowInSearch() {
+        GeneralGroupDo g = new GeneralGroupDo();
+        g.setFilerAllowDirs(new ArrayList<>(Collections.singletonList("dist")));
+        g.setFilerExtraDirs(new ArrayList<>(Collections.singletonList("dist")));
 
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnoredPath(Paths.get("src/main/java/App.java")));
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnoredPath(Paths.get(".files/uploads/photo.png")),
-                ".files is shown in the tree, so it must be watched as well");
-        assertFalse(FilerIgnoreRules.appDefaults().isIgnoredPath(null));
+        assertTrue(WorkspaceManager.resolveSearchRules(g).isIgnored("dist", true), "额外排除压过放行");
+        assertTrue(WorkspaceManager.resolveIgnoreRules(g).isIgnored("dist", true), "额外排除同样作用于 AI");
+    }
+
+    @Test
+    public void allowDirsOnlyAffectSearch() {
+        GeneralGroupDo g = new GeneralGroupDo();
+        g.setFilerAllowDirs(new ArrayList<>(Arrays.asList("node_modules", ".venv")));
+
+        IgnoreRules ai = WorkspaceManager.resolveIgnoreRules(g);
+        assertTrue(ai.isIgnored(".venv", true), "放行内置清单不改变 AI 规则（AI 规则不含内置清单）");
+        assertFalse(WorkspaceManager.resolveSearchRules(g).isIgnored("node_modules", true));
+    }
+
+    @Test
+    public void treeRulesShowEverythingButVcsAndSystemFiles() {
+        IgnoreRules tree = FilerIgnoreRules.treeRules(true);
+        for (String name : Arrays.asList(".idea", ".vscode", ".env", "node_modules", "target", "build", ".files")) {
+            assertFalse(tree.isIgnored(name, true), name + " 文件树显示");
+            assertFalse(tree.isIgnored(name, false), name + " 文件树显示");
+        }
+        for (String name : FilerIgnoreRules.lockedNames()) {
+            assertTrue(tree.isIgnored(name, true), name + " 版本库目录不显示");
+        }
+        assertTrue(tree.isIgnored(".DS_Store", false));
+        assertTrue(tree.isIgnored("Thumbs.db", false));
+        assertTrue(tree.isRespectGitignore(), "只用于灰显标记");
+        assertFalse(FilerIgnoreRules.treeRules(false).isRespectGitignore());
+
+        assertTrue(tree.isIgnoredPath(Paths.get("a/.git/config")));
+        assertFalse(tree.isIgnoredPath(Paths.get("src/node_modules/lib/index.js")));
+        assertFalse(tree.isIgnoredPath(Paths.get(".files/uploads/photo.png")));
+    }
+
+    @Test
+    public void treeRulesIgnoreUserExtraDirs() {
+        GeneralGroupDo g = new GeneralGroupDo();
+        g.setFilerExtraDirs(new ArrayList<>(Collections.singletonList("dist")));
+        assertFalse(WorkspaceManager.resolveTreeRules(g).isIgnored("dist", true), "文件树显示全部，不受排除配置影响");
     }
 
     /**
-     * 锁死不变式：展示侧（FileService 文件树）与本规则同源，两者判定必须一致（走真实接口，不反射私有方法）。
+     * 走真实接口：文件树显示点号项与依赖目录，只藏版本库目录与系统元数据文件。
      */
     @Test
-    public void testFileServiceSharesTheSameRules() throws Exception {
+    public void fileServiceTreeShowsEverything() throws Exception {
         FileService fileService = new FileService(tempRoot.toString(), null);
-        IgnoreRules rules = FilerIgnoreRules.appDefaults();
 
-        String[] dirs = {"venv", "vendor", "node_modules", "target", ".git", ".files", "src"};
-        for (String name : dirs) {
+        for (String name : Arrays.asList("venv", "vendor", "node_modules", "target", ".git", ".idea", ".files", "src")) {
             Files.createDirectories(tempRoot.resolve(name));
         }
-        String[] files = {"a.txt", ".env", ".DS_Store"};
-        for (String name : files) {
+        for (String name : Arrays.asList("a.txt", ".env", ".DS_Store")) {
             Files.write(tempRoot.resolve(name), "x".getBytes());
         }
 
@@ -125,140 +145,88 @@ public class FilerIgnoreRulesTest {
         for (Map node : fileService.tree("", 1).getData()) {
             shown.add(String.valueOf(node.get("name")));
         }
-        for (String name : dirs) {
-            assertEquals(!rules.isIgnored(name, true), shown.contains(name),
-                    "tree visibility and watch coverage must agree on directory: " + name);
+        assertEquals(new TreeSet<>(Arrays.asList("venv", "vendor", "node_modules", "target", ".idea", ".files", "src",
+                "a.txt", ".env")), shown);
+    }
+
+    @Test
+    public void fileServiceSearchSkipsHeavyDirs() throws Exception {
+        FileService fileService = new FileService(tempRoot.toString(), null);
+        Files.createDirectories(tempRoot.resolve("node_modules/pkg"));
+        Files.write(tempRoot.resolve("node_modules/pkg/needle.js"), "x".getBytes());
+        Files.createDirectories(tempRoot.resolve("src"));
+        Files.write(tempRoot.resolve("src/needle.java"), "x".getBytes());
+
+        Set<String> found = new TreeSet<>();
+        for (Map node : fileService.search("needle").getData()) {
+            found.add(String.valueOf(node.get("path")));
         }
-        for (String name : files) {
-            assertEquals(!rules.isIgnored(name, false), shown.contains(name),
-                    "tree visibility and watch coverage must agree on file: " + name);
+        assertEquals(new TreeSet<>(Collections.singletonList("src/needle.java")), found);
+
+        // 放行后照常搜到
+        fileService.reloadRules(null, FilerIgnoreRules.searchRules(null, Collections.singletonList("node_modules")));
+        found.clear();
+        for (Map node : fileService.search("needle").getData()) {
+            found.add(String.valueOf(node.get("path")));
         }
+        assertTrue(found.contains("node_modules/pkg/needle.js"), found.toString());
     }
 
     /**
-     * allow：把依赖目录从默认排除表里放行（放行后既展示也监听，不破坏不变式）
+     * 应用层不预置任何宿主/其他工具的目录名：{@code .soloncode}、{@code .claude}、{@code .opencode}。
      */
     @Test
-    public void testAllowReleasesDefaultExcludedDirs() {
-        IgnoreRules rules = IgnoreRules.defaults().unignore(Arrays.asList("venv", "vendor"));
-
-        assertFalse(rules.isIgnored("venv", true), "venv should be released by allow");
-        assertFalse(rules.isIgnored("vendor", true), "vendor should be released by allow");
-        assertTrue(rules.isIgnored("node_modules", true), "unrelated defaults stay excluded");
-    }
-
-    /**
-     * allow 中点号开头的项不能再被「点号开头一律忽略」拦下，否则配置看似生效实际无效；
-     * 但放行不等于固定可见，不压过 .gitignore。
-     */
-    @Test
-    public void testAllowDotPrefixedDirBecomesVisible() {
-        IgnoreRules rules = IgnoreRules.defaults().unignore(Collections.singletonList(".venv"));
-
-        assertFalse(rules.isIgnored(".venv", true), ".venv must be actually visible after allow");
-        assertFalse(rules.getAlwaysVisible().contains(".venv"), "allow must not override .gitignore");
-    }
-
-    /**
-     * extra 优先于 allow：同时出现时以「排除」为准，且不能漏到隐藏白名单里
-     */
-    @Test
-    public void testExtraExcludesAndWinsOverAllow() {
-        IgnoreRules rules = IgnoreRules.defaults()
-                .unignore(Arrays.asList(".files", "venv"))
-                .ignore(Arrays.asList("dist", ".files"));
-
-        assertTrue(rules.isIgnored("dist", true), "extra should be excluded");
-        assertTrue(rules.isIgnored(".files", true), "extra wins over allow");
-        assertFalse(rules.getAlwaysVisible().contains(".files"),
-                "excluded dirs must never stay in the visible whitelist");
-        assertFalse(rules.isIgnored("venv", true));
-    }
-
-    /**
-     * 应用层不预置任何宿主/其他工具的目录名：{@code .soloncode}、{@code .claude}、{@code .opencode}
-     * 都不在默认排除表里，要隐藏只能由用户在设置页自己勾。
-     *
-     * <p>参照 opencode 与 deepseek-harness：两者也都不收录自己的状态目录。</p>
-     */
-    @Test
-    public void testAppLayerDoesNotPresetHostDirs() {
+    public void appLayerDoesNotPresetHostDirs() {
         IgnoreRules rules = FilerIgnoreRules.appDefaults();
-
         for (String name : Arrays.asList(".soloncode", ".claude", ".opencode")) {
-            assertFalse(rules.getIgnoredNames().contains(name),
-                    name + " 不应由应用层预设为排除项");
-            assertFalse(rules.getAlwaysIgnored().contains(name),
-                    name + " 也不应被做成不可放行的强制项");
+            assertFalse(rules.getIgnoredNames().contains(name), name + " 不应由应用层预设为排除项");
+            assertFalse(rules.getAlwaysIgnored().contains(name), name + " 也不应被做成不可放行的强制项");
+            assertFalse(FilerIgnoreRules.builtinNames().contains(name));
         }
-        // 内置清单 = 框架默认表（版本库目录本就在默认表里），不掺入应用层自有项
-        assertEquals(new ArrayList<>(new TreeSet<>(IgnoreRules.defaultIgnoredNames())),
-                FilerIgnoreRules.builtinNames(),
-                "设置页的内置清单必须就是统一排除表");
+        // 内置清单 = 常见重目录 + 版本库目录
+        Set<String> expected = new TreeSet<>(FilerIgnoreRules.heavyDirs());
+        expected.addAll(IgnoreRules.defaultIgnoredNames());
+        assertEquals(new ArrayList<>(expected), FilerIgnoreRules.builtinNames());
         assertTrue(FilerIgnoreRules.builtinNames().containsAll(FilerIgnoreRules.lockedNames()),
                 "置灰项必须出现在内置清单里");
     }
 
     /**
-     * 版本库目录固定排除（参照 opencode / deepseek-harness：AI 搜索都写死排除）：
-     * 即使 settings.json 里放行了、开了显示隐藏项，仍然排除。
+     * 版本库目录固定排除：即使 settings.json 里放行了，AI 与搜索规则仍然排除。
      */
     @Test
-    public void testVersionControlDirsAreLocked() {
+    public void versionControlDirsAreLocked() {
         GeneralGroupDo g = new GeneralGroupDo();
-        g.setFilerAllowDirs(new ArrayList<>(Arrays.asList(".git", ".svn", ".hg", "node_modules")));
-        g.setFilerShowHidden(true);
+        g.setFilerAllowDirs(new ArrayList<>(Arrays.asList(".git", ".svn", ".hg", ".jj", "node_modules")));
 
-        IgnoreRules rules = WorkspaceManager.resolveIgnoreRules(g);
-
-        assertEquals(Arrays.asList(".git", ".hg", ".svn"), FilerIgnoreRules.lockedNames());
-        for (String name : FilerIgnoreRules.lockedNames()) {
-            assertTrue(rules.isIgnored(name, true), name + " 放行无效");
-            assertTrue(rules.getAlwaysIgnored().contains(name));
+        assertEquals(Arrays.asList(".git", ".hg", ".jj", ".svn"), FilerIgnoreRules.lockedNames());
+        for (IgnoreRules rules : Arrays.asList(WorkspaceManager.resolveIgnoreRules(g), WorkspaceManager.resolveSearchRules(g))) {
+            for (String name : FilerIgnoreRules.lockedNames()) {
+                assertTrue(rules.isIgnored(name, true), name + " 放行无效");
+                assertTrue(rules.getAlwaysIgnored().contains(name));
+            }
+            // 终端工具关掉点号隐藏后，固定排除仍然生效（AI 的 grep/glob 不进版本库）
+            assertTrue(rules.hideDotNames(false).isIgnored(".git", true));
         }
-        assertFalse(rules.isIgnored("node_modules", true), "其它内置项仍可放行");
-
-        // 终端工具关掉点号隐藏后，固定排除仍然生效（AI 的 grep/glob 不进版本库）
-        assertTrue(rules.hideDotNames(false).isIgnored(".git", true));
-    }
-
-    /**
-     * 「显示隐藏项」开关（参照 deepseek-harness 的 showHidden，默认关）。
-     */
-    @Test
-    public void testShowHiddenSwitch() {
-        GeneralGroupDo g = new GeneralGroupDo();
-        assertFalse(g.isFilerShowHidden(), "默认不显示隐藏项");
-        IgnoreRules hidden = WorkspaceManager.resolveIgnoreRules(g);
-        assertTrue(hidden.isIgnored(".idea", true));
-        assertTrue(hidden.isIgnored(".env", false));
-
-        g.setFilerShowHidden(true);
-        IgnoreRules shown = WorkspaceManager.resolveIgnoreRules(g);
-        assertFalse(shown.isIgnored(".idea", true), "打开后点号目录可见");
-        assertFalse(shown.isIgnored(".env", false), "打开后点号文件可见");
-        assertTrue(shown.isIgnored(".venv", true), "排除表里的点号项仍按排除表");
-        assertTrue(shown.isIgnored(".git", true), "版本库目录仍固定排除");
-        assertFalse(shown.isIgnored(WorkspaceFiles.FILES_ROOT, true));
+        assertFalse(WorkspaceManager.resolveSearchRules(g).isIgnored("node_modules", true), "其它内置项仍可放行");
     }
 
     /**
      * 唯一不可被用户配置抹掉的是附件目录：它必须可见（藏掉直接导致附件功能失效）。
      */
     @Test
-    public void testFilesRootStaysVisible() {
-        // 走真实链路：即使用户把 .files 填进了「额外排除」
+    public void filesRootStaysVisible() {
         GeneralGroupDo g = new GeneralGroupDo();
         g.setFilerExtraDirs(new ArrayList<>(Collections.singletonList(WorkspaceFiles.FILES_ROOT)));
 
-        IgnoreRules rules = WorkspaceManager.resolveIgnoreRules(g);
-
-        assertFalse(rules.isIgnored(WorkspaceFiles.FILES_ROOT, true),
+        assertFalse(WorkspaceManager.resolveIgnoreRules(g).isIgnored(WorkspaceFiles.FILES_ROOT, true),
                 "附件目录必须始终可见，即使用户把它加入了额外排除");
+        assertFalse(WorkspaceManager.resolveSearchRules(g).isIgnored(WorkspaceFiles.FILES_ROOT, true));
+        assertFalse(WorkspaceManager.resolveTreeRules(g).isIgnored(WorkspaceFiles.FILES_ROOT, true));
     }
 
     @Test
-    public void testNormalizeIgnoresBlankNullAndPaths() {
+    public void normalizeIgnoresBlankNullAndPaths() {
         assertTrue(IgnoreRules.normalize(null).isEmpty());
         assertTrue(IgnoreRules.normalize(Collections.singletonList("   ")).isEmpty());
 

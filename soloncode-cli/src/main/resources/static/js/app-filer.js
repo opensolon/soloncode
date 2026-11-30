@@ -745,10 +745,19 @@
         });
     }
 
+    /**
+     * 点号开头的隐藏项（由工具栏开关控制显示）；.files 是附件目录，始终显示。
+     * 后端文件树不再过滤点号项，切换是纯前端的，不重新请求。
+     */
+    function isDotName(name) {
+        return !!name && name.charAt(0) === '.' && name !== '.files';
+    }
+
     // ---- 渲染并追加单个节点 ----
     function appendNode(node, $container, indent) {
         var $nodeEl = $('<div>').addClass('file-node')
             .toggleClass('is-gitignored', !!node.ignored)
+            .toggleClass('is-dotfile', isDotName(node.name))
             .attr('data-indent', indent)
             .attr('data-path', node.path)
             .attr('data-type', node.type);
@@ -878,6 +887,10 @@
     // ---- 文件变更实时同步（增量增删，不整层重绘） ----
     function onFilerChange(chunk) {
         if (!chunk || !chunk.changes || chunk.changes.length === 0) return;
+        // kind=vcs 是 git HEAD/index 变化的信号，只给 Git 面板刷新用（app-git.js 包了一层），与文件树无关
+        var treeChanges = chunk.changes.filter(function(c) { return c && c.kind !== 'vcs'; });
+        if (treeChanges.length === 0) return;
+        if (treeChanges.length !== chunk.changes.length) chunk = $.extend({}, chunk, { changes: treeChanges });
 
         // 后端要求整树对账（事件溢出、监听重建等无法枚举具体路径的场景）
         var needResync = false;
@@ -1677,6 +1690,25 @@
             }
             $searchClear.removeClass('visible');
             hideSearchResults();
+        });
+    }
+
+    // ---- 显示/隐藏点号项（刷新按钮左侧） ----
+    // 默认显示（看到真实目录）；只切 CSS 类，不重新请求。状态与其它布局状态一样走服务端记忆。
+    var $hiddenBtn = $('#fileHiddenToggleBtn');
+    var showHidden = true;
+    function applyShowHidden(show) {
+        showHidden = show;
+        $treeEl.toggleClass('filer-hide-dot', !show);
+        $hiddenBtn.toggleClass('active', show).attr('aria-pressed', show ? 'true' : 'false');
+    }
+    applyShowHidden(UiState.get('filer-show-hidden', '1') !== '0');
+    UiState.ready(function() { applyShowHidden(UiState.get('filer-show-hidden', '1') !== '0'); });
+    if ($hiddenBtn.length) {
+        $hiddenBtn.on('click', function() {
+            showHidden = !showHidden;
+            UiState.set('filer-show-hidden', showHidden ? '1' : '0');
+            applyShowHidden(showHidden);
         });
     }
 

@@ -87,7 +87,8 @@ public class FileServiceGitignoreTest {
     }
 
     /**
-     * 排除表只管目录：名为 build/dist 的文件（常见的无扩展名构建脚本）在文件树、搜索与监听事件里都可见。
+     * 排除表只管目录：名为 build/dist 的文件（常见的无扩展名构建脚本）在文件树与搜索里都可见；
+     * 文件树显示全部（同名目录也显示），搜索按内置清单跳过同名目录。
      */
     @Test
     void ignoreListDoesNotHideSameNamedFiles() throws Exception {
@@ -98,11 +99,13 @@ public class FileServiceGitignoreTest {
 
         List<Map> top = service.tree("", 1).getData();
         assertTrue(find(top, "build") != null, "名为 build 的文件应该可见: " + top);
-        assertNull(find(top, "target"), "同名目录仍按排除表隐藏");
+        assertTrue(find(top, "target") != null, "文件树显示全部: " + top);
         assertTrue(service.search("build").getData().stream().anyMatch(m -> "build".equals(m.get("path"))),
                 "文件搜索能搜到名为 build 的文件");
+        assertFalse(service.search("A.class").getData().stream().anyMatch(m -> String.valueOf(m.get("path")).startsWith("target/")),
+                "搜索跳过内置清单里的同名目录");
 
-        IgnoreRules rules = FilerIgnoreRules.appDefaults();
+        IgnoreRules rules = FilerIgnoreRules.searchRules(null, null);
         assertFalse(rules.isIgnoredPath(java.nio.file.Paths.get("build")), "监听事件：末段类型未知时不应漏推");
         assertTrue(rules.isIgnoredPath(java.nio.file.Paths.get("build/out.txt")), "中间段必然是目录，仍按排除表");
     }

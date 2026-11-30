@@ -467,6 +467,10 @@
             <button class="file-search-clear" id="fileSearchClear" title="清除" data-i18n-title="workspace.clearSearch">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
+            <button class="file-refresh-btn file-hidden-toggle-btn active" id="fileHiddenToggleBtn" title="显示/隐藏点号开头的项" data-i18n-title="workspace.toggleHidden" aria-pressed="true">
+                <svg class="eye-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
             <button class="file-refresh-btn" id="fileRefreshBtn" title="刷新" data-i18n-title="workspace.refreshBtn">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             </button>
@@ -811,24 +815,15 @@
                                 </div>
                             </div>
 
-                            <!-- 文件显示 -->
+                            <!-- 文件排除 -->
                             <div class="general-card">
                                 <div class="general-card-header">
                                     <div class="general-card-text">
-                                        <div class="general-card-title" data-i18n="general.filer.title">文件显示</div>
+                                        <div class="general-card-title" data-i18n="general.filer.title">文件排除</div>
                                     </div>
                                 </div>
                                 <div class="general-card-body">
-                                    <div class="general-toggle-desc" data-i18n="general.filer.desc">控制哪些目录被排除。同时影响文件树、文件监听、AI 文件工具的搜索范围与代码清单扫描。</div>
-                                    <div class="general-toggle-row settings-gap-top-md">
-                                        <div class="general-toggle-info">
-                                            <span class="general-toggle-desc" data-i18n="general.filer.showHiddenDesc">显示点号开头的隐藏项（如 .idea、.vscode、.env），.files 会一直显示</span>
-                                        </div>
-                                        <label class="toggle-switch">
-                                            <input type="checkbox" id="generalFilerShowHidden"/>
-                                            <span class="toggle-slider"></span>
-                                        </label>
-                                    </div>
+                                    <div class="general-toggle-desc" data-i18n="general.filer.desc">控制 AI 文件工具、代码清单与文件搜索跳过哪些目录。文件树始终显示全部，点号开头的隐藏项可在文件树工具栏切换。</div>
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
                                             <span class="general-toggle-desc" data-i18n="general.filer.respectGitignoreDesc">遵守 .gitignore：AI 文件工具、代码清单与文件搜索跳过被忽略的条目，文件树里只灰显</span>
@@ -839,7 +834,7 @@
                                         </label>
                                     </div>
                                     <div class="general-field settings-gap-top-md">
-                                        <label class="general-field-label" data-i18n="general.filer.builtinLabel">内置排除目录</label>
+                                        <label class="general-field-label" data-i18n="general.filer.builtinLabel">内置排除目录（仅文件搜索）</label>
                                         <div id="generalFilerBuiltinList" class="general-filer-list"></div>
                                     </div>
                                     <div class="general-field settings-gap-top-md">

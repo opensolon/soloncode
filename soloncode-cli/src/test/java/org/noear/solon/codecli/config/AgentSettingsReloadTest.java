@@ -92,7 +92,7 @@ public class AgentSettingsReloadTest {
     }
 
     @Test
-    @DisplayName("reloadInPlace 带上文件树展示规则（放行/追加/显示隐藏项）")
+    @DisplayName("reloadInPlace 带上文件排除规则（放行/追加/.gitignore）；旧字段 filerShowHidden 照常加载")
     void reloadInPlace_copiesFilerSettings() throws Exception {
         Path settingsDir = tempHome.resolve(".soloncode");
         Files.createDirectories(settingsDir);
@@ -104,12 +104,10 @@ public class AgentSettingsReloadTest {
         assertTrue(settings.reloadInPlace());
         assertEquals(Collections.singletonList("venv"), settings.getGeneral().getFilerAllowDirs());
         assertEquals(Collections.singletonList("out"), settings.getGeneral().getFilerExtraDirs());
-        assertTrue(settings.getGeneral().isFilerShowHidden(), "copyGeneral 漏字段时重启后会变回默认");
-        assertFalse(settings.getGeneral().isFilerRespectGitignore());
+        assertFalse(settings.getGeneral().isFilerRespectGitignore(), "copyGeneral 漏字段时重启后会变回默认");
 
         Files.write(file, "{ \"general\": { } }".getBytes(StandardCharsets.UTF_8));
         settings.reloadInPlace();
-        assertFalse(settings.getGeneral().isFilerShowHidden());
         assertTrue(settings.getGeneral().isFilerRespectGitignore(), "缺省遵守 .gitignore");
         assertTrue(settings.getGeneral().getFilerAllowDirs().isEmpty());
     }

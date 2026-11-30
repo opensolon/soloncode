@@ -38,12 +38,25 @@ import static java.nio.file.StandardWatchEventKinds.*;
  *   <li><b>AGENTS 挂载</b> → 调用代理刷新</li>
  * </ul>
  *
+ * <h3>三种监听方式</h3>
+ * <p>JDK 的 WatchService 只能一个目录一个目录地注册（macOS 上每个目录都要轮询、Linux 上每个目录占一个
+ * inotify 名额），成本随目录数线性增长，所以不做「递归整棵树 + 排除表」，而是按用途选择：</p>
+ * <ul>
+ *   <li><b>按需</b>（{@link WatchRoot#onDemand()}，文件树用）：只监听根目录，以及文件树列出过的目录
+ *   （{@link #watchDir}，每个目录只监听它这一层）；用有上限的最近使用表淘汰。参照 deepseek-harness 文件树。</li>
+ *   <li><b>限深</b>（{@link WatchRoot#maxDepth(int)}，技能 / 智能体挂载用）：递归到指定目录深度，与发现深度对齐。</li>
+ *   <li><b>递归</b>（默认）：递归整棵树。</li>
+ * </ul>
+ * <p>后两种递归注册时跳过规则排除的目录和 {@link FilerIgnoreRules#isHeavyDir(String) 常见重目录}。</p>
+ *
+ * <h3>版本库状态</h3>
+ * <p>按需监听后，收起目录里的改动不再产生事件。{@link WatchRoot#watchVcs(boolean)} 另外监听 git 目录的
+ * {@code HEAD} 与 {@code index}（参照 opencode），变化时推一条 {@code kind=vcs} 的变更，供前端刷新 Git 状态。</p>
+ *
  * <h3>动态挂载管理</h3>
  * <ul>
- *   <li>{@link #addRoot(String, Path)} 在 {@link #start()} 前后均可调用，自动判断是否需要立即注册目录树</li>
+ *   <li>{@link #addRoot(String, Path)} 在 {@link #start()} 前后均可调用，自动判断是否需要立即注册</li>
  *   <li>{@link #removeRoot(String)} 动态移除监听根，取消所有关联的 WatchKey</li>
- *   <li>自动排除 .git、node_modules、target 等无关目录</li>
- *   <li>新增目录时自动注册监听，覆盖子树</li>
  *   <li>使用守护线程，随主进程退出</li>
  * </ul>
  */
@@ -85,6 +98,9 @@ public class FileWatchService {
     /** 新建目录补扫的条目上限：超过则改推一条整树对账，避免海量事件打爆前端 */
     private static final int SCAN_LIMIT = 500;
 
+    /** 按需监听的目录上限（每个根，不含根目录自身）：超出时淘汰最久没列出过的 */
+    static final int MAX_DEMANDED_DIRS = 512;
+
     /** 监听根映射表（按 id 索引，支持动态增删） */
     private final Map<String, WatchRoot> watchRoots = new ConcurrentHashMap<>();
     private volatile WatchService watchService;
@@ -97,19 +113,19 @@ public class FileWatchService {
     private volatile boolean started = false;
 
     /**
-     * 排除规则（展示侧与监听侧共用同一份：树里能看见的目录必须也在监听范围内）。
+     * 排除规则（与文件树同一份，见 {@link FilerIgnoreRules#treeRules}）：过滤事件，并在递归注册时剪枝。
      *
      * <p>由 {@link #reloadRules(IgnoreRules)} 热替换，不重启 WatchService。</p>
      */
-    private volatile IgnoreRules ignoreRules = FilerIgnoreRules.appDefaults();
+    private volatile IgnoreRules ignoreRules = FilerIgnoreRules.treeRules(true);
 
     /**
      * 设置排除规则（需在 {@link #start()} 之前调用才能影响首次注册）。
      *
-     * @param rules {@code WorkspaceManager.resolveIgnoreRules} 的结果（已含应用层固定项）；null 时用应用层默认
+     * @param rules {@code WorkspaceManager.resolveTreeRules} 的结果；null 时用文件树默认规则
      */
     public FileWatchService ignoreRules(IgnoreRules rules) {
-        this.ignoreRules = rules == null ? FilerIgnoreRules.appDefaults() : rules;
+        this.ignoreRules = rules == null ? FilerIgnoreRules.treeRules(true) : rules;
         return this;
     }
 
@@ -120,7 +136,7 @@ public class FileWatchService {
      * 文件变更会永久丢失，且会重建线程池。</p>
      */
     public void reloadRules(IgnoreRules rules) {
-        this.ignoreRules = rules == null ? FilerIgnoreRules.appDefaults() : rules;
+        this.ignoreRules = rules == null ? FilerIgnoreRules.treeRules(true) : rules;
 
         if (!started) {
             return;
@@ -128,6 +144,11 @@ public class FileWatchService {
 
         Thread reloadThread = new Thread(WorkspaceLogRouter.withWorkspaceLogKey(logWorkspacePath, () -> {
             for (WatchRoot root : watchRoots.values()) {
+                if (root.onDemand) {
+                    // 按需根注册哪些目录与规则无关（由文件树列出决定），规则只影响事件过滤
+                    putResync(root);
+                    continue;
+                }
                 try {
                     // 与 removeRoot / registerTree 共用同一把锁（watchKeys 的监视器）：
                     // 否则并发的 registerTree 会在 clear 之后把旧规则的 key 又加回来，留下失效残留
@@ -147,10 +168,8 @@ public class FileWatchService {
                             } catch (Exception ignored) {
                             }
                         }
-                        if (Files.exists(root.path) && !root.shallow) {
-                            registerTree(root.path, root);
-                        } else if (Files.exists(root.path)) {
-                            root.watchKeys.add(registerDir(root.path));
+                        if (Files.exists(root.path)) {
+                            registerRoot(root);
                         }
                     }
                     putResync(root);
@@ -198,13 +217,16 @@ public class FileWatchService {
         /** 该根注册的所有 WatchKey，用于 removeRoot 时批量取消（Set 去重，避免重复注册时膨胀） */
         final Set<WatchKey> watchKeys = Collections.synchronizedSet(new LinkedHashSet<>());
 
-        /**
-         * 仅监听根目录自身，不递归注册其子树。
-         *
-         * <p>用于「根目录过于庞大、铺开监听得不偿失」的场景（如用户主目录）：此时前端本就不展示
-         * 该根下的内容，递归注册只是在白白消耗轮询开销/系统 watch 配额。</p>
-         */
-        boolean shallow = false;
+        /** 按需监听：只注册根目录与 {@link FileWatchService#watchDir} 登记的目录 */
+        volatile boolean onDemand = false;
+        /** 递归注册的最大目录深度（根为 0）；仅非按需模式有效 */
+        volatile int maxDepth = Integer.MAX_VALUE;
+        /** 是否监听版本库（git HEAD / index）变化 */
+        volatile boolean watchVcs = false;
+        /** 已解析的 git 目录（启用 watchVcs 且找到仓库时） */
+        volatile Path vcsDir;
+        /** 按需登记的目录（访问顺序，最久未用在前）；由 watchKeys 的监视器保护 */
+        final LinkedHashMap<Path, WatchKey> demanded = new LinkedHashMap<>(16, 0.75f, true);
 
         WatchRoot(String id, Path path) {
             this.id = id;
@@ -212,11 +234,41 @@ public class FileWatchService {
         }
 
         /**
-         * 设置「仅监听根目录自身，不递归子树」（需在注册前调用，即 {@code addRoot} 链上）
+         * 按需监听（需在注册前调用，即 {@code addRoot} 链上）：只监听根目录，
+         * 其余目录由 {@link FileWatchService#watchDir} 在文件树列出时登记。用于文件树。
          */
-        public WatchRoot shallow(boolean shallow) {
-            this.shallow = shallow;
+        public WatchRoot onDemand() {
+            this.onDemand = true;
             return this;
+        }
+
+        /**
+         * 限制递归注册的目录深度（根为 0；需在注册前调用）。用于技能 / 智能体挂载。
+         *
+         * @param depth 最大目录深度，小于 0 按 0 处理
+         */
+        public WatchRoot maxDepth(int depth) {
+            this.maxDepth = Math.max(0, depth);
+            return this;
+        }
+
+        /**
+         * 另外监听所在 git 仓库的 {@code HEAD} 与 {@code index}（需在注册前调用）。
+         */
+        public WatchRoot watchVcs(boolean enabled) {
+            this.watchVcs = enabled;
+            return this;
+        }
+
+        /** 目录相对本根的深度（根为 0） */
+        int depthOf(Path dir) {
+            Path normalized = dir.toAbsolutePath().normalize();
+            return normalized.equals(path) ? 0 : path.relativize(normalized).getNameCount();
+        }
+
+        String mode() {
+            if (onDemand) return " (on-demand)";
+            return maxDepth == Integer.MAX_VALUE ? "" : " (depth " + maxDepth + ")";
         }
 
         /**
@@ -288,19 +340,35 @@ public class FileWatchService {
      * @return 创建的 {@link WatchRoot} 实例，可链式调用 {@link WatchRoot#addHandler}
      */
     public WatchRoot addRoot(String id, Path path) {
+        return addRoot(id, path, null);
+    }
+
+    /**
+     * 添加一个监听根目录，并在注册前配置监听方式。
+     *
+     * <p>{@link #start()} 之后调用时会立即注册；监听方式（{@link WatchRoot#onDemand()}、
+     * {@link WatchRoot#maxDepth(int)}、{@link WatchRoot#watchVcs(boolean)}）必须在 setup 里设置，
+     * 链在返回值上就晚了。</p>
+     *
+     * @param setup 注册前的配置；可为 null
+     */
+    public WatchRoot addRoot(String id, Path path, Consumer<WatchRoot> setup) {
         // 若已存在同 id 的根，先清理（防止重复注册）
         removeRoot(id);
 
         WatchRoot root = new WatchRoot(id, path);
+        if (setup != null) {
+            setup.accept(root);
+        }
         watchRoots.put(id, root);
 
         // start() 之后动态添加：立即注册目录树
         if (started && watchService != null) {
             try {
                 if (Files.exists(root.path)) {
-                    registerTree(root.path, root);
+                    registerRoot(root);
                     LOG.info("[FileWatchService] dynamically registered root: {}{} -> {}",
-                            id, root.shallow ? " (shallow)" : "", root.path);
+                            id, root.mode(), root.path);
                 } else {
                     LOG.warn("[FileWatchService] root path not exists, skip: {} -> {}", id, root.path);
                 }
@@ -360,8 +428,158 @@ public class FileWatchService {
     /** WatchKey 已失效（reset 返回 false）：从所有根的引用中清除 */
     private void forgetKey(WatchKey key) {
         for (WatchRoot root : watchRoots.values()) {
-            root.watchKeys.remove(key);
+            synchronized (root.watchKeys) {
+                root.watchKeys.remove(key);
+                root.demanded.values().remove(key);
+            }
         }
+    }
+
+    /**
+     * 按根的监听方式注册：按需根只挂根目录（及已登记仍存在的目录），其余递归；再按需挂版本库目录。
+     */
+    private void registerRoot(WatchRoot root) throws Exception {
+        if (root.onDemand) {
+            synchronized (root.watchKeys) {
+                root.watchKeys.add(registerDir(root.path));
+                for (Map.Entry<Path, WatchKey> e : new ArrayList<>(root.demanded.entrySet())) {
+                    if (!Files.isDirectory(e.getKey())) {
+                        root.demanded.remove(e.getKey());
+                        continue;
+                    }
+                    WatchKey key = registerDir(e.getKey());
+                    e.setValue(key);
+                    root.watchKeys.add(key);
+                }
+            }
+        } else {
+            registerTree(root.path, root);
+        }
+        registerVcs(root);
+    }
+
+    /**
+     * 登记一个按需监听的目录（文件树列出它时调用）：只监听这一层。
+     *
+     * <p>只对按需根生效；目录必须在根内。超过 {@link #MAX_DEMANDED_DIRS} 时淘汰最久没列出过的目录
+     * （若另一个根仍在用同一个 WatchKey 则不取消）。未启动、根不存在或注册失败时静默忽略。</p>
+     *
+     * @param rootId 根标识（"workspace" 或挂载别名）
+     * @param dir    目录绝对路径
+     */
+    public void watchDir(String rootId, Path dir) {
+        WatchRoot root = rootId == null ? null : watchRoots.get(rootId);
+        if (root == null || !root.onDemand || dir == null || !started || watchService == null) {
+            return;
+        }
+        Path target = dir.toAbsolutePath().normalize();
+        if (target.equals(root.path) || !target.startsWith(root.path) || !Files.isDirectory(target)) {
+            return;
+        }
+
+        List<WatchKey> evicted = null;
+        synchronized (root.watchKeys) {
+            WatchKey existing = root.demanded.get(target); // 访问顺序：顺便把它挂到队尾
+            if (existing != null && existing.isValid()) {
+                return;
+            }
+            try {
+                WatchKey key = registerDir(target);
+                root.demanded.put(target, key);
+                root.watchKeys.add(key);
+            } catch (Exception e) {
+                if (LOG.isDebugEnabled()) {
+                    LOG.debug("[FileWatchService] watch dir failed: {} ({})", target, e.getMessage());
+                }
+                return;
+            }
+            while (root.demanded.size() > MAX_DEMANDED_DIRS) {
+                Iterator<Map.Entry<Path, WatchKey>> it = root.demanded.entrySet().iterator();
+                WatchKey old = it.next().getValue();
+                it.remove();
+                root.watchKeys.remove(old);
+                if (evicted == null) evicted = new ArrayList<>();
+                evicted.add(old);
+            }
+        }
+
+        if (evicted != null) {
+            // 锁外汇总其他根的 key（其内部会锁其他根），避免交叉等待
+            Set<WatchKey> stillUsed = collectKeysOfOtherRoots(null);
+            for (WatchKey key : evicted) {
+                if (stillUsed.contains(key)) continue;
+                try {
+                    key.cancel();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    /** 当前按需登记的目录数（测试与诊断用） */
+    int demandedCount(String rootId) {
+        WatchRoot root = watchRoots.get(rootId);
+        if (root == null) return 0;
+        synchronized (root.watchKeys) {
+            return root.demanded.size();
+        }
+    }
+
+    /**
+     * 启用 watchVcs 时，找到根所在的 git 目录并监听它这一层（只关心 HEAD 与 index）。
+     */
+    private void registerVcs(WatchRoot root) {
+        if (!root.watchVcs) {
+            return;
+        }
+        Path gitDir = findGitDir(root.path);
+        root.vcsDir = gitDir;
+        if (gitDir == null) {
+            return;
+        }
+        try {
+            WatchKey key = registerDir(gitDir);
+            synchronized (root.watchKeys) {
+                root.watchKeys.add(key);
+            }
+        } catch (Exception e) {
+            LOG.debug("[FileWatchService] watch git dir failed: {} ({})", gitDir, e.getMessage());
+        }
+    }
+
+    /**
+     * 自下而上找 git 目录：{@code .git} 是目录就用它；是文件（worktree / 子模块）就读其中的 {@code gitdir:}。
+     */
+    static Path findGitDir(Path start) {
+        for (Path dir = start.toAbsolutePath().normalize(); dir != null; dir = dir.getParent()) {
+            Path dotGit = dir.resolve(".git");
+            if (Files.isDirectory(dotGit)) {
+                return dotGit;
+            }
+            if (Files.isRegularFile(dotGit)) {
+                try {
+                    for (String line : Files.readAllLines(dotGit)) {
+                        if (line.startsWith("gitdir:")) {
+                            Path p = dir.resolve(line.substring(7).trim()).normalize();
+                            return Files.isDirectory(p) ? p : null;
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** 版本库状态文件：分支切换写 HEAD，暂存 / 提交 / 检出写 index */
+    private static boolean isVcsStateFile(Path name) {
+        String n = name.toString();
+        return "HEAD".equals(n) || "index".equals(n);
+    }
+
+    private void putVcs(WatchRoot root) {
+        changedPaths.put(root.id + "\0\0vcs", new ChangeEntry(root.id, "", "vcs", null));
     }
 
     /**
@@ -387,9 +605,9 @@ public class FileWatchService {
                 for (WatchRoot root : watchRoots.values()) {
                     try {
                         if (Files.exists(root.path)) {
-                            registerTree(root.path, root);
+                            registerRoot(root);
                             LOG.info("[FileWatchService] registered root: {}{} -> {}",
-                                    root.id, root.shallow ? " (shallow)" : "", root.path);
+                                    root.id, root.mode(), root.path);
                         } else {
                             LOG.warn("[FileWatchService] root path not exists, skip: {} -> {}", root.id, root.path);
                         }
@@ -454,7 +672,10 @@ public class FileWatchService {
             @Override
             public FileVisitResult preVisitDirectory(Path d, BasicFileAttributes attrs) {
                 // 起始目录不做名称过滤：根自身就可能叫 .xxx（如挂载到某个隐藏目录）
-                if (!d.equals(dir) && ignoreRules.isIgnored(nameOf(d), true)) {
+                if (!d.equals(dir) && isSkippedDir(d)) {
+                    return FileVisitResult.SKIP_SUBTREE;
+                }
+                if (root.depthOf(d) > root.maxDepth) {
                     return FileVisitResult.SKIP_SUBTREE;
                 }
                 try {
@@ -464,10 +685,6 @@ public class FileWatchService {
                     if (LOG.isDebugEnabled()) {
                         LOG.debug("[FileWatchService] register dir failed: {} ({})", d, e.getMessage());
                     }
-                }
-                // 浅监听：只挂根目录自身，不再深入子树
-                if (root.shallow && d.equals(dir)) {
-                    return FileVisitResult.SKIP_SUBTREE;
                 }
                 return FileVisitResult.CONTINUE;
             }
@@ -516,7 +733,9 @@ public class FileWatchService {
                 @Override
                 public FileVisitResult preVisitDirectory(Path d, BasicFileAttributes attrs) {
                     if (d.equals(dir)) return FileVisitResult.CONTINUE; // 自身已由 ENTRY_CREATE 推送
-                    if (ignoreRules.isIgnored(nameOf(d), true)) return FileVisitResult.SKIP_SUBTREE;
+                    if (isSkippedDir(d)) return FileVisitResult.SKIP_SUBTREE;
+                    // maxDepth 缺省是 Integer.MAX_VALUE，不能写成 maxDepth + 1（溢出成负数会跳过一切）
+                    if (root.depthOf(d) - 1 > root.maxDepth) return FileVisitResult.SKIP_SUBTREE;
                     if (++count[0] > SCAN_LIMIT) return FileVisitResult.TERMINATE;
                     putChange(new ChangeEntry(root.id, relativize(root, d), "create", "directory"));
                     return FileVisitResult.CONTINUE;
@@ -539,6 +758,12 @@ public class FileWatchService {
             return false;
         }
         return count[0] <= SCAN_LIMIT;
+    }
+
+    /** 递归注册 / 补扫时跳过的目录：规则排除的，以及常见重目录 */
+    private boolean isSkippedDir(Path d) {
+        String name = nameOf(d);
+        return ignoreRules.isIgnored(name, true) || FilerIgnoreRules.isHeavyDir(name);
     }
 
     private static String nameOf(Path path) {
@@ -603,6 +828,22 @@ public class FileWatchService {
     private void handleWatchKey(WatchKey key) {
         Path dir = (Path) key.watchable();
 
+        // git 目录：可能在根外（工作区是仓库子目录、worktree），先于 findRoots 处理，否则会被当作孤儿 key 取消
+        List<WatchRoot> vcsRoots = findVcsRoots(dir);
+        if (!vcsRoots.isEmpty()) {
+            List<WatchEvent<?>> events = key.pollEvents();
+            for (WatchEvent<?> event : events) {
+                Object context = event.context();
+                if (event.kind() == OVERFLOW || (context instanceof Path && isVcsStateFile((Path) context))) {
+                    for (WatchRoot root : vcsRoots) {
+                        putVcs(root);
+                    }
+                    break;
+                }
+            }
+            return; // git 目录内部的其它变化对文件树无意义（且 .git 本就被规则排除）
+        }
+
         List<WatchRoot> roots = findRoots(dir);
         if (roots.isEmpty()) {
             // 根已被移除，取消此 key 避免空转
@@ -636,7 +877,7 @@ public class FileWatchService {
                 // 记录结构化变更条目（同路径合并为净效果）
                 putChange(new ChangeEntry(root.id, relativize(root, fullPath), kind, nodeType));
 
-                if (newDir && !root.shallow) {
+                if (newDir && !root.onDemand && root.depthOf(fullPath) <= root.maxDepth) {
                     // 新增目录：递归注册子目录监听，并补扫注册窗口内已落盘的子项
                     try {
                         registerTree(fullPath, root);
@@ -652,8 +893,20 @@ public class FileWatchService {
         }
     }
 
+    /** 把给定目录当作版本库目录监听的根 */
+    private List<WatchRoot> findVcsRoots(Path dir) {
+        List<WatchRoot> hits = null;
+        for (WatchRoot root : watchRoots.values()) {
+            if (root.vcsDir != null && root.vcsDir.equals(dir)) {
+                if (hits == null) hits = new ArrayList<>(2);
+                hits.add(root);
+            }
+        }
+        return hits != null ? hits : Collections.<WatchRoot>emptyList();
+    }
+
     /**
-     * 判断路径是否应忽略（隐藏文件或排除目录下的文件）
+     * 判断路径是否应忽略（版本库目录、系统元数据文件等）
      */
     private boolean shouldIgnore(Path fullPath, Path rootPath) {
         return ignoreRules.isIgnoredPath(rootPath.relativize(fullPath));

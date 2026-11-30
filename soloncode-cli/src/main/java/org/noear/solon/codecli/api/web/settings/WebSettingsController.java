@@ -381,14 +381,19 @@ public class WebSettingsController extends BaseSettingsController {
     }
 
     /**
-     * 文件树展示规则热生效：只重建监听注册，不重启 WatchService（否则重启窗口内的变更会丢）。
+     * 文件面板规则热生效：文件树 / 搜索规则直接替换；监听只重建注册，不重启 WatchService（否则重启窗口内的变更会丢）。
      */
     private void reloadFilerRules(WorkspaceContext ctx, GeneralGroupDo g, List<String> warnings) {
-        if (ctx == null || ctx.getFileWatchService() == null) {
+        if (ctx == null) {
             return;
         }
         try {
-            ctx.getFileWatchService().reloadRules(WorkspaceManager.resolveIgnoreRules(g));
+            if (ctx.getFileService() != null) {
+                ctx.getFileService().reloadRules(WorkspaceManager.resolveTreeRules(g), WorkspaceManager.resolveSearchRules(g));
+            }
+            if (ctx.getFileWatchService() != null) {
+                ctx.getFileWatchService().reloadRules(WorkspaceManager.resolveTreeRules(g));
+            }
         } catch (Exception e) {
             warnings.add("filer rules reload failed: " + e.getMessage());
         }

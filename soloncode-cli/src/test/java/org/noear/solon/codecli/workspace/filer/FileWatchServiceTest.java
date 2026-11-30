@@ -272,41 +272,110 @@ public class FileWatchServiceTest {
     }
 
     /**
-     * 测试：浅监听（shallow）只挂根目录自身
+     * 测试：按需监听只挂根目录，以及文件树列出过的目录（每个目录只监听它这一层）
      *
-     * <p>对应「在 ~ 下启动」的默认工作区场景：前端不展示文件树，后端也不应递归注册整棵树。</p>
-     * <p>预期：根目录下的直接变更仍能捕获（便于未来解锁时可用），但预存的子目录不入监听，
-     * 其内部变更不被推送；在该子目录下新建目录也不会触发递归注册。</p>
+     * <p>参照 deepseek-harness 文件树：未展开的目录不创建监听。新建目录也不自动递归注册。</p>
      */
     @Test
-    public void testShallowRootSkipsSubtree() throws Exception {
-        // 预先存在的子目录：浅监听下不应注册
-        Path existingSub = tempRoot.resolve("bigsub");
-        Files.createDirectories(existingSub);
+    public void testOnDemandRootWatchesOnlyListedDirs() throws Exception {
+        Path listed = tempRoot.resolve("listed");
+        Path unlisted = tempRoot.resolve("unlisted");
+        Files.createDirectories(listed.resolve("deeper"));
+        Files.createDirectories(unlisted);
 
         List<ChangeEntry> received = new CopyOnWriteArrayList<>();
-        service.addRoot("test-ws", tempRoot)
-                .shallow(true)
+        service.addRoot("test-ws", tempRoot, FileWatchService.WatchRoot::onDemand)
                 .addHandler(received::addAll);
 
         startAndWait();
+        service.watchDir("test-ws", listed);
+        service.watchDir("test-ws", tempRoot.resolve("../outside"));   // 根外：忽略
+        assertEquals(1, service.demandedCount("test-ws"));
 
-        // 1) 子目录内部的文件变更不应被推送
-        Files.write(existingSub.resolve("inside.txt"), "x".getBytes());
-        // 2) 子目录内新建目录也不应触发递归注册（shallow 下不深入）
-        Path innerDir = existingSub.resolve("inner");
-        Files.createDirectories(innerDir);
-        Files.write(innerDir.resolve("deep.txt"), "y".getBytes());
-        Thread.sleep(5000);
+        Files.write(unlisted.resolve("inside.txt"), "x".getBytes());
+        Files.write(listed.resolve("deeper/deep.txt"), "y".getBytes());
+        Files.write(listed.resolve("seen.txt"), "z".getBytes());
+        Files.write(tempRoot.resolve("atRoot.txt"), "r".getBytes());
 
-        assertTrue(received.stream().noneMatch(e -> e.path.startsWith("bigsub/")),
-                "shallow root should not receive changes from subtree, but got: " + received);
+        assertTrue(waitUntil(() -> received.stream().anyMatch(e -> "listed/seen.txt".equals(e.path))
+                        && received.stream().anyMatch(e -> "atRoot.txt".equals(e.path)), AWAIT_SEC),
+                "listed dir and root should be watched, got: " + received);
+        Thread.sleep(3000);
+        assertTrue(received.stream().noneMatch(e -> e.path.startsWith("unlisted/")), "unlisted dir not watched: " + received);
+        assertTrue(received.stream().noneMatch(e -> e.path.startsWith("listed/deeper/")), "only one level per listed dir: " + received);
+    }
 
-        // 3) 根目录下的直接变更仍应被捕获
-        received.clear();
-        Files.write(tempRoot.resolve("atRoot.txt"), "z".getBytes());
-        assertTrue(waitUntil(() -> received.stream().anyMatch(e -> "atRoot.txt".equals(e.path)), AWAIT_SEC),
-                "shallow root should still receive changes of its own direct children");
+    /**
+     * 测试：按需登记的目录有上限，超出时淘汰最久没列出过的
+     */
+    @Test
+    public void testOnDemandDirsAreBounded() throws Exception {
+        service.addRoot("test-ws", tempRoot, FileWatchService.WatchRoot::onDemand);
+        startAndWait();
+
+        int n = FileWatchService.MAX_DEMANDED_DIRS + 5;
+        for (int i = 0; i < n; i++) {
+            Path d = Files.createDirectories(tempRoot.resolve("d" + i));
+            service.watchDir("test-ws", d);
+        }
+        assertEquals(FileWatchService.MAX_DEMANDED_DIRS, service.demandedCount("test-ws"));
+    }
+
+    /**
+     * 测试：限深监听（技能 / 智能体挂载）不超过指定深度，且跳过常见重目录
+     */
+    @Test
+    public void testDepthLimitedRootSkipsDeepAndHeavyDirs() throws Exception {
+        Files.createDirectories(tempRoot.resolve("a/b/c"));
+        Files.createDirectories(tempRoot.resolve("skill/node_modules/pkg"));
+
+        List<ChangeEntry> received = new CopyOnWriteArrayList<>();
+        service.addRoot("test-ws", tempRoot, r -> r.maxDepth(2)).addHandler(received::addAll);
+        startAndWait();
+
+        Files.write(tempRoot.resolve("a/b/c/too-deep.txt"), "x".getBytes());
+        Files.write(tempRoot.resolve("skill/node_modules/pkg/x.js"), "x".getBytes());
+        Files.write(tempRoot.resolve("a/b/ok.md"), "x".getBytes());
+
+        assertTrue(waitUntil(() -> received.stream().anyMatch(e -> "a/b/ok.md".equals(e.path)), AWAIT_SEC),
+                "depth-2 dir should be watched, got: " + received);
+        Thread.sleep(3000);
+        assertTrue(received.stream().noneMatch(e -> e.path.startsWith("a/b/c/")), "deeper than limit: " + received);
+        assertTrue(received.stream().noneMatch(e -> e.path.contains("node_modules/")), "heavy dir skipped: " + received);
+    }
+
+    /**
+     * 测试：watchVcs 监听 git HEAD / index，变化时推 kind=vcs（.git 本身仍被排除，不推普通变更）
+     */
+    @Test
+    public void testVcsStateChangesArePushed() throws Exception {
+        Path git = Files.createDirectories(tempRoot.resolve(".git"));
+        Files.write(git.resolve("HEAD"), "ref: refs/heads/main\n".getBytes());
+
+        List<ChangeEntry> received = new CopyOnWriteArrayList<>();
+        service.addRoot("test-ws", tempRoot, r -> r.onDemand().watchVcs(true)).addHandler(received::addAll);
+        startAndWait();
+
+        Files.write(git.resolve("config"), "x".getBytes());   // 与状态无关
+        Thread.sleep(3000);
+        assertTrue(received.isEmpty(), "non-state git files are not pushed: " + received);
+
+        Files.write(git.resolve("HEAD"), "ref: refs/heads/dev\n".getBytes());
+        assertTrue(waitUntil(() -> received.stream().anyMatch(e -> "vcs".equals(e.kind)), AWAIT_SEC),
+                "HEAD change should push a vcs entry, got: " + received);
+        assertTrue(received.stream().noneMatch(e -> e.path.startsWith(".git")), received.toString());
+    }
+
+    @Test
+    public void testFindGitDirFollowsGitFile() throws Exception {
+        Path real = Files.createDirectories(tempRoot.resolve("main/.git/worktrees/wt"));
+        Path wt = Files.createDirectories(tempRoot.resolve("wt"));
+        Files.write(wt.resolve(".git"), ("gitdir: " + real.toString() + "\n").getBytes());
+        Files.createDirectories(wt.resolve("sub"));
+
+        assertEquals(real.toAbsolutePath().normalize(), FileWatchService.findGitDir(wt.resolve("sub")));
+        assertEquals(tempRoot.resolve("main/.git").toAbsolutePath().normalize(),
+                FileWatchService.findGitDir(tempRoot.resolve("main")));
     }
 
     /**

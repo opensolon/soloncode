@@ -452,7 +452,6 @@
                 var extraDirs = Array.isArray(d.filerExtraDirs) ? d.filerExtraDirs : [];
                 renderFilerBuiltinList(allowDirs);
                 $('#generalFilerExtraDirs').val(extraDirs.join(', '));
-                $('#generalFilerShowHidden').prop('checked', !!d.filerShowHidden);
                 $('#generalFilerRespectGitignore').prop('checked', d.filerRespectGitignore !== false);
 
                 // 日志
@@ -553,7 +552,6 @@
             // 文件显示：勾选 = 排除（未勾选的内置项进 allowDirs，即放行）
             filerAllowDirs: collectFilerAllowDirs(),
             filerExtraDirs: splitNames($('#generalFilerExtraDirs').val()),
-            filerShowHidden: $('#generalFilerShowHidden').is(':checked'),
             filerRespectGitignore: $('#generalFilerRespectGitignore').is(':checked')
         };
 

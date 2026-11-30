@@ -59,23 +59,49 @@ public class FileService {
     private final HarnessEngine engine;
 
     /**
-     * 文件树浏览时的忽略判定。
+     * 文件树规则（显示全部，见 {@link FilerIgnoreRules#treeRules}）与文件搜索规则（见 {@link FilerIgnoreRules#searchRules}）。
      *
-     * <p>规则与文件监听侧共用同一个 {@link IgnoreRules} 实例（由引擎下发）：
-     * 树里能看见的目录必须也在监听范围内，否则会出现「展示了但改动永远不推送」的静默不刷新。</p>
-     *
-     * <p>规则每次请求取一次（热更新后下一次请求生效），一次遍历内传递同一实例。</p>
+     * <p>由 {@link #reloadRules} 热替换；规则每次请求取一次，一次遍历内传递同一实例。</p>
      */
+    private volatile IgnoreRules treeRules = FilerIgnoreRules.treeRules(true);
+    private volatile IgnoreRules searchRules = FilerIgnoreRules.searchRules(null, null);
+
+    /** 文件监听（按需模式：列出哪个目录就监听哪个）；可为 null */
+    private volatile FileWatchService watchService;
+
     private static boolean isSkippedName(IgnoreRules rules, File f, boolean directory) {
         return rules.isIgnored(f.getName(), directory);
     }
 
     /**
-     * 当前生效的排除规则：引擎下发的（{@code WorkspaceManager.resolveIgnoreRules} 合成，已含应用层固定项），
-     * 没有引擎时用应用层默认。
+     * 热替换文件树与搜索规则（设置页保存后调用）。
+     *
+     * @param tree   文件树规则；为 null 时保持不变
+     * @param search 文件搜索规则；为 null 时保持不变
      */
-    private IgnoreRules rules() {
-        return (engine == null) ? FilerIgnoreRules.appDefaults() : engine.getIgnoreRules();
+    public FileService reloadRules(IgnoreRules tree, IgnoreRules search) {
+        if (tree != null) {
+            this.treeRules = tree;
+        }
+        if (search != null) {
+            this.searchRules = search;
+        }
+        return this;
+    }
+
+    /**
+     * 设置文件监听：树接口列出某个目录时，顺手把它登记进按需监听（参照 deepseek-harness 文件树）。
+     */
+    public FileService watchService(FileWatchService watchService) {
+        this.watchService = watchService;
+        return this;
+    }
+
+    private void watchListed(String workspaceId, Path dir) {
+        FileWatchService w = watchService;
+        if (w != null) {
+            w.watchDir(workspaceId == null || workspaceId.isEmpty() ? "workspace" : workspaceId, dir);
+        }
     }
 
     /**
@@ -203,7 +229,8 @@ public class FileService {
     /**
      * 工作区文件树浏览（指定工作区）。
      * <p>以指定工作区根目录为基准，按指定路径和深度返回目录结构。
-     * 排除以点号开头的隐藏文件和 {@link FilerIgnoreRules} 定义的目录。</p>
+     * 显示全部（含点号项），只排除版本库目录与系统元数据文件，见 {@link FilerIgnoreRules#treeRules}。
+     * 列出的目录同时登记进按需监听。</p>
      *
      * @param workspaceId 工作区标识（"workspace" 或挂载别名如 "@solon-ai"）
      * @param path        相对路径，基于工作区根目录；为空时从根目录开始
@@ -247,8 +274,9 @@ public class FileService {
 
         // 被 .gitignore 忽略的条目不隐藏，只打 ignored 标记（前端灰显）；以工作区根为遍历根，
         // 展开被忽略目录的子树时子项同样带标记
-        IgnoreRules rules = rules();
-        List<Map> tree = buildTree(target, rootPath, depth, 1, followLinks, rules, rules.gitignoreMatcher(rootPath));
+        IgnoreRules rules = treeRules;
+        watchListed(workspaceId, target);
+        List<Map> tree = buildTree(workspaceId, target, rootPath, depth, 1, followLinks, rules, rules.gitignoreMatcher(rootPath));
         return Result.succeed(tree);
     }
 
@@ -264,7 +292,7 @@ public class FileService {
     /**
      * 工作区文件搜索（指定工作区）。
      * <p>递归扫描指定工作区，返回路径中包含关键词的文件列表。
-     * 排除规则与文件树接口一致：见 {@link FilerIgnoreRules}。</p>
+     * 排除规则见 {@link FilerIgnoreRules#searchRules}：AI 规则再叠加常见重目录。</p>
      *
      * @param workspaceId 工作区标识（"workspace" 或挂载别名如 "@solon-ai"）
      * @param keyword     搜索关键词，匹配文件路径（大小写不敏感）
@@ -289,7 +317,7 @@ public class FileService {
 
         List<Map> results = new ArrayList<>();
         // 搜索遵守 .gitignore（与 deepseek-harness 侧栏搜索默认一致）；设置页可关
-        IgnoreRules rules = rules();
+        IgnoreRules rules = searchRules;
         searchFiles(rootPath.toFile(), rootPath, kw, results, 0, shouldFollowExternalLinks(workspaceId),
                 rules, rules.gitignoreMatcher(rootPath));
 
@@ -678,10 +706,11 @@ public class FileService {
     /**
      * 递归构建文件树结构。
      * <p>对指定目录进行扫描，目录排在前面、文件排在后面，均按名称字典序排列。
-     * 跳过以点号开头的隐藏文件和 {@link FilerIgnoreRules} 定义的目录。
-     * 当达到最大深度时，目录节点不再展开（children 为 null）。
+     * 只跳过文件树规则固定排除的条目（版本库目录、系统元数据文件）。
+     * 当达到最大深度时，目录节点不再展开（children 为 null）；展开了的目录登记进按需监听。
      * 被 {@code .gitignore} 忽略的条目照常列出（与 VS Code、deepseek-harness 文件树一致），只带 {@code ignored: true}。</p>
      *
+     * @param workspaceId  工作区标识（登记监听用）
      * @param dir          当前扫描的目录路径
      * @param rootPath     工作区根路径，用于计算相对路径
      * @param maxDepth     最大展开深度
@@ -691,7 +720,7 @@ public class FileService {
      * @param gitignore    .gitignore 匹配器（只用于打标记，不过滤）
      * @return 当前层级的文件/目录信息列表
      */
-    private List<Map> buildTree(Path dir, Path rootPath, int maxDepth, int currentDepth, boolean followLinks,
+    private List<Map> buildTree(String workspaceId, Path dir, Path rootPath, int maxDepth, int currentDepth, boolean followLinks,
                                 IgnoreRules rules, GitIgnoreMatcher gitignore) {
         File[] files = dir.toFile().listFiles();
         if (files == null) return Collections.emptyList();
@@ -719,7 +748,8 @@ public class FileService {
 
             if (isDir && currentDepth < maxDepth) {
                 item.put("expanded", true);
-                item.put("children", buildTree(f.toPath(), rootPath, maxDepth, currentDepth + 1, followLinks, rules, gitignore));
+                watchListed(workspaceId, f.toPath());
+                item.put("children", buildTree(workspaceId, f.toPath(), rootPath, maxDepth, currentDepth + 1, followLinks, rules, gitignore));
             } else if (isDir) {
                 item.put("expanded", false);
                 item.put("children", null);

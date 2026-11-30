@@ -2446,11 +2446,10 @@
         }
     }
 
-    // ---- WebSocket 联动：文件变更时刷新 git status ----
-    var origOnFilerChange = window.onFilerChange;
-    window.onFilerChange = function(chunk) {
-        if (origOnFilerChange) origOnFilerChange(chunk);
-
+    // ---- 刷新 git status 的触发点 ----
+    // 文件监听是按需的（只监听展开过的目录），收起目录里的改动不会推送，所以另外补三个触发：
+    // git HEAD/index 变化（后端推 kind=vcs）、AI 每轮结束、窗口重新获得焦点。
+    function scheduleGitRefresh() {
         // 如果当前在 Git tab 上且面板可见，debounce 后刷新
         var gitTab = document.querySelector('.workspace-tab[data-tab="gitDiff"]');
         if (gitTab && gitTab.classList.contains('active') && gitDiffPanel && gitDiffPanel.style.display !== 'none') {
@@ -2461,7 +2460,15 @@
             clearTimeout(window._gitBadgeRefreshTimer);
             window._gitBadgeRefreshTimer = setTimeout(loadGitStatus, 2000);
         }
+    }
+
+    var origOnFilerChange = window.onFilerChange;
+    window.onFilerChange = function(chunk) {
+        if (origOnFilerChange) origOnFilerChange(chunk);
+        scheduleGitRefresh();
     };
+    $(document).on('soloncode:run-done', scheduleGitRefresh);
+    $(window).on('focus', scheduleGitRefresh);
 
     // ---- 工具函数 ----
     function escapeHtml(str) {
