@@ -940,7 +940,7 @@
     color: var(--text-secondary);
     margin-bottom: 6px;
 }
-/* 文件树显示：内置排除清单勾选框网格 */
+/* 文件显示：内置排除清单勾选框网格 */
 .general-filer-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

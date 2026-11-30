@@ -107,6 +107,28 @@ public class FileServiceGitignoreTest {
         assertTrue(rules.isIgnoredPath(java.nio.file.Paths.get("build/out.txt")), "中间段必然是目录，仍按排除表");
     }
 
+    /**
+     * 不在 git 仓库内（没有 .git）也遵守 .gitignore：以工作区根为锚点读它及其下各层的规则。
+     */
+    @Test
+    void gitignoreAppliesOutsideRepository() throws Exception {
+        Path root = Files.createDirectories(tmp.resolve("plain"));
+        write(root, ".gitignore", "out/\n*.secret\n");
+        write(root, "src/App.java", "x");
+        write(root, "out/gen/App2.java", "x");
+        write(root, "conf/app.secret", "x");
+        FileService service = new FileService(root.toString(), null);
+
+        List<Map> top = service.tree("", 2).getData();
+        assertEquals(Boolean.TRUE, find(top, "out").get("ignored"), "没有 .git 也打忽略标记: " + top);
+        List<Map> hits = service.search("app").getData();
+        assertTrue(hits.stream().anyMatch(m -> "src/App.java".equals(m.get("path"))), String.valueOf(hits));
+        assertFalse(hits.stream().anyMatch(m -> String.valueOf(m.get("path")).startsWith("out/")),
+                "没有 .git 也跳过被忽略的目录: " + hits);
+        assertFalse(hits.stream().anyMatch(m -> String.valueOf(m.get("path")).endsWith(".secret")),
+                "没有 .git 也跳过被忽略的文件: " + hits);
+    }
+
     @Test
     void settingDrivesTheSwitch() {
         GeneralGroupDo g = new GeneralGroupDo();

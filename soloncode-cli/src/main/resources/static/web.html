@@ -67,15 +67,21 @@
             <span class="sidebar-nav-label" data-i18n="sidebar.workspace">工作区</span>
         </button>
     </div>
-    <div class="sidebar-title-row">
+    <!-- 搜索默认收起为标题行右侧图标，点击原地展开（省掉一整行垂直空间）；
+         Cmd/Ctrl+K 走全屏命令面板（#quickFindOverlay），移动端没有快捷键时点这里 -->
+    <div class="sidebar-title-row" id="sidebarTitleRow">
         <div class="sidebar-title" data-i18n="sidebar.recentChats">最近对话</div>
+        <div class="sidebar-search" id="sidebarSearchBox">
+            <input type="text" id="historySearchInput" placeholder="搜索聊天记录..." data-i18n-placeholder="history.searchPlaceholder" autocomplete="off"/>
+            <button class="sidebar-search-clear" id="historySearchClear" title="清除" data-i18n-title="history.searchClear" data-i18n-aria="history.searchClear" aria-label="清除">×</button>
+        </div>
+        <!-- 清空在左、搜索在最右：搜索图标贴齐右边缘；两者在桌面端平时隐藏，悬停标题行时出现 -->
         <button type="button" class="sidebar-clear-history-btn icon-btn-clear" id="clearHistoryBtn" title="清空未置顶对话" data-i18n-title="history.clearTitle" data-i18n-aria="history.clearTitle" aria-label="清空未置顶对话">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         </button>
-    </div>
-    <div class="sidebar-search">
-        <input type="text" id="historySearchInput" placeholder="搜索聊天记录..." data-i18n-placeholder="history.searchPlaceholder" autocomplete="off"/>
-        <button class="sidebar-search-clear" id="historySearchClear" title="清除" data-i18n-title="history.searchClear" data-i18n-aria="history.searchClear" aria-label="清除">×</button>
+        <button type="button" class="sidebar-search-toggle" id="historySearchToggle" title="搜索聊天记录" data-i18n-title="history.searchPlaceholder" data-i18n-aria="history.searchPlaceholder" aria-label="搜索聊天记录" aria-expanded="false" aria-controls="historySearchInput">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
     </div>
     <div class="sidebar-search-results" id="historySearchResults"></div>
     <div class="sidebar-list" id="historyList"></div>
@@ -805,18 +811,18 @@
                                 </div>
                             </div>
 
-                            <!-- 文件树显示 -->
+                            <!-- 文件显示 -->
                             <div class="general-card">
                                 <div class="general-card-header">
                                     <div class="general-card-text">
-                                        <div class="general-card-title" data-i18n="general.filer.title">文件树显示</div>
+                                        <div class="general-card-title" data-i18n="general.filer.title">文件显示</div>
                                     </div>
                                 </div>
                                 <div class="general-card-body">
-                                    <div class="general-toggle-desc" data-i18n="general.filer.desc">控制哪些目录被排除。同时影响文件树、文件监听、AI 文件工具的搜索范围与代码清单扫描。取消勾选可让对应目录显示出来。</div>
+                                    <div class="general-toggle-desc" data-i18n="general.filer.desc">控制哪些目录被排除。同时影响文件树、文件监听、AI 文件工具的搜索范围与代码清单扫描。</div>
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
-                                            <span class="general-toggle-desc" data-i18n="general.filer.showHiddenDesc">显示点号开头的隐藏项（如 .idea、.vscode、.env）</span>
+                                            <span class="general-toggle-desc" data-i18n="general.filer.showHiddenDesc">显示点号开头的隐藏项（如 .idea、.vscode、.env），.files 除外</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalFilerShowHidden"/>
@@ -825,7 +831,7 @@
                                     </div>
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
-                                            <span class="general-toggle-desc" data-i18n="general.filer.respectGitignoreDesc">遵守 .gitignore：AI 文件工具、代码清单与文件搜索跳过被忽略的条目，文件树里只灰显（仅在 git 仓库内生效）</span>
+                                            <span class="general-toggle-desc" data-i18n="general.filer.respectGitignoreDesc">遵守 .gitignore：AI 文件工具、代码清单与文件搜索跳过被忽略的条目，文件树里只灰显</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalFilerRespectGitignore"/>
@@ -840,7 +846,7 @@
                                         <label class="general-field-label" data-i18n="general.filer.extraLabel">额外排除目录</label>
                                         <input type="text" class="general-input" id="generalFilerExtraDirs" placeholder="dist, coverage（逗号分隔，可留空）" data-i18n-placeholder="general.filer.extraPlaceholder" autocomplete="off"/>
                                     </div>
-                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.filer.note">.files（附件目录）始终显示；版本库目录（.git、.svn、.hg）始终排除。只填单个目录名，不支持路径与通配符。此处不改变 AI 或接口按路径直接读写文件的能力。</div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.filer.note">只填单个目录名，不支持路径与通配符。此处不改变 AI 或接口按路径直接读写文件的能力。</div>
                                 </div>
                             </div>
 
@@ -2139,6 +2145,20 @@
                 <!-- Providers Tab -->
             </div><!-- /.settings-body -->
         </div><!-- /.settings-content -->
+    </div>
+</div>
+
+<!-- 快速搜索面板（Cmd/Ctrl+K）：跨会话检索聊天记录；复用 /web/chat/search。
+     侧栏搜索保留作为鼠标/触屏入口，两者共用一个渲染器。 -->
+<div class="quick-find-overlay" id="quickFindOverlay" style="display:none" role="dialog" aria-modal="true" aria-label="搜索聊天记录" data-i18n-aria-label="history.searchPlaceholder">
+    <div class="quick-find-panel">
+        <div class="quick-find-input-row">
+            <svg class="quick-find-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="quickFindInput" placeholder="搜索聊天记录..." data-i18n-placeholder="history.searchPlaceholder" autocomplete="off" spellcheck="false">
+            <button type="button" class="quick-find-close" id="quickFindClose" title="关闭" data-i18n-title="common.close" data-i18n-aria="common.close" aria-label="关闭">✕</button>
+        </div>
+        <div class="quick-find-results" id="quickFindResults" role="listbox" aria-label="搜索结果" data-i18n-aria-label="history.searchPlaceholder"></div>
+        <div class="quick-find-hint" data-i18n="history.quickFindHint">↑↓ 选择 · Enter 打开 · Esc 关闭</div>
     </div>
 </div>
 

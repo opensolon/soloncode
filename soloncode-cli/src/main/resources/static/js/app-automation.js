@@ -93,6 +93,8 @@
             '<div class="auto-input-box">' +
             '<div class="auto-prompt-label">' + esc(I18n.t('loop.taskDesc')) + '</div>' +
             '<textarea class="auto-prompt" rows="2" aria-label="' + esc(I18n.t('loop.taskDesc')) + '" placeholder="' + I18n.t('automation.promptPlaceholder') + '">' + esc(t.prompt || '') + '</textarea>' +
+            // / @ $ 补全框：与输入面板同一套实现（app-history.js 的 CmdComplete），打开时改 fixed 定位避免被列表裁掉
+            '<div class="cmd-complete auto-cmd-complete"></div>' +
             '<div class="input-toolbar"><div class="toolbar-left">' +
             selHtml('agent', t.agentName || '', I18n.t('automation.agentPlaceholder')) +
             selHtml('model', t.modelName || '', I18n.t('automation.modelPlaceholder')) +
@@ -611,6 +613,7 @@
                 var t = tasks.find(function (x) { return x.id === id; }) || {};
                 populateSelectors(row, t);
                 bindSchedule(row, t);
+                bindPromptComplete(row);
                 row.querySelector('.auto-save').onclick = function () { save(row, id); };
                 row.querySelector('.auto-cancel').onclick = function () { expandedId = null; renderList(); };
                 var del = row.querySelector('.auto-delete');
@@ -627,6 +630,42 @@
             row.querySelector('.auto-trigger').onclick = function (e) { e.stopPropagation(); api('POST', '/web/tasks/trigger', ref).then(function () { toast(I18n.t('automation.triggered')); load(); }).catch(fail); };
             row.querySelector('.auto-session').onclick = function (e) { e.stopPropagation(); showSession(rowSession); };
         });
+    }
+    // ===== 提示词补全：/ 命令、@ 子代理、$ 技能，规则与候选完全复用输入面板 =====
+    function placeCmdComplete(el, input) {
+        var anchor = (input.closest('.auto-input-box') || input).getBoundingClientRect();
+        var area = input.getBoundingClientRect();
+        var gap = 4, margin = 10;
+        el.classList.add('is-fixed');
+        el.style.left = Math.round(anchor.left) + 'px';
+        el.style.width = Math.round(anchor.width) + 'px';
+        el.style.maxHeight = '';
+        var height = el.offsetHeight;
+        var below = window.innerHeight - area.bottom - gap - margin;
+        var above = area.top - gap - margin;
+        // 下方放不下且上方更宽敞时向上翻（新建行在列表顶部，多数情况向下展开）
+        var up = height > below && above > below;
+        var shown = Math.min(height, Math.max(120, up ? above : below));
+        el.style.maxHeight = Math.round(shown) + 'px';
+        el.style.top = Math.round(up ? area.top - gap - shown : area.bottom + gap) + 'px';
+    }
+    function bindPromptComplete(row) {
+        var input = row.querySelector('.auto-prompt');
+        var el = row.querySelector('.auto-cmd-complete');
+        if (!input || !el || !window.CmdComplete) return;
+        window.CmdComplete.attach(input, el, {
+            place: function (box, inputEl) {
+                // 补全框与行内下拉互斥
+                closeAllSels(row);
+                placeCmdComplete(box, inputEl);
+            }
+        });
+    }
+    function placeOpenCmdComplete() {
+        var el = document.querySelector('.auto-cmd-complete.show');
+        if (!el) return;
+        var input = el.parentNode && el.parentNode.querySelector('.auto-prompt');
+        if (input && input.isConnected) placeCmdComplete(el, input);
     }
     function bindSchedule(row, t) {
         var box = row.querySelector('.auto-schedule-select');
@@ -936,8 +975,12 @@
         }
     });
     // 浮层改 fixed 定位后脱离行，滚动/缩放时需重算坐标，否则会与触发器错位
-    window.addEventListener('resize', placeAllPops);
-    window.addEventListener('scroll', placeAllPops, true);
+    window.addEventListener('resize', function () { placeAllPops(); placeOpenCmdComplete(); });
+    window.addEventListener('scroll', function (e) {
+        placeAllPops();
+        // 补全框自身内部滚动不重算（否则 maxHeight 重置会把滚动位置打回顶部）
+        if (!(e.target && e.target.classList && e.target.classList.contains('auto-cmd-complete'))) placeOpenCmdComplete();
+    }, true);
     window.openAutomationViewer = show;
     // 页面加载即静默拉取任务列表，徽标初始化对齐心智记忆（无需先打开面板；失败不打扰）
     load(true);

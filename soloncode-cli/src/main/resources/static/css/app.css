@@ -49,21 +49,39 @@ body {
 .sidebar-nav-item:hover svg { transform: scale(1.1); }
 .sidebar-nav-label { flex: 1; text-align: left; }
 .sidebar-nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 6px; background: transparent; color: var(--text-secondary); font-size: var(--fs-xs); line-height: 18px; text-align: center; }
-.sidebar-title-row { display: flex; align-items: center; padding: 16px 16px 8px; }
+.sidebar-title-row { display: flex; align-items: center; gap: 6px; padding: 16px 16px 8px; }
 .sidebar-title-row .sidebar-title { padding: 0; flex: 1; }
-.sidebar-clear-history-btn { width: 24px; height: 24px; padding: 4px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s; }
+.sidebar-clear-history-btn { width: 24px; height: 24px; padding: 4px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s; flex-shrink: 0; }
 .sidebar-title-row:hover .sidebar-clear-history-btn, .sidebar-clear-history-btn:focus-visible { opacity: 1; }
 .sidebar-clear-history-btn:not(:disabled):hover { background: var(--bg-hover); color: var(--text-primary); }
-.sidebar-clear-history-btn:disabled { opacity: 0.25; cursor: default; }
+/* 禁用态只在悬停显示时变淡；平时仍保持隐藏（原先会常驻 0.25 透明度） */
+.sidebar-clear-history-btn:disabled { cursor: default; }
+.sidebar-title-row:hover .sidebar-clear-history-btn:disabled { opacity: 0.25; }
+/* 搜索展开时隐藏清空，避免垃圾桶紧挨输入框被当成「清除关键词」误点 */
+.sidebar-title-row.search-open .sidebar-clear-history-btn { display: none; }
 .sidebar-clear-history-btn svg { width: 16px; height: 16px; display: block; }
 
-/* ===== Sidebar 聊天记录检索 ===== */
-.sidebar-search { position: relative; padding: 0 12px 8px; }
-.sidebar-search input { width: 100%; box-sizing: border-box; padding: 7px 26px 7px 10px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-input); color: var(--text-primary); font-size: 12px; outline: none; transition: border-color 0.15s; }
+/* ===== Sidebar 聊天记录检索 =====
+   默认只显示标题行右侧的放大镜按钮，点击原地展开成输入框：不再单独占一行。 */
+.sidebar-search { position: relative; display: none; flex: 1 1 auto; min-width: 0; }
+.sidebar-title-row.search-open .sidebar-search { display: block; }
+/* 展开时隐藏标题文字，把整行宽度让给输入框 */
+.sidebar-title-row.search-open .sidebar-title { display: none; }
+.sidebar-search input { width: 100%; box-sizing: border-box; padding: 5px 24px 5px 8px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-input); color: var(--text-primary); font-size: 12px; outline: none; transition: border-color 0.15s; }
 .sidebar-search input:focus { border-color: var(--accent); }
 .sidebar-search input::placeholder { color: var(--text-tertiary); }
-.sidebar-search-clear { display: none; position: absolute; right: 18px; top: 50%; transform: translateY(-60%); width: 18px; height: 18px; border: none; background: none; border-radius: 50%; cursor: pointer; color: var(--text-secondary); font-size: 15px; line-height: 1; padding: 0; }
+.sidebar-search-clear { display: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border: none; background: none; border-radius: 50%; cursor: pointer; color: var(--text-secondary); font-size: 15px; line-height: 1; padding: 0; }
 .sidebar-search-clear:hover { background: var(--bg-hover); color: var(--text-primary); }
+/* 标题行最右侧的搜索入口（与清空按钮同尺寸槽位）。
+   触屏没有悬停，常驻淡显；精确指针设备平时隐藏、悬停标题行时出现（另有 Cmd/Ctrl+K 兜底） */
+.sidebar-search-toggle { width: 24px; height: 24px; padding: 4px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; opacity: 0.65; transition: opacity 0.15s, background 0.15s, color 0.15s; flex-shrink: 0; }
+@media (hover: hover) and (pointer: fine) {
+    .sidebar-search-toggle { opacity: 0; }
+    .sidebar-title-row:hover .sidebar-search-toggle { opacity: 0.65; }
+}
+.sidebar-title-row .sidebar-search-toggle:hover, .sidebar-title-row .sidebar-search-toggle:focus-visible { opacity: 1; background: var(--bg-hover); color: var(--text-primary); }
+.sidebar-title-row.search-open .sidebar-search-toggle { display: none; }
+.sidebar-search-toggle svg { width: 16px; height: 16px; display: block; }
 .sidebar-search-results { display: none; flex: 1; overflow-y: auto; padding: 4px 10px; }
 .sidebar-search-results.active { display: block; }
 .sidebar-search-empty { padding: 16px 12px; font-size: 12px; color: var(--text-tertiary); text-align: center; }
@@ -73,6 +91,31 @@ body {
 .search-hit-snippet { font-size: 12px; color: var(--text-secondary); line-height: 1.5; word-break: break-word; }
 .search-hit-snippet mark { background: var(--accent-light); color: var(--accent); border-radius: 2px; padding: 0 1px; }
 .search-hit-role { display: inline-block; font-size: 10px; color: var(--text-tertiary); margin-right: 4px; }
+/* 键盘导航选中态（命令面板与侧栏搜索结果共用） */
+.search-hit.active { background: var(--accent-light); }
+.search-hit.active .search-hit-label { color: var(--accent); }
+
+/* ===== 快速搜索面板（Cmd/Ctrl+K） =====
+   居中浮层，复用 /web/chat/search；侧栏里的搜索是同一份数据的另一个入口。 */
+.quick-find-overlay { position: fixed; inset: 0; z-index: 10002; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px; background: rgba(0, 0, 0, 0.45); animation: settings-fade-in 0.15s ease-out; }
+.quick-find-panel { width: 100%; max-width: 640px; max-height: 66vh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-settings-surface, var(--bg-input-box)); box-shadow: var(--shadow-lg); animation: settings-slide-up 0.18s ease-out; }
+.quick-find-input-row { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+.quick-find-icon { flex-shrink: 0; color: var(--text-secondary); opacity: 0.6; }
+.quick-find-input-row input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text-primary); font-size: var(--fs-md); font-family: inherit; }
+.quick-find-input-row input::placeholder { color: var(--text-tertiary); }
+.quick-find-close { flex-shrink: 0; width: 24px; height: 24px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 14px; line-height: 1; padding: 0; }
+.quick-find-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.quick-find-results { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; }
+.quick-find-results .search-hit { padding: 9px 10px; }
+.quick-find-hint { flex-shrink: 0; padding: 7px 14px; border-top: 1px solid var(--border-color); color: var(--text-tertiary); font-size: var(--fs-xs); }
+@media (max-width: 768px) {
+    .quick-find-overlay { padding: 8vh 10px 10px; }
+    .quick-find-panel { max-height: 76vh; }
+    .quick-find-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .quick-find-overlay, .quick-find-panel { animation: none; }
+}
 .sidebar-list { flex: 1; overflow-y: auto; padding: 4px 10px; }
 .sidebar-item { position: relative; padding: 10px 12px; border-radius: 10px; cursor: pointer; color: var(--text-sidebar); font-size: var(--fs-base); display: flex; align-items: center; min-height: 46px; transition: all 0.15s; margin-bottom: 2px; }
 .sidebar-item:hover { background: var(--bg-hover); }
@@ -3920,6 +3963,8 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .auto-select-group .model-dropdown-item .model-item-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* 空间不足时由 JS 改为 fixed 定位，脱离列表滚动容器，避免被上下裁切 */
 .auto-select-group .model-dropdown.is-fixed { position: fixed; right: auto; bottom: auto; z-index: 10005; }
+/* 自动化任务提示词的 / @ $ 补全：列表是滚动容器，打开时由 JS 改 fixed 并夹进视口 */
+.auto-cmd-complete.is-fixed { position: fixed; right: auto; bottom: auto; margin: 0; z-index: 10005; animation: none; }
 /* 触发器宽度与输入面板同一规则（app.css 输入面板 .model-selector-current .model-name）：
    弹性收缩而不是定死 140px —— 定死会把长模型名硬截断，看起来比输入面板“短一截”且不随内容伸缩 */
 .auto-select-group .model-name { max-width: 260px; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

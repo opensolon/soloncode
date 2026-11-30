@@ -5,13 +5,23 @@
 /* ===== History ===== */
 
 /* ===== 聊天记录检索 ===== */
-/* 跨会话模糊检索：输入关键词后列出所有命中的消息片段，点击可跳到对应会话 */
+/* 跨会话模糊检索：输入关键词后列出所有命中的消息片段，点击可跳到对应会话。
+   两个入口共用同一套请求与渲染：
+     - 侧栏：「最近对话」标题行右侧的放大镜，点击原地展开（不再独占一行）
+     - 命令面板：Cmd/Ctrl+K 居中浮层，带键盘导航（移动端没有快捷键，走侧栏入口） */
 var searchTimer = null;
 var searchRequestId = 0;
+var quickFindTimer = null;
+var quickFindRequestId = 0;
+var quickFindHits = [];
+var quickFindActiveIndex = -1;
 
 function initHistorySearch() {
     var $input = $('#historySearchInput');
     if (!$input.length) return;
+
+    var $row = $('#sidebarTitleRow');
+    var $toggle = $('#historySearchToggle');
 
     $input.on('input', function() {
         var kw = $(this).val();
@@ -22,19 +32,51 @@ function initHistorySearch() {
     });
 
     $input.on('keydown', function(e) {
-        if (e.keyCode === 27) { // Esc 清除
-            clearHistorySearch();
+        if (e.keyCode === 27) { // Esc：有内容先清空，再按一次收起
+            if (this.value) {
+                clearHistorySearch(true);
+            } else {
+                closeSidebarSearch();
+            }
             e.stopPropagation();
         }
     });
 
     $('#historySearchClear').on('click', function() {
-        clearHistorySearch();
+        clearHistorySearch(true);
         $input.focus();
+    });
+
+    $toggle.on('click', function() {
+        if ($row.hasClass('search-open')) {
+            closeSidebarSearch();
+        } else {
+            openSidebarSearch();
+        }
     });
 }
 
-function clearHistorySearch() {
+function openSidebarSearch() {
+    var $row = $('#sidebarTitleRow');
+    var $input = $('#historySearchInput');
+    if (!$row.length || !$input.length) return;
+    $row.addClass('search-open');
+    $('#historySearchToggle').attr('aria-expanded', 'true');
+    // 展开动画结束再聚焦，避免个别浏览器把宽度过渡打断
+    setTimeout(function() { $input.focus(); }, 20);
+}
+
+function closeSidebarSearch() {
+    var $row = $('#sidebarTitleRow');
+    if (!$row.length || !$row.hasClass('search-open')) return;
+    resetSidebarSearchState();
+    $row.removeClass('search-open');
+    $('#historySearchToggle').attr('aria-expanded', 'false');
+    $('#historySearchInput').blur();
+}
+
+/* 只清关键词与结果，不改标题行展开态（clearHistorySearch / closeSidebarSearch 共用） */
+function resetSidebarSearchState() {
     if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
     searchRequestId++;
     $('#historySearchInput').val('');
@@ -43,10 +85,16 @@ function clearHistorySearch() {
     $('#historyList').show();
 }
 
+/* keepOpen=false 时连同标题行一起收起（Esc / 收起按钮） */
+function clearHistorySearch(keepOpen) {
+    resetSidebarSearchState();
+    if (!keepOpen) closeSidebarSearch();
+}
+
 function runHistorySearch(keyword) {
     var kw = (keyword || '').trim();
     if (!kw) {
-        clearHistorySearch();
+        clearHistorySearch(true);
         return;
     }
 
@@ -65,35 +113,179 @@ function runHistorySearch(keyword) {
     });
 }
 
-function renderSearchResults(keyword, hits, emptyKey) {
-    var $box = $('#historySearchResults');
+/* 搜索结果 HTML：侧栏与命令面板共用一套结构与样式 */
+function searchHitsHtml(keyword, hits, emptyKey) {
     var html = '';
 
     if (!hits.length) {
         // 带 data-i18n，切换语言时由 I18n.apply 就地更新
         var key = emptyKey || 'history.searchEmpty';
-        html = '<div class="sidebar-search-empty" data-i18n="' + key + '">' + escapeHtml(I18n.t(key)) + '</div>';
-    } else {
-        for (var i = 0; i < hits.length; i++) {
-            var h = hits[i];
-            html += '<div class="search-hit" data-session="' + escapeHtml(h.sessionId) + '">'
-                + '<div class="search-hit-label">' + escapeHtml(h.label || h.sessionId) + '</div>'
-                + '<div class="search-hit-snippet">'
-                + (function (roleKey) {
-                    return '<span class="search-hit-role" data-i18n="' + roleKey + '">' + escapeHtml(I18n.t(roleKey)) + '</span>';
-                })(h.role === 'USER' ? 'history.searchRoleUser' : 'history.searchRoleAi')
-                + highlightKeyword(escapeHtml(h.content || ''), escapeHtml(keyword))
-                + '</div>'
-                + '</div>';
-        }
+        return '<div class="sidebar-search-empty" data-i18n="' + key + '">' + escapeHtml(I18n.t(key)) + '</div>';
     }
 
-    $box.html(html).addClass('active');
+    for (var i = 0; i < hits.length; i++) {
+        var h = hits[i];
+        var roleKey = h.role === 'USER' ? 'history.searchRoleUser' : 'history.searchRoleAi';
+        html += '<div class="search-hit" data-session="' + escapeHtml(h.sessionId) + '" role="option">'
+            + '<div class="search-hit-label">' + escapeHtml(h.label || h.sessionId) + '</div>'
+            + '<div class="search-hit-snippet">'
+            + '<span class="search-hit-role" data-i18n="' + roleKey + '">' + escapeHtml(I18n.t(roleKey)) + '</span>'
+            + highlightKeyword(escapeHtml(h.content || ''), escapeHtml(keyword))
+            + '</div>'
+            + '</div>';
+    }
+    return html;
+}
+
+function renderSearchResults(keyword, hits, emptyKey) {
+    var $box = $('#historySearchResults');
+    $box.html(searchHitsHtml(keyword, hits, emptyKey)).addClass('active');
     $('#historyList').hide();
 
     $box.find('.search-hit').on('click', function() {
         var sid = $(this).attr('data-session');
         openSessionById(sid);
+    });
+}
+
+/* ===== 快速搜索面板（Cmd/Ctrl+K） ===== */
+function isQuickFindOpen() {
+    return $('#quickFindOverlay').is(':visible');
+}
+
+function openQuickFind() {
+    var $overlay = $('#quickFindOverlay');
+    if (!$overlay.length || isQuickFindOpen()) return;
+
+    // 与其它浮层互斥：设置、工作区首页、侧栏移动抽屉
+    if ($('#settingsOverlay').is(':visible')) return;
+    $('.sidebar').removeClass('mobile-open');
+    $('#mobileOverlay').removeClass('show');
+
+    $overlay.css('display', 'flex');
+    $('#quickFindInput').val('');
+    $('#quickFindResults').empty();
+    quickFindHits = [];
+    quickFindActiveIndex = -1;
+    setTimeout(function() { $('#quickFindInput').focus(); }, 20);
+}
+
+function closeQuickFind() {
+    var $overlay = $('#quickFindOverlay');
+    if (!$overlay.length) return;
+    if (quickFindTimer) { clearTimeout(quickFindTimer); quickFindTimer = null; }
+    quickFindRequestId++;
+    quickFindHits = [];
+    quickFindActiveIndex = -1;
+    $overlay.hide();
+    $('#quickFindResults').empty();
+}
+
+function runQuickFind(keyword, reqId) {
+    var kw = (keyword || '').trim();
+    if (!kw) {
+        quickFindHits = [];
+        quickFindActiveIndex = -1;
+        $('#quickFindResults').empty();
+        return;
+    }
+
+    $.get('/web/chat/search', { keyword: kw, limit: 50 }, function(resp) {
+        if (reqId !== quickFindRequestId || !isQuickFindOpen()) return;
+        quickFindHits = (resp && resp.data) || [];
+        renderQuickFind(kw, quickFindHits, null);
+    }).fail(function() {
+        if (reqId !== quickFindRequestId || !isQuickFindOpen()) return;
+        quickFindHits = [];
+        renderQuickFind(kw, [], 'history.searchFailed');
+    });
+}
+
+function renderQuickFind(keyword, hits, emptyKey) {
+    var $box = $('#quickFindResults');
+    $box.html(searchHitsHtml(keyword, hits, emptyKey));
+    $.each($box.find('.search-hit'), function(i, el) {
+        $(el).on('click', function() {
+            var sid = $(el).attr('data-session');
+            closeQuickFind();
+            openSessionById(sid);
+        });
+    });
+    quickFindActiveIndex = hits.length ? 0 : -1;
+    highlightQuickFindActive();
+}
+
+function highlightQuickFindActive() {
+    var $hits = $('#quickFindResults').find('.search-hit');
+    $hits.removeClass('active').attr('aria-selected', 'false');
+    if (quickFindActiveIndex < 0 || quickFindActiveIndex >= $hits.length) return;
+    var $active = $hits.eq(quickFindActiveIndex).addClass('active').attr('aria-selected', 'true');
+    // 键盘上下移动时把选中项滚进视口
+    var el = $active[0];
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+}
+
+function moveQuickFindActive(delta) {
+    var count = $('#quickFindResults').find('.search-hit').length;
+    if (!count) return;
+    quickFindActiveIndex = (quickFindActiveIndex + delta + count) % count;
+    highlightQuickFindActive();
+}
+
+function activateQuickFindActive() {
+    var $active = $('#quickFindResults').find('.search-hit.active');
+    if (!$active.length) return;
+    var sid = $active.attr('data-session');
+    closeQuickFind();
+    openSessionById(sid);
+}
+
+function initQuickFind() {
+    var $overlay = $('#quickFindOverlay');
+    var $input = $('#quickFindInput');
+    if (!$overlay.length || !$input.length) return;
+
+    $input.on('input', function() {
+        var kw = $(this).val();
+        if (quickFindTimer) clearTimeout(quickFindTimer);
+        var reqId = ++quickFindRequestId;
+        quickFindTimer = setTimeout(function() { runQuickFind(kw, reqId); }, 180);
+    });
+
+    $input.on('keydown', function(e) {
+        if (e.keyCode === 27) {           // Esc 关闭
+            closeQuickFind();
+            e.preventDefault();
+        } else if (e.keyCode === 40) {    // ↓
+            moveQuickFindActive(1);
+            e.preventDefault();
+        } else if (e.keyCode === 38) {    // ↑
+            moveQuickFindActive(-1);
+            e.preventDefault();
+        } else if (e.keyCode === 13) {    // Enter
+            activateQuickFindActive();
+            e.preventDefault();
+        }
+    });
+
+    $('#quickFindClose').on('click', function() { closeQuickFind(); });
+
+    // 点遮罩空白处关闭；点面板内部不关
+    $overlay.on('mousedown', function(e) {
+        if (e.target === $overlay[0]) closeQuickFind();
+    });
+}
+
+/* 全局快捷键：Cmd/Ctrl+K 打开快速搜索（输入框内也生效，与 VS Code 一致） */
+function bindQuickFindShortcut() {
+    $(document).on('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+            e.preventDefault();
+            if (isQuickFindOpen()) closeQuickFind(); else openQuickFind();
+            return;
+        }
+        // 焦点落在结果区（非输入框）时 Esc 也能关；侧栏输入框自己 stopPropagation，不会走到这里
+        if (e.keyCode === 27 && isQuickFindOpen()) closeQuickFind();
     });
 }
 
@@ -147,7 +339,7 @@ function openSessionById(sessionId) {
     }
 }
 
-$(function() { initHistorySearch(); });
+$(function() { initHistorySearch(); initQuickFind(); bindQuickFindShortcut(); });
 
 /* 记住“当前活动会话”，刷新或下次打开时自动恢复 */
 /* 自定义 composing 标志，替代 e.isComposing（macOS 输入法组合态下 Enter 时序问题） */
@@ -1005,8 +1197,8 @@ function showCmdComplete(inputEl, completeEl, tokenContext) {
 }
 
 function hideCmdComplete() {
-    $newChatCmdComplete.removeClass('show');
-    $chatCmdComplete.removeClass('show');
+    // 包含输入面板两处与外部挂接的补全框（如自动化任务编辑器），同一时刻只会有一个可见
+    $('.cmd-complete.show').removeClass('show');
     cmdActiveIndex = -1;
     cmdVisibleItems = [];
     cmdTrigger = null;
@@ -1028,7 +1220,9 @@ function applyCmdSelection(inputEl, completeEl) {
         if (result) {
             inputEl.value = result.value;
             inputEl.setSelectionRange(result.cursor, result.cursor);
-            autoResize(inputEl);
+            // 外部挂接的输入框可能允许用户手动拖拽高度，由挂接方决定是否自动伸缩
+            var attachOpts = inputEl.__cmdCompleteOpts;
+            if (!attachOpts || attachOpts.autoResize) autoResize(inputEl);
         }
     }
     hideCmdComplete();
@@ -1245,6 +1439,63 @@ $chatCmdComplete.on('click', function(e) {
         chatInput.focus();
     }
 });
+
+/**
+ * 把输入面板的 / @ $ 补全挂到任意 textarea 上（触发规则、候选清单、键盘导航与替换全部复用）。
+ * opts.place(completeEl, inputEl)：补全框打开后的定位回调（滚动容器内可改 fixed 定位）；
+ * opts.autoResize：选中后是否按内容自动伸缩高度（缺省不伸缩）。
+ * 挂接方自己的 Enter 等按键逻辑在补全框未处理时照常生效。
+ */
+function attachCmdComplete(inputEl, completeEl, opts) {
+    if (!inputEl || !completeEl) return;
+    opts = opts || {};
+    inputEl.__cmdCompleteOpts = opts;
+    function show(tokenContext) {
+        showCmdComplete(inputEl, completeEl, tokenContext);
+        if ($(completeEl).hasClass('show') && typeof opts.place === 'function') opts.place(completeEl, inputEl);
+    }
+    $(inputEl).on('input', function() {
+        var tokenContext = findCompletionToken(inputEl.value, inputEl.selectionStart);
+        if (tokenContext) show(tokenContext);
+        else if ($(completeEl).hasClass('show')) hideCmdComplete();
+    });
+    $(inputEl).on('keydown', function(e) {
+        if (isInputComposing(e)) return;
+        if (navigateCmdComplete(e, inputEl, completeEl)) e.stopPropagation();
+    });
+    // 失焦到补全框以外时收起（点到补全框内的搜索框不算）
+    $(inputEl).on('blur', function() {
+        setTimeout(function() {
+            if (!completeEl.contains(document.activeElement) && document.activeElement !== inputEl) {
+                $(completeEl).removeClass('show');
+            }
+        }, 150);
+    });
+    $(completeEl).on('mousedown', function(e) {
+        // 点击候选项时保持输入框焦点，避免 blur 先于 click 收起补全框
+        if (!$(e.target).closest('.cmd-search-input').length) e.preventDefault();
+    });
+    $(completeEl).on('click', function(e) {
+        e.stopPropagation();
+        var $item = $(e.target).closest('.cmd-complete-item');
+        if ($item.length) {
+            cmdActiveIndex = parseInt($item.attr('data-index'));
+            applyCmdSelection(inputEl, completeEl);
+            inputEl.focus();
+        }
+    });
+    return {
+        trigger: function(prefix) {
+            triggerCmdComplete(inputEl, completeEl, prefix);
+            if ($(completeEl).hasClass('show') && typeof opts.place === 'function') opts.place(completeEl, inputEl);
+        }
+    };
+}
+window.CmdComplete = {
+    attach: attachCmdComplete,
+    hide: hideCmdComplete,
+    isOpen: function(completeEl) { return $(completeEl).hasClass('show'); }
+};
 
 // Hide on outside click
 $(document).on('click', function(e) {

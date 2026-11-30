@@ -350,7 +350,7 @@
     // 通用表单是否已从服务端回填过（外观页复用同一份表单，未回填就提交会清空配置）
     var generalLoaded = false;
 
-    // ===== 文件树显示（显示隐藏项 + 内置排除清单 + 自定义追加） =====
+    // ===== 文件显示（显示隐藏项 + 内置排除清单 + 自定义追加） =====
     // 内置清单来自服务端（不落盘），勾选 = 排除；未勾选项进 filerAllowDirs；固定排除项（版本库目录）置灰
     var filerBuiltinNames = [];
     var filerLockedNames = {};
@@ -447,7 +447,7 @@
                 // 并发数是小整数（引擎上界 10），不做 k/m 缩略，否则 5000 会被显示成 5k
                 $('#generalModelDefaultConcurrency').val(d.modelDefaultConcurrency > 0 ? String(d.modelDefaultConcurrency) : '');
 
-                // 文件树显示：内置清单勾选（allowDirs 是“取消勾选”的那部分）+ 自定义追加
+                // 文件显示：内置清单勾选（allowDirs 是“取消勾选”的那部分）+ 自定义追加
                 var allowDirs = Array.isArray(d.filerAllowDirs) ? d.filerAllowDirs : [];
                 var extraDirs = Array.isArray(d.filerExtraDirs) ? d.filerExtraDirs : [];
                 renderFilerBuiltinList(allowDirs);
@@ -550,7 +550,7 @@
             defaultReasoningEffort: $('#generalDefaultReasoningEffort').val() || null,
             modelDefaultContextLength: parseNumStr($('#generalModelDefaultContextLength').val().trim()) || 0,
             modelDefaultConcurrency: parseNumStr($('#generalModelDefaultConcurrency').val().trim()) || 0,
-            // 文件树显示：勾选 = 排除（未勾选的内置项进 allowDirs，即放行）
+            // 文件显示：勾选 = 排除（未勾选的内置项进 allowDirs，即放行）
             filerAllowDirs: collectFilerAllowDirs(),
             filerExtraDirs: splitNames($('#generalFilerExtraDirs').val()),
             filerShowHidden: $('#generalFilerShowHidden').is(':checked'),

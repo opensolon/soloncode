@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 「文件树显示」设置的前后端契约。
+ * 「文件显示」设置的前后端契约。
  *
  * <p>锁死三件事：设置项确实能落到排除规则上、页面有对应控件、i18n 文案齐全。</p>
  */
@@ -74,11 +74,11 @@ public class FilerSettingsContractTest {
     }
 
     @Test
-    @DisplayName("页面：通用设置里有「文件树显示」卡与两个控件")
+    @DisplayName("页面：通用设置里有「文件显示」卡与两个控件")
     void pageHasFilerCard() throws IOException {
         String html = resourceText("/static/web.html");
 
-        assertTrue(html.contains("data-i18n=\"general.filer.title\""), "必须有「文件树显示」卡片标题");
+        assertTrue(html.contains("data-i18n=\"general.filer.title\""), "必须有「文件显示」卡片标题");
         assertTrue(html.contains("id=\"generalFilerBuiltinList\""), "必须有内置清单勾选容器");
         assertTrue(html.contains("id=\"generalFilerExtraDirs\""), "必须有自定义追加输入框");
         assertTrue(html.contains("id=\"generalFilerShowHidden\""), "必须有「显示隐藏项」开关");

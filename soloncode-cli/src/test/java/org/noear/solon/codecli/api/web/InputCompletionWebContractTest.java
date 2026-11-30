@@ -67,6 +67,27 @@ public class InputCompletionWebContractTest {
                 "键盘导航只能遍历当前可见候选");
     }
 
+    @Test
+    void automationPromptReusesInputPanelCompletion() throws IOException {
+        String history = resourceText("/static/js/app-history.js");
+        String automation = resourceText("/static/js/app-automation.js");
+        String css = resourceText("/static/css/app.css");
+
+        assertTrue(history.contains("function attachCmdComplete(inputEl, completeEl, opts)"),
+                "输入面板的补全必须提供可挂接到任意 textarea 的入口");
+        assertTrue(history.contains("window.CmdComplete = {"),
+                "挂接入口必须暴露给其它页面脚本");
+        assertTrue(history.contains("$('.cmd-complete.show').removeClass('show')"),
+                "关闭补全必须覆盖外部挂接的补全框");
+
+        assertTrue(automation.contains("'<div class=\"cmd-complete auto-cmd-complete\"></div>'"),
+                "自动任务编辑器必须放置补全框");
+        assertTrue(automation.contains("window.CmdComplete.attach(input, el,"),
+                "自动任务提示词必须复用输入面板的 / @ $ 补全，而不是另写一套");
+        assertTrue(css.contains(".auto-cmd-complete.is-fixed"),
+                "列表是滚动容器，补全框必须改 fixed 定位避免被裁掉");
+    }
+
     private String resourceText(String path) throws IOException {
         InputStream input = InputCompletionWebContractTest.class.getResourceAsStream(path);
         if (input == null) {
