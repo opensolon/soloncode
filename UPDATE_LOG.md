@@ -1,6 +1,8 @@
 
 ### vNEXT
 
+### v2026.11.30
+
 * 优化 soloncode web 侧边栏的「搜索聊天记录」不再独占一行：收进「最近对话」标题行最右侧的放大镜（清空按钮移到它左边），点击原地展开成输入框，Esc 或再次点击收起；省下的一行留给对话列表。桌面端两个按钮平时隐藏、鼠标移到标题行时出现，触屏上放大镜常驻；修复没有可清空的对话时清空按钮常驻淡显
 * 添加 soloncode web 快速搜索面板（`⌘K` / `Ctrl+K`）：居中浮层按关键词跨会话检索聊天记录，支持上下键选择、Enter 打开、Esc 关闭，与侧栏搜索共用同一接口与结果样式
 * 添加 soloncode 遵守 `.gitignore`（默认开启，设置「通用 → 文件显示 → 遵守 .gitignore」可关）：AI 的 ls/grep/glob 递归遍历、代码清单扫描、全文索引与文件搜索跳过被忽略的条目，文件树照常列出、只灰显；显式指定的搜索根（如 `ls target/`）与按路径读写不受影响。规则来源：各层 `.gitignore`（深层覆盖上层）与 `.git/info/exclude`，支持 worktree/子模块，嵌套仓库重新计算，父目录被忽略时取反放不回；不要求位于 git 仓库内（没有 `.git` 时以搜索根为锚点读它及其下各层的规则），已跟踪的文件永不被忽略（与 git 一致），区分大小写，不读全局 `core.excludesFile`。纯 Java 实现（solon-ai `GitIgnores`），不依赖 git 命令或 JGit，开关由 `IgnoreRules.respectGitignore` 承载
