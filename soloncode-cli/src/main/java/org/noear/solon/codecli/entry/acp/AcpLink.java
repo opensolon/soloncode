@@ -131,7 +131,7 @@ public class AcpLink implements Runnable {
     private final HarnessEngine agentRuntime;
     private final AcpAgentTransport agentTransport;
     private final AgentSettings agentSettings;
-    /** 会话级配置选项（configOptions：模型 / 推理强度 / 思考模式 / 审批模式）的装配与写入 */
+    /** 会话级配置选项的装配与写入 */
     private final AcpSessionConfig sessionConfig;
     private final LastTraceService lastTraceService = new LastTraceService();
     /** 宿主骨架：受理、开流、终态、续发、停流由框架代办，本入口只把信号映射成 ACP 协议 */
@@ -486,7 +486,7 @@ public class AcpLink implements Runnable {
     }
 
     /**
-     * 本轮准备工作区与推理参数（受理快照里的值，续流决策沿用同一份）。
+     * 本轮准备工作区、推理参数与历史策略（续流决策沿用同一份快照）。
      */
     private RunSink prepare(AcpSessionContext context, AcpSessionConfig.Snapshot snapshot) {
         final String cwd = context.getCwd();
@@ -498,6 +498,7 @@ public class AcpLink implements Runnable {
                         o.toolContextPut(HarnessEngine.ATTR_CWD, cwd);
                     }
                     ReasoningSupportUtil.applyToOptions(o, snapshot.thinking, snapshot.effort);
+                    o.historyPolicy(snapshot.historyPolicy);
                 });
             }
         };
