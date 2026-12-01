@@ -4,6 +4,9 @@ import com.agentclientprotocol.sdk.error.AcpErrorCodes;
 import com.agentclientprotocol.sdk.error.AcpProtocolException;
 import com.agentclientprotocol.sdk.spec.AcpSchema;
 import org.noear.solon.ai.agent.AgentSession;
+import org.noear.solon.ai.agent.history.HistoryMode;
+import org.noear.solon.ai.agent.history.HistoryPolicies;
+import org.noear.solon.ai.agent.history.HistoryPolicy;
 import org.noear.solon.ai.chat.ChatConfig;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.codecli.config.AgentSettings;
@@ -17,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * ACP v1 会话级配置选项（{@code configOptions}）的装配与写入。
+ * ACP v1 会话级配置选项（{@code configOptions}）的装配与写入。历史模式通过自定义类别 {@link #HISTORY} 暴露。
  *
  * <p>标准类别复用 ACP 已有的 model / thought_level / mode；思考模式没有标准类别，
  * 以名字空间化的 {@link #THINKING} 暴露（auto/on/off，独立于推理强度）。</p>
@@ -35,6 +38,8 @@ final class AcpSessionConfig {
     static final String MODE = "mode";
     /** 思考模式（自定义类别，auto/on/off），与推理强度相互独立 */
     static final String THINKING = "_soloncode_thinking_mode";
+    /** 历史模式（自定义类别），仅覆盖当前会话的模型上下文 */
+    static final String HISTORY = "_soloncode_history_mode";
 
     /** mode 当前值在会话上下文里的键 */
     static final String PERMISSION_KEY = "_soloncode_acp_permission_mode";
@@ -49,6 +54,7 @@ final class AcpSessionConfig {
     private static final String CATEGORY_THINKING = "_soloncode_thinking_mode";
 
     private static final String VALUE_AUTO = "auto";
+    private static final String VALUE_DEFAULT = "default";
 
     private final HarnessEngine engine;
     private final AgentSettings settings;
@@ -107,6 +113,14 @@ final class AcpSessionConfig {
                     CATEGORY_EFFORT, effort, effortValues, null));
         }
 
+        out.add(new AcpSchema.SessionConfigSelect("select", HISTORY, "History mode", null,
+                HISTORY, historyMode(session), Arrays.asList(
+                        new AcpSchema.SessionConfigSelectOption(VALUE_DEFAULT, "Server default"),
+                        new AcpSchema.SessionConfigSelectOption(HistoryMode.SIMPLE.code(), "Simple"),
+                        new AcpSchema.SessionConfigSelectOption(HistoryMode.DIGEST.code(), "Digest"),
+                        new AcpSchema.SessionConfigSelectOption(HistoryMode.TIERED.code(), "Tiered (recommended for coding)"),
+                        new AcpSchema.SessionConfigSelectOption(HistoryMode.FULL.code(), "Full")), null));
+
         // 审批模式：引擎开了 HITL 才是可选项（审批 / 自动拒绝）；未启用只有 configured（服务端策略，不对外伪装成可绕过）
         if (engine.isHitlEnabled()) {
             String current = permissionMode(session);
@@ -163,11 +177,18 @@ final class AcpSessionConfig {
             case THINKING:
                 ReasoningSupportUtil.putSessionThinkingMode(session, valueString, true);
                 break;
+            case HISTORY:
+                if (VALUE_DEFAULT.equals(valueString)) {
+                    session.getContext().remove(HISTORY);
+                } else {
+                    session.getContext().put(HISTORY, valueString);
+                }
+                break;
             case MODE:
                 session.getContext().put(PERMISSION_KEY, valueString);
                 break;
             default:
-                // options() 只产出上述四种 id；防御兜底，不静默吞掉未知 id
+                // 防御兜底：不静默吞掉未知 id
                 throw new AcpProtocolException(AcpErrorCodes.INVALID_PARAMS,
                         "Unknown config option or value: " + configId);
         }
@@ -188,7 +209,21 @@ final class AcpSessionConfig {
         String model = effective == null ? null : effective.getNameOrModel();
         String thinking = ReasoningSupportUtil.resolveSessionThinkingOrDefault(session, globalThinking());
         String effort = ReasoningSupportUtil.resolveSessionEffortOrDefault(session, globalEffort(), cap);
-        return new Snapshot(model, thinking, "none".equals(effort) ? null : effort, permissionMode(session));
+        String historyMode = historyMode(session);
+        HistoryPolicy historyPolicy = VALUE_DEFAULT.equals(historyMode)
+                ? engine.getHistoryPolicy()
+                : HistoryPolicies.of(HistoryMode.of(historyMode));
+        return new Snapshot(model, thinking, "none".equals(effort) ? null : effort, permissionMode(session), historyPolicy);
+    }
+
+    private String historyMode(AgentSession session) {
+        Object value = session.getContext().get(HISTORY);
+        for (HistoryMode mode : HistoryMode.values()) {
+            if (mode.code().equals(value)) {
+                return mode.code();
+            }
+        }
+        return VALUE_DEFAULT;
     }
 
     /**
@@ -252,12 +287,14 @@ final class AcpSessionConfig {
         final String thinking;
         final String effort;
         final String permissionMode;
+        final HistoryPolicy historyPolicy;
 
-        Snapshot(String model, String thinking, String effort, String permissionMode) {
+        Snapshot(String model, String thinking, String effort, String permissionMode, HistoryPolicy historyPolicy) {
             this.model = model;
             this.thinking = thinking;
             this.effort = effort;
             this.permissionMode = permissionMode;
+            this.historyPolicy = historyPolicy;
         }
     }
 }

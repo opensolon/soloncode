@@ -13,7 +13,11 @@ import org.noear.solon.ai.agent.Agent;
 import org.noear.solon.ai.agent.AgentEvent;
 import org.noear.solon.ai.agent.AgentSession;
 import org.noear.solon.ai.agent.AgentTrace;
+import org.noear.solon.ai.agent.history.HistoryMode;
+import org.noear.solon.ai.agent.history.HistoryPolicies;
 import org.noear.solon.ai.agent.react.ReActAgent;
+import org.noear.solon.ai.agent.react.ReActOptions;
+import org.noear.solon.ai.agent.react.ReActOptionsAmend;
 import org.noear.solon.ai.agent.react.ReActRequest;
 import org.noear.solon.ai.agent.react.ReActResponse;
 import org.noear.solon.ai.agent.react.ReActTrace;
@@ -63,6 +67,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -145,8 +150,14 @@ public class AcpStdioTest {
         commands.register(new ClearCommand());
         commands.register(new ExitCommand());
         when(engine.getCommandRegistry()).thenReturn(commands);
-        when(engine.getSessionCwd(any())).thenAnswer(
-                inv -> (String) ((AgentSession) inv.getArgument(0)).attrs().get(HarnessEngine.ATTR_CWD));
+        when(engine.getSessionCwd(any())).thenAnswer(inv -> {
+            AgentSession session = inv.getArgument(0);
+            Object cwd = session.attrs().get(HarnessEngine.ATTR_CWD);
+            if (cwd == null) {
+                cwd = session.getContext().get(HarnessAttrs.SESSION_CWD);
+            }
+            return cwd == null ? tempDir.toString() : String.valueOf(cwd);
+        });
 
         ChatConfig model = new ChatConfig();
         model.setName("gpt-5");
@@ -287,7 +298,7 @@ public class AcpStdioTest {
     // ─────────────────── configOptions 顶层 ───────────────────
 
     @Test
-    @DisplayName("session/new: configOptions 在 result 顶层（非 _meta），含四项选择器")
+    @DisplayName("session/new: configOptions 在 result 顶层（非 _meta），含五项选择器")
     void newSession_configOptionsTopLevel() throws Exception {
         ObjectNode p = params();
         p.put("cwd", tempDir.toString());
@@ -310,6 +321,15 @@ public class AcpStdioTest {
         assertEquals("thought_level", findOption(options, "effort").get("category").asText());
         assertEquals(AcpSessionConfig.THINKING,
                 findOption(options, AcpSessionConfig.THINKING).get("category").asText());
+
+        JsonNode history = findOption(options, "_soloncode_history_mode");
+        assertNotNull(history);
+        assertEquals("select", history.path("type").asText());
+        assertEquals("_soloncode_history_mode", history.path("category").asText());
+        assertEquals("default", history.path("currentValue").asText());
+        List<String> values = new ArrayList<>();
+        history.path("options").forEach(choice -> values.add(choice.path("value").asText()));
+        assertEquals(Arrays.asList("default", "simple", "digest", "tiered", "full"), values);
     }
 
     @Test
@@ -376,6 +396,74 @@ public class AcpStdioTest {
         JsonNode options = resp.at("/result/configOptions");
         assertTrue(options.isArray(), "set must return configOptions: " + resp);
         assertEquals("high", findOption(options, "effort").get("currentValue").asText());
+    }
+
+    @Test
+    void historyMode_isSessionScopedAndPersistsOnReload() throws Exception {
+        String sessionId = newSession();
+        String other = newSession();
+        assertEquals("tiered", historyValue(setHistoryMode(sessionId, "tiered")));
+        assertEquals(-32602, setHistoryMode(sessionId, "coding").at("/error/code").asInt());
+        AgentSession previous = sessionManager.evictSession(sessionId);
+        assertNotNull(previous);
+
+        ObjectNode p = params();
+        p.put("sessionId", sessionId);
+        p.put("cwd", tempDir.toString());
+        p.putArray("mcpServers");
+        assertEquals("tiered", historyValue(request("session/resume", p)));
+        assertNotSame(previous, backendSession(sessionId));
+        p.put("sessionId", other);
+        assertEquals("default", historyValue(request("session/load", p)));
+        assertEquals("default", historyValue(setHistoryMode(sessionId, "default")));
+        sessionManager.evictSession(sessionId);
+        p.put("sessionId", sessionId);
+        assertEquals("default", historyValue(request("session/load", p)));
+    }
+
+    @Test
+    void historyMode_controlsPromptAndCanReturnToTheServerPolicy() throws Exception {
+        String sessionId = newSession();
+        when(engine.getHistoryPolicy()).thenReturn(HistoryPolicies.digest());
+        assertEquals(HistoryMode.DIGEST, promptHistoryMode(sessionId));
+
+        assertEquals("tiered", historyValue(setHistoryMode(sessionId, "tiered")));
+        assertEquals(HistoryMode.TIERED, promptHistoryMode(sessionId));
+
+        when(engine.getHistoryPolicy()).thenReturn(HistoryPolicies.full());
+        assertEquals("default", historyValue(setHistoryMode(sessionId, "default")));
+        assertEquals(HistoryMode.FULL, promptHistoryMode(sessionId));
+    }
+
+    private JsonNode setHistoryMode(String sessionId, String value) throws Exception {
+        ObjectNode p = params();
+        p.put("sessionId", sessionId);
+        p.put("configId", "_soloncode_history_mode");
+        p.put("value", value);
+        return request("session/set_config_option", p);
+    }
+
+    private static String historyValue(JsonNode response) {
+        JsonNode option = findOption(response.at("/result/configOptions"), "_soloncode_history_mode");
+        assertNotNull(option, response.toString());
+        return option.path("currentValue").asText();
+    }
+
+    private HistoryMode promptHistoryMode(String sessionId) throws Exception {
+        ReActOptions options = new ReActOptions(null);
+        ReActRequest react = mock(ReActRequest.class);
+        when(react.options(any())).thenAnswer(inv -> {
+            Consumer<ReActOptionsAmend> amend = inv.getArgument(0);
+            amend.accept(new ReActOptionsAmend(options));
+            return react;
+        });
+        ReActTrace trace = reasonTrace(sessionId, "history-mode");
+        RunEndEvent end = runEnd(trace, "Done");
+        when(react.stream()).thenReturn(Flux.just(end));
+        doReturn(InputOutcome.task(null, "main", "gpt-5", react)).when(engine).handle(any(HarnessInput.class));
+        JsonNode response = prompt(sessionId, "history mode fixture");
+        assertEquals("end_turn", response.at("/result/stopReason").asText(), response.toString());
+        return HistoryPolicies.modeOf(options.getHistoryPolicy());
     }
 
     @Test
