@@ -4,16 +4,14 @@ import com.agentclientprotocol.sdk.error.AcpErrorCodes;
 import com.agentclientprotocol.sdk.error.AcpProtocolException;
 import com.agentclientprotocol.sdk.spec.AcpSchema;
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.io.TempDir;
 import org.noear.solon.ai.agent.AgentSession;
 import org.noear.solon.ai.chat.ChatConfig;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.session.SessionSelections;
 import org.noear.solon.codecli.config.AgentSettings;
-import org.noear.solon.codecli.session.SessionManager;
+import org.noear.solon.codecli.session.InMemorySessionManager;
 import org.noear.solon.codecli.util.ReasoningSupportUtil;
 
-import java.nio.file.Path;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,9 +25,6 @@ import static org.mockito.Mockito.*;
  */
 public class AcpSessionConfigTest {
 
-    @TempDir
-    Path tempDir;
-
     private HarnessEngine engine;
     private AgentSettings settings;
     private AcpSessionConfig config;
@@ -40,7 +35,7 @@ public class AcpSessionConfigTest {
 
     @BeforeEach
     void setUp() {
-        SessionManager sessionManager = new SessionManager(tempDir.toString());
+        InMemorySessionManager sessionManager = new InMemorySessionManager();
         session = sessionManager.getSession("s1");
 
         engine = mock(HarnessEngine.class);

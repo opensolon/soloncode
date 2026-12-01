@@ -58,7 +58,7 @@ import org.noear.solon.ai.harness.session.SessionStatus;
 import org.noear.solon.ai.harness.util.TraceUtil;
 import org.noear.solon.codecli.command.builtin.ExitCommand;
 import org.noear.solon.codecli.config.AgentSettings;
-import org.noear.solon.codecli.session.SessionManager;
+import org.noear.solon.codecli.session.InMemorySessionManager;
 import reactor.core.publisher.Flux;
 
 import java.io.*;
@@ -95,7 +95,7 @@ public class AcpStdioTest {
     Path tempDir;
 
     private HarnessEngine engine;
-    private SessionManager sessionManager;
+    private InMemorySessionManager sessionManager;
     private AgentSettings settings;
     private AcpLink acpLink;
 
@@ -107,7 +107,7 @@ public class AcpStdioTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        sessionManager = new SessionManager(tempDir.toString());
+        sessionManager = new InMemorySessionManager();
         engine = mock(HarnessEngine.class);
         when(engine.getName()).thenReturn("main");
         when(engine.getSessionProvider()).thenReturn(sessionManager);

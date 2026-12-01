@@ -18,6 +18,7 @@ package org.noear.solon.codecli.session;
 import org.noear.snack4.Feature;
 import org.noear.snack4.ONode;
 import org.noear.snack4.Options;
+import org.noear.solon.ai.agent.AgentSession;
 import org.noear.solon.core.util.Assert;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -127,6 +128,38 @@ public class SessionMeta {
             return new SessionMeta();
         }
         return load(sessionDir.toPath());
+    }
+
+    /**
+     * 会话属性中存放元数据的键。
+     *
+     * <p>非文件型会话提供者（内存、DB 等）没有会话目录可写 {@code _meta.json}，
+     * 元数据随会话属性一起驻留即可，语义与磁盘版一致。</p>
+     */
+    public static final String ATTR_KEY = "_sessionMeta";
+
+    /**
+     * 从会话属性读取元数据（没有则放入一个空对象）。调用方应在 {@code session.attrs()} 上同步。
+     */
+    public static SessionMeta ofAttrs(AgentSession session) {
+        Object meta = session.attrs().get(ATTR_KEY);
+        if (meta instanceof SessionMeta) {
+            return (SessionMeta) meta;
+        }
+        SessionMeta created = new SessionMeta();
+        created.createdAt = System.currentTimeMillis();
+        session.attrs().put(ATTR_KEY, created);
+        return created;
+    }
+
+    /**
+     * 把元数据写回会话属性（无磁盘落点时的保存方式）。调用方应在 {@code session.attrs()} 上同步。
+     */
+    public void saveToAttrs(AgentSession session) {
+        if (createdAt <= 0L) {
+            createdAt = System.currentTimeMillis();
+        }
+        session.attrs().put(ATTR_KEY, this);
     }
 
     /**
