@@ -2224,8 +2224,10 @@ function addCodeBlockButtons(container) {
     var pres = $(container).find('pre');
     for (var i = 0; i < pres.length; i++) {
         if ($(pres[i]).find('.code-copy-btn').length) continue;
-        var btn = $('<button>').addClass('code-copy-btn').attr('data-i18n', 'common.copy')[0];
-        if (window.I18n) window.I18n.apply(btn);
+        // I18n.apply 只处理子孙节点（querySelectorAll 不含根本身），这里直接写入文本；
+        // 保留 data-i18n 以便切换语言时由全局 apply 刷新
+        var btn = $('<button>').addClass('code-copy-btn').attr('data-i18n', 'common.copy')
+            .text(window.I18n ? window.I18n.t('common.copy') : '复制')[0];
         $(btn).on('click', function(e) {
             e.stopPropagation();
             var pre = $(this).closest('pre')[0];
