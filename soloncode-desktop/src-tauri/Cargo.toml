@@ -1,6 +1,6 @@
 [package]
 name = "soloncode-desktop"
-version = "2026.11.30"
+version = "2026.12.2"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"

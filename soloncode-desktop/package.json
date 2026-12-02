@@ -1,7 +1,7 @@
 {
   "name": "soloncode-desktop",
   "private": true,
-  "version": "2026.11.30",
+  "version": "2026.12.2",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173",

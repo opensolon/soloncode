@@ -13,7 +13,7 @@
 
     <artifactId>soloncode-parent</artifactId>
     <name>${project.artifactId}</name>
-    <version>2026.11.30</version>
+    <version>2026.12.2</version>
     <packaging>pom</packaging>
 
     <properties>
