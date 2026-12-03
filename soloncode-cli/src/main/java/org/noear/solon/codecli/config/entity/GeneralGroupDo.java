@@ -59,10 +59,7 @@ public class GeneralGroupDo implements Serializable {
     //http 用户代理
     private String userAgent = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; SolonCode/1.0 like claude-code; +https://solon.noear.org/)";
 
-    //最大回合
-    private int maxTurns = 20; // 20
-    //自我反思
-    private boolean autoRethink = true; //true
+    //不提供全局最大回合（不限）；单次上限走无头模式 --max-turns 或接口 max_turns
 
     //是否启用人工审核危险操作
     private boolean hitlEnabled = false; //false

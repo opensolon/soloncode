@@ -174,7 +174,6 @@ interface ChatViewProps {
   backendPort?: number | null;
   sessions?: Session[];
   sessionRunStates?: Record<string, 'running' | 'completed' | 'error'>;
-  maxSteps?: number;
   goalDefaultMaxTokens?: number;
   goalDefaultMaxDuration?: number;
   onUpdateSessionTitle?: (sessionId: string, title: string) => string | void | Promise<string | void>;
@@ -974,7 +973,7 @@ async function sendHitlDecision(sessionId: string, action: 'approve' | 'reject',
   connection.send(payload);
 }
 
-export function ChatView({ currentConversation, plugins, workspacePath, projectName, theme = 'dark', backendPort, sessions = [], sessionRunStates = {}, maxSteps = 30, goalDefaultMaxTokens = 0, goalDefaultMaxDuration = 0, onUpdateSessionTitle, onNewSession, onSelectSession, providers = [], agents = [], skills = [], agentRefreshKey, activeProviderId, onActiveProviderChange, activeFileName, activeFilePath, onNewProject, onOpenFolder, onFileSelect, reviewFiles = [], onReviewFileSelect, onReviewFileDiscard, promptCreation, onCreateAutomationFromPrompt, automationPrompt, onAutomationPromptConsumed, onAiCreateComplete, newSessionFromProject, onSessionRunStateChange, onSessionMessageSaved, onNotify }: ChatViewProps) {
+export function ChatView({ currentConversation, plugins, workspacePath, projectName, theme = 'dark', backendPort, sessions = [], sessionRunStates = {}, goalDefaultMaxTokens = 0, goalDefaultMaxDuration = 0, onUpdateSessionTitle, onNewSession, onSelectSession, providers = [], agents = [], skills = [], agentRefreshKey, activeProviderId, onActiveProviderChange, activeFileName, activeFilePath, onNewProject, onOpenFolder, onFileSelect, reviewFiles = [], onReviewFileSelect, onReviewFileDiscard, promptCreation, onCreateAutomationFromPrompt, automationPrompt, onAutomationPromptConsumed, onAiCreateComplete, newSessionFromProject, onSessionRunStateChange, onSessionMessageSaved, onNotify }: ChatViewProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [planApproval, setPlanApproval] = useState<{ sessionId: string; options: SendOptions } | null>(null);
@@ -2188,7 +2187,6 @@ export function ChatView({ currentConversation, plugins, workspacePath, projectN
         model: modelName,
         agent: options.agent,
         cwd: workspacePath || undefined,
-        maxSteps,
         reasoningEffort: options.reasoningEffort,
         mode: options.mode,
         goalMaxTokens: options.mode === 'goal' ? options.goalMaxTokens : undefined,
@@ -2287,7 +2285,7 @@ export function ChatView({ currentConversation, plugins, workspacePath, projectN
         sendErrorText,
       );
     }
-  }, [appendResponseError, backendPort, currentConversation, onAiCreateComplete, onNewSession, onUpdateSessionTitle, workspacePath, providers, activeFilePath, maxSteps]);
+  }, [appendResponseError, backendPort, currentConversation, onAiCreateComplete, onNewSession, onUpdateSessionTitle, workspacePath, providers, activeFilePath]);
 
   // 自动化：在绑定项目的新会话中，使用创建时保存的模型与推理等级发送提示词。
   useEffect(() => {

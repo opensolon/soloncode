@@ -148,7 +148,6 @@ export interface GeneralSettings {
   shell: string;
   terminalFontSize: number;
   activeProviderId: string;
-  maxSteps: number;
   cliPort: number;
   sessionWindowSize: number;
   compressionMaxMessages: number;
@@ -436,7 +435,6 @@ const defaultGeneral: GeneralSettings = {
   shell: 'bash',
   terminalFontSize: 14,
   activeProviderId: '',
-  maxSteps: 30,
   cliPort: 4808,
   sessionWindowSize: 8,
   compressionMaxMessages: 40,
@@ -475,44 +473,6 @@ const defaultGeneral: GeneralSettings = {
 };
 
 // ==================== 服务层 ====================
-
-/**
- * 简易 YAML 解析器 — 仅支持最多两层缩进的 key: value 结构
- * 返回 Record<string, Record<string, string>> 形式的嵌套对象
- */
-export function parseSimpleYaml(text: string): Record<string, Record<string, string>> {
-  const result: Record<string, Record<string, string>> = {};
-  let currentSection = '';
-
-  for (const raw of text.split('\n')) {
-    const line = raw.replace(/\r$/, '');
-    // 跳过空行和注释
-    if (!line.trim() || line.trim().startsWith('#')) continue;
-
-    const indent = line.length - line.trimStart().length;
-    const colonIdx = line.indexOf(':');
-    if (colonIdx === -1) continue;
-
-    const key = line.slice(0, colonIdx).trim();
-    const value = line.slice(colonIdx + 1).trim();
-
-    if (indent === 0) {
-      // 顶层 section
-      currentSection = key;
-      if (!result[currentSection]) {
-        result[currentSection] = {};
-      }
-      // 如果同一行有值（如 `model: gpt-4`），存为 _value
-      if (value) {
-        result[currentSection]['_value'] = value;
-      }
-    } else if (currentSection) {
-      // 子级 key-value
-      result[currentSection][key] = value;
-    }
-  }
-  return result;
-}
 
 function parseJsonArray(value?: string): string[] {
   try {
@@ -689,56 +649,6 @@ async function syncNamedServers<T extends { name: string; enabled?: boolean }>(
 }
 
 export const settingsService = {
-  /**
-   * 从工作区配置文件加载设置
-   * 读取 {workspacePath}/.soloncode/config.yml，解析后返回部分 GeneralSettings
-   * 文件不存在时返回 null（不报错）；YAML 解析失败时返回 null 并 console.warn
-   */
-  async loadConfigFile(workspacePath: string): Promise<Partial<GeneralSettings> | null> {
-    const configPath = `${workspacePath}/.soloncode/config.yml`;
-
-    // 检查文件是否存在，不存在则静默返回 null
-    try {
-      const exists = await fileService.pathExists(configPath);
-      if (!exists) return null;
-    } catch {
-      return null;
-    }
-
-    // 读取文件内容
-    let content: string;
-    try {
-      content = await fileService.readFile(configPath);
-    } catch {
-      return null;
-    }
-
-    // 解析 YAML
-    try {
-      const parsed = parseSimpleYaml(content);
-      const result: Partial<GeneralSettings> = {};
-
-      // agent 段 → maxSteps
-      if (parsed.agent) {
-        if (parsed.agent.maxSteps) {
-          const steps = parseInt(parsed.agent.maxSteps, 10);
-          if (!isNaN(steps) && steps > 0) {
-            result.maxSteps = steps;
-          }
-        }
-      }
-
-      // model 段的 provider/apiUrl/model 字段属于 ModelProvider 级别，
-      // 不直接映射到 GeneralSettings。调用方（App.tsx）可通过
-      // parseConfigFile() 获取原始解析结果来处理 provider 更新。
-
-      return Object.keys(result).length > 0 ? result : null;
-    } catch (e) {
-      console.warn('[settingsService] 解析配置文件失败:', configPath, e);
-      return null;
-    }
-  },
-
   async loadRuntimeSettings(backendPort: number, sections: RuntimeSettingsSection[] = CORE_RUNTIME_SETTINGS_SECTIONS): Promise<Partial<AppSettings> | null> {
     try {
       const enabledSections = new Set(sections);

@@ -118,7 +118,7 @@ public class AgentSettingsReloadTest {
         Path settingsDir = tempHome.resolve(".soloncode");
         Files.createDirectories(settingsDir);
         Files.write(settingsDir.resolve("settings.json"), (
-                "{ \"general\": { \"maxTurns\": 30 }, \"permission\": { \"disallowedTools\": [\"bash\"] } }"
+                "{ \"general\": { \"sessionWindowSize\": 30 }, \"permission\": { \"disallowedTools\": [\"bash\"] } }"
         ).getBytes(StandardCharsets.UTF_8));
 
         AgentSettings settings = new AgentSettings();
@@ -130,7 +130,7 @@ public class AgentSettingsReloadTest {
         assertSame(generalRef, settings.getGeneral());
         assertSame(permissionRef, settings.getPermission());
         assertSame(loopRef, settings.getLoop());
-        assertEquals(Integer.valueOf(30), settings.getGeneral().getMaxTurns());
+        assertEquals(30, settings.getGeneral().getSessionWindowSize());
         assertTrue(settings.getPermission().getDisallowedTools().contains("bash"));
     }
 
@@ -188,7 +188,7 @@ public class AgentSettingsReloadTest {
         target.getGeneral().setWebAuthUser("user");
         target.getGeneral().setWebAuthPass("pass");
         target.getGeneral().setLogLevel("DEBUG");
-        target.getGeneral().setMaxTurns(50);
+        target.getGeneral().setSessionWindowSize(50);
         target.getGeneral().setActiveSkin("eyecare");
         target.getLoop().setBudgetWarningPercent(80);
         target.getLoop().setValidatorEnabled(false);
@@ -203,7 +203,7 @@ public class AgentSettingsReloadTest {
         assertNull(target.getGeneral().getWebAuthUser());
         assertNull(target.getGeneral().getWebAuthPass());
         assertNull(target.getGeneral().getLogLevel());
-        assertEquals(20, target.getGeneral().getMaxTurns());
+        assertEquals(12, target.getGeneral().getSessionWindowSize());
         assertNull(target.getGeneral().getActiveSkin());
         assertNull(target.getLoop().getBudgetWarningPercent());
         assertNull(target.getLoop().getValidatorEnabled());
@@ -221,7 +221,7 @@ public class AgentSettingsReloadTest {
         Files.write(globalDir.resolve("settings.json"), (
                 "{\n" +
                         "  \"defaultModel\": \"global-m\",\n" +
-                        "  \"general\": { \"logLevel\": \"INFO\", \"maxTurns\": 10 },\n" +
+                        "  \"general\": { \"logLevel\": \"INFO\", \"sessionWindowSize\": 10 },\n" +
                         "  \"models\": {\n" +
                         "    \"global-m\": { \"name\": \"global-m\", \"model\": \"g\", \"apiUrl\": \"http://g\" },\n" +
                         "    \"shared\": { \"name\": \"shared\", \"model\": \"from-global\", \"apiUrl\": \"http://g\" }\n" +
@@ -245,11 +245,28 @@ public class AgentSettingsReloadTest {
 
         assertEquals("local-m", settings.getDefaultModel());
         assertEquals("ERROR", settings.getGeneral().getLogLevel());
-        // local 未写 maxTurns 时，bindTo 不会清掉 global 已绑定值（load 路径仍是叠加 bind）
-        assertEquals(Integer.valueOf(10), settings.getGeneral().getMaxTurns());
+        // local 未写 sessionWindowSize 时，bindTo 不会清掉 global 已绑定值（load 路径仍是叠加 bind）
+        assertEquals(10, settings.getGeneral().getSessionWindowSize());
         assertTrue(settings.getModels().containsKey("global-m"));
         assertTrue(settings.getModels().containsKey("local-m"));
         assertEquals("from-local", settings.getModels().get("shared").getModel());
+    }
+
+    @Test
+    @DisplayName("旧版 general.maxTurns / autoRethink 照常加载、被忽略，保存时不再写回")
+    void legacyMaxTurnsFieldsIgnored() throws Exception {
+        Path globalDir = tempHome.resolve(".soloncode");
+        Files.createDirectories(globalDir);
+        Files.write(globalDir.resolve("settings.json"),
+                "{ \"general\": { \"maxTurns\": 20, \"autoRethink\": true, \"sessionWindowSize\": 9 } }".getBytes(StandardCharsets.UTF_8));
+
+        AgentSettings settings = new AgentSettings();
+        assertTrue(settings.reloadInPlace());
+        assertEquals(9, settings.getGeneral().getSessionWindowSize(), "其它字段不受影响");
+
+        String saved = settings.getGlobalJson(true);
+        assertFalse(saved.contains("maxTurns"), saved);
+        assertFalse(saved.contains("autoRethink"), saved);
     }
 
     @Test
@@ -271,12 +288,12 @@ public class AgentSettingsReloadTest {
     void fillRuntimeDefaults_fillsNullOnly() {
         AgentSettings settings = new AgentSettings();
         settings.getGeneral().setSandboxMode(false);
-        settings.getGeneral().setMaxTurns(10);
+        settings.getGeneral().setSessionWindowSize(10);
     
         settings.fillRuntimeDefaults();
     
         assertEquals(Boolean.FALSE, settings.getGeneral().isSandboxMode());
-        assertEquals(10, settings.getGeneral().getMaxTurns());
+        assertEquals(10, settings.getGeneral().getSessionWindowSize());
         assertNotNull(settings.getGeneral().isMemoryEnabled());
         assertNotNull(settings.getGoal().getBudgetWarningPercent());
     }
@@ -293,8 +310,8 @@ public class AgentSettingsReloadTest {
         AgentSettings settings = new AgentSettings();
         assertTrue(settings.reloadInPlace());
         assertEquals("m1", settings.getDefaultModel());
-        // 磁盘未写 maxTurns → 回落默认
-        assertEquals(Integer.valueOf(20), settings.getGeneral().getMaxTurns());
+        // 磁盘未写 sessionWindowSize → 回落默认
+        assertEquals(12, settings.getGeneral().getSessionWindowSize());
         assertNotNull(settings.getGeneral().isSandboxMode());
     
         // 内存已是“磁盘 + 默认”，再次 reload 应无变化

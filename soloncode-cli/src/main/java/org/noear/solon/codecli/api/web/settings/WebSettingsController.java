@@ -276,7 +276,6 @@ public class WebSettingsController extends BaseSettingsController {
             engine.setMemoryPriorityCount(g.getMemoryPriorityCount());
             engine.setMemorySummaryLength(g.getMemorySummaryLength());
             engine.setSubagentEnabled(g.isSubagentEnabled());
-            engine.setMaxTurns(g.getMaxTurns());
             engine.setHitlEnabled(g.isHitlEnabled());
 
             // ── 模型默认（上下文长度 / 子代理并发数）──

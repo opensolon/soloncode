@@ -38,7 +38,6 @@ import { fileService } from './services/fileService';
 import { gitService } from './services/gitService';
 import { DEFAULT_PROMPTS, settingsService, type AgentConfig } from './services/settingsService';
 import { updateService } from './services/updateService';
-import { useFileWatcher } from './hooks/useFileWatcher';
 import { startWindowDrag, startWindowResize } from './hooks/useWindowDrag';
 import { useBackend } from './hooks/useBackend';
 import { useGit } from './hooks/useGit';
@@ -86,7 +85,7 @@ const defaultSettings: Settings = {
   editorTheme: 'auto',
   tabSize: 2, autoSave: true, formatOnSave: true,
   shell: 'bash', terminalFontSize: 14,
-  providers: [], activeProviderId: '', maxSteps: 30,
+  providers: [], activeProviderId: '',
   cliPort: 4808,
   sessionWindowSize: 8,
   compressionMaxMessages: 40,
@@ -641,18 +640,6 @@ function App() {
     window.addEventListener('resize', updatePanelWidths);
     return () => { cancelAnimationFrame(rafId); window.removeEventListener('resize', updatePanelWidths); };
   }, [sidebarCollapsed]);
-
-  // 配置文件监听
-  useFileWatcher({
-    workspacePath: activeProjectPath ? `${activeProjectPath}/.soloncode` : null,
-    onChange: async () => {
-      if (activeProjectPath) {
-        const configUpdate = await settingsService.loadConfigFile(activeProjectPath);
-        if (configUpdate) { setSettings(prev => ({ ...prev, ...configUpdate })); showToast('配置已重新加载'); }
-      }
-    },
-    enabled: !!activeProjectPath,
-  });
 
   // 启动后端
   useEffect(() => {
@@ -1735,7 +1722,7 @@ function App() {
               setChatWorkspacePath(null);
               return handleNewSession(UNLINKED_PROJECT, title);
             }}
-            sessions={sessions} sessionRunStates={sessionRunStates} maxSteps={settings.maxSteps} goalDefaultMaxTokens={settings.loopDefaultMaxTokens} goalDefaultMaxDuration={settings.loopDefaultMaxDuration} onSelectSession={handleSelectSession}
+            sessions={sessions} sessionRunStates={sessionRunStates} goalDefaultMaxTokens={settings.loopDefaultMaxTokens} goalDefaultMaxDuration={settings.loopDefaultMaxDuration} onSelectSession={handleSelectSession}
             providers={settings.providers} agents={[...settings.agents.filter(agent => agent.scope !== 'project'), ...projectAgents]} skills={settings.skills} agentRefreshKey={agentRefreshKey} activeProviderId={settings.activeProviderId} onActiveProviderChange={(providerId: string) => { setSettings(prev => { const updated = { ...prev, activeProviderId: providerId }; settingsService.save(updated); return updated; }); }}
             activeFileName={chatWorkspacePath ? activeFile?.name : undefined}
             activeFilePath={chatWorkspacePath ? (activeFilePath || undefined) : undefined}

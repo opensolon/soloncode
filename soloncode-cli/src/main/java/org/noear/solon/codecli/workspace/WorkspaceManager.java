@@ -853,8 +853,6 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .locale(HostLocale.configured())
                 .userAgent(wsSettings.getGeneral().getUserAgent())
                 .systemPrompt(systemPrompt)
-                .maxTurns(wsSettings.getGeneral().getMaxTurns())
-                .autoRethink(wsSettings.getGeneral().isAutoRethink())
                 .sessionWindowSize(wsSettings.getGeneral().getSessionWindowSize())
                 .historyPolicy(resolveHistoryPolicy(wsSettings.getGeneral().getHistoryMode()))
                 .sessionProvider(new SessionManager(workspacePath))

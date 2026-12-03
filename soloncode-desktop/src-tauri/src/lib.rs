@@ -610,8 +610,7 @@ fn init_workspace_config(workspace_path: &str) -> Result<String, String> {
     "description": ""
   },
   "ai": {
-    "model": "glm-4.7",
-    "maxSteps": 30
+    "model": "glm-4.7"
   },
   "editor": {
     "fontSize": 14,

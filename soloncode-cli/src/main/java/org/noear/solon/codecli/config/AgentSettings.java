@@ -256,6 +256,8 @@ public class AgentSettings implements Serializable {
         oNode.remove("userAuth");
 
         List<String> legacyDisallowed = legacyDisallowedTools(oNode.get("general"));
+        //旧版 general.maxTurns / autoRethink 已删（回合不限；单次上限走 --max-turns 或接口 max_turns），
+        //绑定时忽略，保存时不再写回
         oNode.bindTo(agentSettings);
 
         // 只加不减：已经在禁用列表里的不重复加；下次保存时旧开关不再写回，迁移自然只发生一次
@@ -402,8 +404,6 @@ public class AgentSettings implements Serializable {
         target.setMemorySummaryLength(source.getMemorySummaryLength());
         target.setOpenApiEnabled(source.isOpenApiEnabled());
         target.setUserAgent(source.getUserAgent());
-        target.setMaxTurns(source.getMaxTurns());
-        target.setAutoRethink(source.isAutoRethink());
         target.setHitlEnabled(source.isHitlEnabled());
         target.setSubagentEnabled(source.isSubagentEnabled());
         target.setManagerEnabled(source.isManagerEnabled());

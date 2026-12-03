@@ -558,8 +558,12 @@ public class PrintMode {
             }
             result.interrupted = turnInterrupted;
 
-            // 异常结束（如超过最大轮次）由框架的终态给出
-            result.maxTurnsExceeded = outcome.isAbnormal();
+            // 回合用尽只看 RunEndEvent 的标记；其它异常结束（模型调用失败、空响应耗尽等）按错误退出，
+            // 不能报成回合用尽
+            if (result.error == null && outcome.isAbnormal() && result.maxTurnsExceeded == false) {
+                result.error = new IllegalStateException(Assert.isNotEmpty(outcome.getResultText())
+                        ? outcome.getResultText() : "Agent ended abnormally");
+            }
         } catch (Exception e) {
             result.error = e;
             LOG.error("Print mode execution error: {}", e.getMessage(), e);
@@ -616,6 +620,7 @@ public class PrintMode {
             RunEndEvent react = (RunEndEvent) chunk;
             result.answer = clearThink(react.getText());
             result.metrics = react.getMetrics();
+            result.maxTurnsExceeded = react.getTrace() != null && react.getTrace().isMaxTurnsReached();
             result.sessionId = session.getSessionId();
             // result 是轮次终止符，必须等 reactive 流完整结束、error/max-turns/interrupted
             // 状态全部确定后，由 finishTurn() 统一发出。

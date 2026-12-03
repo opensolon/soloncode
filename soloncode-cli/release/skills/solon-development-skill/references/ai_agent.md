@@ -54,8 +54,7 @@ public static class TimeTool extends AbsToolProvider {
 ReActAgent agent = ReActAgent.of(chatModel)
     .name("assistant")
     .defaultToolAdd(new MethodToolProvider(new SearchTools())) // 普通 POJO 需包装
-    .maxTurns(5)        // v4：原 maxSteps 已更名为 maxTurns
-    .autoRethink(true)  // 最大步数自动续航（由 LLM 反思控制）
+    .maxTurns(5)        // 最大推理回合数（0 不限；超出后停用工具，让模型用文字收尾）
     .build();
 String answer = agent.prompt("搜索并总结...").call().getContent();
 ```

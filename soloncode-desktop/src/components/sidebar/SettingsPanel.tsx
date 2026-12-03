@@ -794,12 +794,6 @@ function ModelSettings({ settings, updateSetting, providers, activeProviderId, o
           </SettingRow>
         </>
       )}
-
-      <div className="settings-section-title">Agent</div>
-      <SettingRow label="最大步数">
-        <input type="number" className="setting-input number" value={settings.maxSteps}
-          onChange={e => updateSetting('maxSteps', parseInt(e.target.value) || 30)} min={1} max={100} />
-      </SettingRow>
     </div>
   );
 }
