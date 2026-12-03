@@ -901,11 +901,87 @@ function ensureStreamSegment(sess, taskId, taskDescription, agentName, fresh, pa
     return segment;
 }
 
+/* 把一个已迁走的思考分组从旧位置的索引里摸干净：
+ * 旧段的 reasonEntries、旧段标识组成的全局 reasonGroups 键都必须删。
+ * 否则 finishStream 会通过两份引用遍历到同一个 entry，对同一个思考块做两遍 finalize；
+ * 旧段的 appendReasonChunk“结束其它 reasonId”也会拿到这个已不属它的组。 */
+function dropReasonEntry(sess, entry, reasonId, targetSegment) {
+    if (!sess || !entry) return;
+    for (var i = 0; i < sess.streamSegments.length; i++) {
+        var seg = sess.streamSegments[i];
+        if (!seg || !seg.reasonEntries) continue;
+        if (seg === targetSegment) continue;
+        if (seg.reasonEntries[reasonId] === entry) {
+            delete seg.reasonEntries[reasonId];
+            delete sess.reasonGroups[streamReasonKey(seg, reasonId)];
+        }
+    }
+}
+
+/* 主段被搬空后从 DOM 与索引里移除。
+ * 只处理「主代理段且已无任何子节点」这一种情况；task 段、以及尚有其它内容的段都不动。 */
+function removeEmptyMainSegment(sess, segBodyEl) {
+    if (!segBodyEl || !segBodyEl.classList || !segBodyEl.classList.contains('main-stream-segment')) return;
+    if (segBodyEl.children.length) return;
+    if (!sess) { if (segBodyEl.parentNode) segBodyEl.parentNode.removeChild(segBodyEl); return; }
+
+    var segId = segBodyEl.getAttribute('data-stream-segment-id');
+    for (var i = sess.streamSegments.length - 1; i >= 0; i--) {
+        var s = sess.streamSegments[i];
+        if (s && !s.taskId && s.id === segId) sess.streamSegments.splice(i, 1);
+    }
+    if (sess.currentStreamSegment && !sess.currentStreamSegment.taskId
+            && sess.currentStreamSegment.id === segId) {
+        sess.currentStreamSegment = null;  // 下一条主代理事件会新建一个干净的段
+    }
+    if (segBodyEl.parentNode) segBodyEl.parentNode.removeChild(segBodyEl);
+}
+
 function ensureReasonGroup(sess, segment, reasonId) {
     if (!segment) return null;
     reasonId = reasonId || '__default__';
     var key = streamReasonKey(segment, reasonId);
     if (segment.reasonEntries[reasonId]) return segment.reasonEntries[reasonId];
+
+    /* 同一轮（reasonId 不变）就回到首次建的那个组，不按切换后的新段另建。
+     * 场景：主代理思考到一半，后台子任务（task_start）事件把 currentStreamSegment 切到了 task 段；
+     * 主代理下一条 thought.delta 于是落在新主段，键变成「新段::同一个 reasonId」，
+     * 结果同一轮思考被拆成多个并列的思考块。
+     *
+     * ★ 只在主代理 lane 内做（!segment.taskId）：task 段之间、task 段与主段之间绝不互相接管。
+     *   两个 lane 碰到同一个 reasonId 并非不可能（实测合成事件就能撞），一旦跨 lane 复用，
+     *   子代理的思考就会被并进主代理的块里（已反向验证过这个错误）。
+     *
+     * 只在「原组还在 DOM 里」时复用：换轮/重绘后旧组已摘除就自然新建，不会把内容写到脱节点上。
+     * 注意：只接管思考/正文分组，不影响主段本身的排序位置——正文与工具卡仍按事件时间追加。 */
+    var reuse = (!segment.taskId && sess.reasonEntryByReasonId)
+        ? sess.reasonEntryByReasonId[reasonId] : null;
+    // 原组必须自身也属于主代理（历史遗留/异常路径下可能指向 task 组）
+    if (reuse && reuse._taskId) reuse = null;
+    if (reuse && reuse.groupEl && reuse.groupEl.parentNode
+            && reuse.groupEl.parentNode === segment.bodyEl) {
+        // 原组就在本段内，无需迁移
+        segment.reasonEntries[reasonId] = reuse;
+        sess.reasonGroups[key] = reuse;
+        return reuse;
+    }
+    if (reuse && reuse.groupEl && reuse.groupEl.parentNode
+            && typeof document !== 'undefined' && document.contains(reuse.groupEl)) {
+        /* 原组在另一个（更早的）主段里：把组节点整体搬到当前段，继续在同一个思考块上追加，
+         * 而不是新建第二个。搬移而非“留在原处写”，是因为本段也可能已有其它先到的内容，
+         * 迁过来才能保证与后续正文/工具卡的上下文完整。 */
+        dropReasonEntry(sess, reuse, reasonId, segment);
+        var oldBody = reuse.groupEl.parentNode;
+        segment.bodyEl.appendChild(reuse.groupEl);
+        segment.reasonEntries[reasonId] = reuse;
+        sess.reasonGroups[key] = reuse;
+        // 段标识变了，同步刷新调试用的键（保持 data 与索引一致）
+        reuse.groupEl.setAttribute('data-reason-segment-key', key);
+        // 搬走后旧主段可能变成空壳：.msg-content 是 flex + gap:16px，空段会多出一段空白，必须收掉
+        removeEmptyMainSegment(sess, oldBody);
+        return reuse;
+    }
+
     var group = $('<div>').addClass('reason-group')[0];
     group.setAttribute('data-reason-id', reasonId);
     group.setAttribute('data-reason-segment-key', key);
@@ -913,9 +989,12 @@ function ensureReasonGroup(sess, segment, reasonId) {
     $(segment.bodyEl).append(group);
     var entry = { groupEl: group, thinkingBlockEl: null, thinkingBodyMdEl: null, thinkingBodyWrapEl: null,
         thinkingBuffer: '', reasonRafId: null, groupContentEl: null, groupBuffer: '', groupRafId: null,
-        textRuns: [], activeTextRun: null, activeKind: null };
+        textRuns: [], activeTextRun: null, activeKind: null,
+        _taskId: segment.taskId || null };  // lane 归属：task 段建的 entry 不得进主代理索引
     segment.reasonEntries[reasonId] = entry;
     sess.reasonGroups[key] = entry;
+    // 只有主代理段建组才登记「本轮首次建组」索引，避免子代理的组被主代理接管
+    if (!segment.taskId && sess.reasonEntryByReasonId) sess.reasonEntryByReasonId[reasonId] = entry;
     return entry;
 }
 

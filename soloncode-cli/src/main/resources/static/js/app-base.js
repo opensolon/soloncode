@@ -78,6 +78,11 @@ function SessionState(sessionId) {
     this.contextLength = null;
     this.userMsgCounter = 0;
     this.reasonGroups = {};  // streamSegmentId::reasonId → { groupEl, thinkingBlockEl }
+    /* 同一轮内 reasonId → 首次建组的 entry。
+     * 后台子任务事件会把 currentStreamSegment 切到 task 段，主代理下一条 thought.delta 因此
+     * 落到新主段、按 segmentId::reasonId 另建一组，同一轮思考被撕成多块。
+     * 凭它把「同一轮的同一 reasonId」接回原来的组；换轮（reasonId 变）自然失效。 */
+    this.reasonEntryByReasonId = {};
     this.thinkingGroupEl = null;
     this.taskGroups = {};  // taskId → task-group DOM
     this.taskSegments = {}; // taskId → 聚合输出段；同一任务始终复用同一个 task-group
@@ -449,6 +454,7 @@ function resetStreamState(sess) {
         }
     }
     sess.reasonGroups = {};
+    sess.reasonEntryByReasonId = {};
     sess.pendingReasonWhitespace = {};
     sess.pendingGroupWhitespace = {};
     sess.pendingThinkingWhitespace = '';
