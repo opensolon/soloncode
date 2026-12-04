@@ -68,6 +68,7 @@ public class WebEventMapper {
         String taskId = null;
         String parentCallId = null;
         String taskDescription = null;
+        String taskPrompt = null;
 
         if (event instanceof TaskWrapEvent) {
             TaskWrapEvent twc = (TaskWrapEvent) event;
@@ -85,6 +86,7 @@ public class WebEventMapper {
                 parentCallId = twc.getParentCallId();
                 taskAgentName = twc.getTaskAgentName();
                 taskDescription = twc.getTaskDescription();
+                taskPrompt = twc.getTaskPrompt();
                 event = twc.getRealEvent();
             }
         }
@@ -156,7 +158,7 @@ public class WebEventMapper {
             if (taskId != null) {
                 // 子代理 ReAct 启动：发 task.start 让前端先建 task-group 占位。
                 // 主代理的 RunStartEvent 不外发（整轮开始由 HTTP 响应自身表达，无需事件）。
-                WebEvent<?> taskStart = onTaskStartEvent(parentRunId, taskId, taskAgentName, taskDescription);
+                WebEvent<?> taskStart = onTaskStartEvent(parentRunId, taskId, taskAgentName, taskDescription, taskPrompt);
                 fillMeta(taskStart, session, parentRunId, taskId, reasonId, taskAgentName, taskDescription, event.getRunId());
                 result.add(taskStart);
             }
@@ -384,12 +386,13 @@ public class WebEventMapper {
     }
 
     private WebEvent<?> onTaskStartEvent(String runId, String taskId,
-                                         String taskAgentName, String taskDescription) {
+                                         String taskAgentName, String taskDescription, String taskPrompt) {
         return WebEvent.of(WebEventNames.TASK_START, TaskStartPayload.builder()
                 .taskId(taskId)
                 .parentTaskId(runId)
                 .title(taskDescription)
                 .agentName(taskAgentName)
+                .prompt(taskPrompt)
                 .build());
     }
 

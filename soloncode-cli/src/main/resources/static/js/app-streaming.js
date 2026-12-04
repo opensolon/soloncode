@@ -1477,6 +1477,8 @@ function processWebEventNow(sess, webEvt) {
                     segment = ensureStreamSegment(sess, taskId, taskDescription || p.title, agentName || p.agentName,
                         !resumedSeg, parentCallId);
                     if (resumedSeg && segment === resumedSeg) reopenTaskGroup(segment);
+                    // 本次调用的任务指令：只在 task.start 里下发，用作标题的悬停说明
+                    if (p.prompt && typeof setTaskGroupPrompt === 'function') setTaskGroupPrompt(segment, p.prompt);
                     sourceEl = segment && segment.groupEl;
                 }
                 break;
@@ -1983,7 +1985,9 @@ function replayLastTrace(sess, data, anchorRow) {
         /* 子代理过程：后端从子会话取回了子 trace，就像实时流那样还原成 task-group，
          * 并同样隐藏 task / task_start 主卡。取不到子会话（过期 / 未落盘）时不带 subtasks，退回普通工具卡。 */
         if (e.kind === 'tool' && e.subtasks && e.subtasks.length) {
-            replayed += replaySubtasks(sess, runId, e.subtasks, running, e.callId, !!data.backgroundRunning);
+            /* 任务指令取自 task / task_start 的调用参数；只有一项时才属于它（旧版本数据一次多项时参数里没有 prompt） */
+            var subPrompt = (e.subtasks.length === 1 && e.args && typeof e.args.prompt === 'string') ? e.args.prompt : null;
+            replayed += replaySubtasks(sess, runId, e.subtasks, running, e.callId, !!data.backgroundRunning, subPrompt);
             continue;
         }
 
@@ -2066,7 +2070,7 @@ function replayTraceEvent(sess, runId, reasonId, e, running, task) {
  *    （failureKind=cancelled/interrupted）= 被中断，落 warn，与主过程未完成的工具卡一致；
  *  - 仍在跑：不发 task.done，任务组保持运行中，之后的实时事件按 taskId 接在同一组后面；
  *  - 整轮已结束但本会话还有后台子任务在跑（backgroundLive）：仍是 running 的组按「转入后台」结算，不算被中断。 */
-function replaySubtasks(sess, runId, subtasks, running, parentCallId, backgroundLive) {
+function replaySubtasks(sess, runId, subtasks, running, parentCallId, backgroundLive, taskPrompt) {
     // 先收尾主过程里当前组的思考块：后续内容进入 task-group，没有事件会再帮它停转
     finishReplayThinkingBlocks(sess);
 
@@ -2079,7 +2083,7 @@ function replaySubtasks(sess, runId, subtasks, running, parentCallId, background
         var task = { taskId: st.taskId, parentCallId: parentCallId || null,
             agentName: st.agentName || null, taskDescription: st.description || null };
         processWebEventNow(sess, makeReplayEvent(sess, runId, null, 'task.start',
-            { taskId: st.taskId, title: st.description, agentName: st.agentName }, task));
+            { taskId: st.taskId, title: st.description, agentName: st.agentName, prompt: taskPrompt || null }, task));
 
         var evs = st.events || [];
         for (var j = 0; j < evs.length; j++) {

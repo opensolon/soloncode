@@ -704,18 +704,39 @@ function reopenTaskGroup(segment) {
     setTaskGroupStatus(segment, 'running');
 }
 
+/* 悬停说明里任务指令的最大字符数：浏览器原生 tooltip 太长会盖住大半屏，有的还会自行截断 */
+var TASK_PROMPT_TITLE_MAX = 1000;
+
 /** L1 标题簇文案：有 description 时 badge 展示 agentName；仅 agentName 时直接作标题，避免重复。 */
 function buildTaskGroupTitleParts(segment) {
     var titleText = segment.taskDescription || segment.agentName || I18n.t('msg.subTask');
     var hasBoth = !!(segment.taskDescription && segment.agentName);
+    // hover 首行：双字段时补全身份（标题会被省略号截断，badge 可能被窄屏裁进 max-width）
+    var titleAttr = hasBoth
+        ? titleText + I18n.t('msg.parenLeft') + segment.agentName + I18n.t('msg.parenRight')
+        : titleText;
+    // 再接本次调用的任务指令（仅标题重复一遍的悬停没有信息量）；旧版后端 / 旧数据没有指令时只有首行
+    var prompt = segment.taskPrompt ? String(segment.taskPrompt).trim() : '';
+    if (prompt) {
+        if (prompt.length > TASK_PROMPT_TITLE_MAX) prompt = prompt.substring(0, TASK_PROMPT_TITLE_MAX) + '…';
+        titleAttr += '\n\n' + prompt;
+    }
     return {
         titleText: titleText,
         agentHtml: hasBoth ? '<span class="agent-badge">' + escapeHtml(segment.agentName) + '</span>' : '',
-        // hover：双字段时补全身份（badge 可能被窄屏裁进 max-width）
-        titleAttr: hasBoth
-            ? titleText + I18n.t('msg.parenLeft') + segment.agentName + I18n.t('msg.parenRight')
-            : titleText
+        titleAttr: titleAttr
     };
+}
+
+/**
+ * 记下本次调用的任务指令（task.start 带来）并重绘标题悬停说明。
+ * 同时挂在组 DOM 上：迟到事件从 DOM 重建索引时要把它恢复回来，否则重绘标题会把指令冲掉。
+ */
+function setTaskGroupPrompt(segment, prompt) {
+    if (!segment || !segment.groupEl || !prompt || segment.taskPrompt === prompt) return;
+    segment.taskPrompt = prompt;
+    segment.groupEl._taskPrompt = prompt;
+    updateTaskGroupTitle(segment);
 }
 
 /**
@@ -882,6 +903,7 @@ function ensureStreamSegment(sess, taskId, taskDescription, agentName, fresh, pa
                 parentCallId: existingGroup.getAttribute('data-parent-call-id') || parentCallId || null,
                 taskDescription: taskDescription || null,
                 agentName: agentName || null,
+                taskPrompt: existingGroup._taskPrompt || null,
                 bodyEl: bodyEl,
                 groupEl: existingGroup,
                 reasonEntries: {},
@@ -918,6 +940,7 @@ function ensureStreamSegment(sess, taskId, taskDescription, agentName, fresh, pa
             parentCallId: parentCallId || null,
             taskDescription: taskDescription || null,
             agentName: agentName || null,
+            taskPrompt: null,
             bodyEl: null,
             groupEl: null,
             reasonEntries: {},

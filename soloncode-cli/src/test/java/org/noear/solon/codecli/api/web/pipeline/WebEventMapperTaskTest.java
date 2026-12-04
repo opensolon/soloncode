@@ -12,6 +12,7 @@ import org.noear.solon.codecli.api.web.WebStreamBuilder;
 import org.noear.solon.codecli.api.web.event.WebEvent;
 import org.noear.solon.codecli.api.web.event.WebEventNames;
 import org.noear.solon.codecli.api.web.event.payload.TaskDonePayload;
+import org.noear.solon.codecli.api.web.event.payload.TaskStartPayload;
 import org.noear.solon.codecli.workspace.WorkspaceContext;
 
 import java.util.HashMap;
@@ -42,6 +43,7 @@ class WebEventMapperTaskTest {
         TaskTalent.SingleTaskOp op = new TaskTalent.SingleTaskOp();
         op.agent_name = "explore";
         op.description = "查代码";
+        op.prompt = "找出所有调用 foo() 的地方";
         return new TaskWrapEvent(parent, parentCallId, "task-1", op, false, mock(RunStartEvent.class));
     }
 
@@ -55,6 +57,16 @@ class WebEventMapperTaskTest {
         assertEquals("task-1", evt.getTaskId());
         assertEquals("call-B", evt.getParentCallId());
         assertEquals("run-1", evt.getRunId(), "子代理事件归父轮次");
+    }
+
+    /** task.start 带上本次调用的任务指令，前端用作 task 组标题的悬停说明 */
+    @Test
+    void taskStartCarriesPrompt() {
+        List<WebEvent<?>> events = newMapper().mapEvent(wrap("call-B"));
+
+        TaskStartPayload payload = (TaskStartPayload) events.get(0).getPayload();
+        assertEquals("查代码", payload.getTitle());
+        assertEquals("找出所有调用 foo() 的地方", payload.getPrompt());
     }
 
     /** 子代理结束事件的 task.done 状态：被停止为 interrupted（实时即显示被中断，不是绿勾），模型服务失败为 error，其余 done */
