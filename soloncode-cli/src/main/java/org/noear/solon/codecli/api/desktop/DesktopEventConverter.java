@@ -20,9 +20,7 @@ import org.noear.solon.ai.agent.react.task.ReasonDeltaEvent;
 import org.noear.solon.ai.agent.react.task.ToolCallEndEvent;
 import org.noear.solon.ai.agent.react.task.ToolCallStartEvent;
 import org.noear.solon.ai.harness.HarnessEngine;
-import org.noear.solon.ai.harness.agent.TaskTalent;
-import org.noear.solon.ai.talents.memory.MemoryTalent;
-import org.noear.solon.ai.harness.extension.goal.GoalTalent;
+import org.noear.solon.codecli.util.TaskToolView;
 import org.noear.solon.core.util.Assert;
 
 /**
@@ -76,9 +74,7 @@ final class DesktopEventConverter {
             return null;
         }
 
-        if (TaskTalent.isTaskTool(toolCallStartEvent.getToolName()) ||
-                MemoryTalent.isMemoryTool(toolCallStartEvent.getToolName()) ||
-                GoalTalent.isGoalTool(toolCallStartEvent.getToolName())) {
+        if (TaskToolView.isInternalTool(toolCallStartEvent.getToolName())) {
             return null;
         }
 
@@ -113,9 +109,7 @@ final class DesktopEventConverter {
             return null;
         }
 
-        if (TaskTalent.isTaskTool(toolCallEndEvent.getToolName()) ||
-                MemoryTalent.isMemoryTool(toolCallEndEvent.getToolName()) ||
-                GoalTalent.isGoalTool(toolCallEndEvent.getToolName())) {
+        if (TaskToolView.isInternalTool(toolCallEndEvent.getToolName())) {
             return null;
         }
 
@@ -132,7 +126,10 @@ final class DesktopEventConverter {
         }
 
         if (toolCallEndEvent.getResult() != null && toolCallEndEvent.getText() != null) {
-            node.set("text", toolCallEndEvent.getText());
+            // task_wait / task_stop：原文是各任务的 <task_result>（可达 24KB），只发摘要
+            String taskSummary = TaskToolView.summaryOf(toolCallEndEvent.getToolName(),
+                    toolCallEndEvent.getText(), toolCallEndEvent.isError());
+            node.set("text", taskSummary != null ? taskSummary : toolCallEndEvent.getText());
         }
         if (toolCallEndEvent.getArgs() != null) node.set("args", toolCallEndEvent.getArgs());
 

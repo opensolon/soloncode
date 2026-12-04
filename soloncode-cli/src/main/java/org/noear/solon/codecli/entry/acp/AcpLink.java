@@ -36,7 +36,6 @@ import org.noear.solon.ai.talents.cli.TerminalTalent;
 import org.noear.solon.ai.chat.content.ImageBlock;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.InterruptMode;
-import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.command.Command;
 import org.noear.solon.ai.harness.command.MarkdownCommand;
 import org.noear.solon.ai.harness.command.ParsedCommand;
@@ -57,14 +56,13 @@ import org.noear.solon.ai.harness.input.InputAttachments;
 import org.noear.solon.ai.harness.input.RejectReason;
 import org.noear.solon.ai.harness.session.HarnessAttrs;
 import org.noear.solon.ai.harness.util.TraceUtil;
-import org.noear.solon.ai.talents.memory.MemoryTalent;
-import org.noear.solon.ai.harness.extension.goal.GoalTalent;
 import org.noear.solon.codecli.util.AttachmentImages;
 import org.noear.solon.codecli.api.web.service.LastTraceService;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.AgentSettings;
 import org.noear.solon.codecli.session.SessionManager;
 import org.noear.solon.codecli.util.ReasoningSupportUtil;
+import org.noear.solon.codecli.util.TaskToolView;
 import org.noear.solon.core.util.Assert;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -935,7 +933,7 @@ public class AcpLink implements Runnable {
 
             boolean failed = observationChunk.isError();
             Throwable error = observationChunk.getError();
-            String content = error == null ? event.getText() : String.valueOf(error.getMessage());
+            String content = error == null ? displayResultOf(toolName, event.getText(), failed) : String.valueOf(error.getMessage());
             Map<String, Object> args = observationChunk.getArgs();
 
             AcpSchema.ToolCallUpdateNotification update = new AcpSchema.ToolCallUpdateNotification(
@@ -988,13 +986,17 @@ public class AcpLink implements Runnable {
     }
 
     /**
-     * 内部工具（不向 ACP 客户端展示）判定，与 WebStreamBuilder 保持一致：
-     * 任务分发工具（task / task_start / task_wait / task_stop）、记忆工具、目标工具。
+     * 内部工具（不向 ACP 客户端展示）判定，各入口共用 {@link TaskToolView#isInternalTool}：
+     * task / task_start、记忆工具、目标工具；task_wait / task_stop 照常展示（结果换成摘要）。
      */
     private boolean isInternalTool(String toolName) {
-        return TaskTalent.isTaskTool(toolName)
-                || MemoryTalent.isMemoryTool(toolName)
-                || GoalTalent.isGoalTool(toolName);
+        return TaskToolView.isInternalTool(toolName);
+    }
+
+    /** 工具卡片里显示的结果：task_wait / task_stop 换成任务摘要，其余照原文 */
+    private static String displayResultOf(String toolName, String text, boolean isError) {
+        String taskSummary = TaskToolView.summaryOf(toolName, text, isError);
+        return taskSummary != null ? taskSummary : text;
     }
 
     /**
@@ -1210,7 +1212,7 @@ public class AcpLink implements Runnable {
             if (isInternalTool(tm.getName())) {
                 return Mono.empty();
             }
-            String content = tm.getContent();
+            String content = displayResultOf(tm.getName(), tm.getContent(), tm.isError());
             List<AcpSchema.ToolCallContent> blocks = Assert.isEmpty(content)
                     ? Collections.<AcpSchema.ToolCallContent>emptyList()
                     : Collections.singletonList(new AcpSchema.ToolCallContentBlock(

@@ -26,7 +26,6 @@ import org.noear.solon.ai.agent.react.task.ReasonDeltaEvent;
 import org.noear.solon.ai.agent.react.task.ToolCallEndEvent;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.agent.TaskTalent;
-import org.noear.solon.ai.harness.extension.goal.GoalTalent;
 import org.noear.solon.ai.harness.hitl.HitlCard;
 import org.noear.solon.ai.harness.host.Disposition;
 import org.noear.solon.ai.harness.host.HostInput;
@@ -36,10 +35,10 @@ import org.noear.solon.ai.harness.host.RunOutcome;
 import org.noear.solon.ai.harness.host.RunPrep;
 import org.noear.solon.ai.harness.host.RunSink;
 import org.noear.solon.ai.harness.input.RejectReason;
-import org.noear.solon.ai.talents.memory.MemoryTalent;
 import org.noear.solon.ai.talents.todo.TodoTalent;
 import org.noear.solon.codecli.config.AgentSettings;
 import org.noear.solon.codecli.util.MarkdownTableRenderer;
+import org.noear.solon.codecli.util.TaskToolView;
 import org.noear.solon.core.util.Assert;
 import org.noear.solon.lang.Nullable;
 import org.slf4j.Logger;
@@ -268,10 +267,12 @@ class CliHostSink implements HostSink {
                 return;
             }
             String toolName = e.getToolName();
-            if (TaskTalent.isTaskTool(toolName)
-                    || MemoryTalent.isMemoryTool(toolName) || GoalTalent.isGoalTool(toolName)) {
+            if (TaskToolView.isInternalTool(toolName)) {
                 return;
             }
+            // task_wait / task_stop：原文是各任务的 <task_result>（可达 24KB），只打印摘要
+            String taskSummary = TaskToolView.summaryOf(toolName, e.getText(), e.isError());
+            final String resultText = taskSummary != null ? taskSummary : e.getText();
 
             final String fullToolName = engine.getName().equals(e.getAgentName()) ? toolName : e.getAgentName() + "/" + toolName;
 
@@ -298,9 +299,13 @@ class CliHostSink implements HostSink {
 
             if (agentProps.getGeneral().isCliPrintSimplified() && isTodo == false) {
                 // --- 简化风格：单行摘要模式 ---
-                String content = e.getText() == null ? "" : e.getText().trim();
+                String content = resultText == null ? "" : resultText.trim();
                 String summary;
-                if (Assert.isEmpty(content)) {
+                if (taskSummary != null) {
+                    // 任务摘要每个任务一行：单行模式里并成一行，不折成「returned N lines」
+                    String joined = content.replace("\n", " · ");
+                    summary = joined.length() > 80 ? joined.substring(0, 77) + "..." : joined;
+                } else if (Assert.isEmpty(content)) {
                     summary = "completed";
                 } else {
                     String[] lines = content.split("\n");
@@ -338,8 +343,8 @@ class CliHostSink implements HostSink {
                     }
                 }
 
-                if (Assert.isNotEmpty(e.getText())) {
-                    String indentedContent = "  " + e.getText().trim().replace("\n", "\n  ");
+                if (Assert.isNotEmpty(resultText)) {
+                    String indentedContent = "  " + resultText.trim().replace("\n", "\n  ");
                     terminal.writer().println(DIM + indentedContent + RESET);
                 }
                 println(DIM + "  (End of output)" + RESET);

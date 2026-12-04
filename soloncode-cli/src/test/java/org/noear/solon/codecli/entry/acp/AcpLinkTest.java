@@ -32,7 +32,7 @@ import static org.mockito.Mockito.*;
  *   <li>buildToolTitle — 简化/全量模式、start/end 阶段、子代理前缀</li>
  *   <li>buildToolContent — write/edit diff、其余文本块、空输出</li>
  *   <li>buildLocations — file_path/offset 提取</li>
- *   <li>isInternalTool — task/task_start/task_wait/task_stop/memory_/goal_ 过滤</li>
+ *   <li>isInternalTool — task/task_start/memory_/goal_ 过滤，task_wait/task_stop 照常展示</li>
  *   <li>resolveToolCallId — callId 优先、序号兜底</li>
  *   <li>summary — 截断逻辑</li>
  *   <li>firstNonEmpty — 多 key 回退</li>
@@ -744,11 +744,11 @@ public class AcpLinkTest {
     }
 
     @Test
-    @DisplayName("isInternalTool: task_start / task_wait / task_stop → true")
+    @DisplayName("isInternalTool: task_start → true；task_wait / task_stop → false（主代理自己的动作，照常出卡片）")
     void isInternalTool_backgroundTask() {
         assertTrue(invokeIsInternalTool("task_start"));
-        assertTrue(invokeIsInternalTool("task_wait"));
-        assertTrue(invokeIsInternalTool("task_stop"));
+        assertFalse(invokeIsInternalTool("task_wait"));
+        assertFalse(invokeIsInternalTool("task_stop"));
     }
 
     @Test

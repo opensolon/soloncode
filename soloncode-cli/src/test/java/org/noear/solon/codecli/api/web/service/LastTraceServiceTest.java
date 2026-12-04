@@ -206,6 +206,23 @@ public class LastTraceServiceTest {
     }
 
     @Test
+    public void task_wait_should_be_replayed_with_summary() {
+        /* task_wait / task_stop 是主代理自己的动作：与实时流一样出卡片（看得出调了几次），
+         * 结果是各任务 <task_result> 原文，卡片里换成摘要。 */
+        ReActTrace trace = new ReActTrace();
+        ToolCall call = new ToolCall("0", "call_w", TaskTalent.TOOL_TASK_WAIT, "{}", new HashMap<>());
+        trace.getWorkingMemory().addMessage(newToolCallMessage(null, call));
+        String raw = "<task_result><task_id>task-1</task_id><description>查代码</description><agent_name>explore</agent_name>"
+                + "<result_status>success</result_status><result_content><![CDATA[很长的子代理产出]]></result_content></task_result>";
+        trace.getWorkingMemory().addMessage(ChatMessage.ofTool(ToolResult.success(raw), TaskTalent.TOOL_TASK_WAIT, "call_w", false));
+
+        List<Map<?, ?>> events = events(service.buildLastTrace(newSession(trace), false, null));
+        assertEquals(1, events.size());
+        assertEquals(TaskTalent.TOOL_TASK_WAIT, events.get(0).get("name"));
+        assertEquals("✓ 查代码", events.get(0).get("result"));
+    }
+
+    @Test
     public void edit_tool_should_carry_diff_and_slim_args() {
         /* 实时流的 tool.end 走 ToolPresentationFilter：edits 被换算成统一 diff。
          * 回放若不走同一个过滤器，diff 视图就是空的 —— 即「显示了却没结果内容」。 */

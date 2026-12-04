@@ -15,9 +15,9 @@
  */
 package org.noear.solon.codecli.api.web.pipeline;
 
-import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.talents.memory.MemoryTalent;
 import org.noear.solon.ai.harness.extension.goal.GoalTalent;
+import org.noear.solon.codecli.util.TaskToolView;
 import org.noear.solon.core.util.Assert;
 
 import java.util.Map;
@@ -41,13 +41,11 @@ public final class ToolViewUtil {
     /**
      * 是否为内部工具（不在对话流中渲染工具卡片）。
      *
-     * <p>task / task_start / task_wait / task_stop 由 task-group 承载，memory/goal 属于系统侧动作。</p>
+     * <p>task / task_start 由 task-group 承载，memory/goal 属于系统侧动作；task_wait / task_stop 照常出卡片，
+     * 结果换成摘要（见 {@link TaskToolView}）。</p>
      */
     public static boolean isInternalTool(String toolName) {
-        return Assert.isEmpty(toolName) ||
-                TaskTalent.isTaskTool(toolName) ||
-                MemoryTalent.isMemoryTool(toolName) ||
-                GoalTalent.isGoalTool(toolName);
+        return Assert.isEmpty(toolName) || TaskToolView.isInternalTool(toolName);
     }
 
     /**
@@ -58,14 +56,12 @@ public final class ToolViewUtil {
      * trace 里，主 trace 的 WorkingMemory 只留下一次 task 调用与其最终产出。回放若同样隐藏，
      * 整段子代理工作就会凭空消失（用户看到的正是「有些工具调用没显示」）。因此回放放行
      * task / task_start：带子任务索引的换成子过程卡片，没有索引的退化为一张普通工具卡展示其产出。
-     * task_wait / task_stop 两条路径都隐藏：它们取回的结果就是子过程卡片的结论，再出一张卡是重复。</p>
+     * task_wait / task_stop 两条路径都出卡片（结果在 {@link ToolPresentationFilter} 里统一换成摘要）。</p>
      *
      * <p>memory/goal 属于系统侧动作，两条路径下都不展示。</p>
      */
     public static boolean isReplayHidden(String toolName) {
         return Assert.isEmpty(toolName) ||
-                TaskTalent.TOOL_TASK_WAIT.equals(toolName) ||
-                TaskTalent.TOOL_TASK_STOP.equals(toolName) ||
                 MemoryTalent.isMemoryTool(toolName) ||
                 GoalTalent.isGoalTool(toolName);
     }
