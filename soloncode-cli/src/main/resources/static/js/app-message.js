@@ -442,6 +442,9 @@ function buildTaskGroupAriaLabel(segment, expanded) {
     if (segment.status === 'interrupted') {
         return title + I18n.t('msg.taskInterrupted', {detail: detail}) + stateLabel + (expanded ? '' : I18n.t('msg.clickToExpand'));
     }
+    if (segment.status === 'background') {
+        return title + I18n.t('msg.taskBackground', {detail: detail}) + stateLabel + (expanded ? '' : I18n.t('msg.clickToExpand'));
+    }
     return title + I18n.t('msg.taskRunning', {detail: detail}) + stateLabel + (expanded ? '' : I18n.t('msg.clickToExpand'));
 }
 
@@ -461,6 +464,10 @@ function updateTaskGroupStatusIcon(segment) {
         // 与主过程未完成工具卡同一口径（markReplayUnfinishedTool）：用户停止 / 进程退出不算错误
         icon.className = 'tool-status-icon warn';
         icon.innerHTML = '<i class="layui-icon layui-icon-tips" style="font-size:12px"></i>';
+    } else if (status === 'background') {
+        // 本轮已结束、任务转入后台继续跑：结果以自动通知开出新一轮，这里不再更新
+        icon.className = 'tool-status-icon background';
+        icon.innerHTML = '<i class="layui-icon layui-icon-time" style="font-size:12px"></i>';
     } else {
         icon.className = 'tool-status-icon loading';
         icon.innerHTML = '';
@@ -522,9 +529,12 @@ function scheduleTaskGroupMetaUpdate(segment) {
     });
 }
 
-/** 任务组终态（done / error / interrupted）：迟到的 chunk 不得把它打回 running */
+/**
+ * 任务组终态（done / error / interrupted / background）：迟到的 chunk 不得把它打回 running。
+ * background = 本轮已结束、任务转入后台继续跑（这条流不会再收到它的事件），只允许被迟到的 task.done 改成 done / error。
+ */
 function isTaskGroupTerminal(status) {
-    return status === 'done' || status === 'error' || status === 'interrupted';
+    return status === 'done' || status === 'error' || status === 'interrupted' || status === 'background';
 }
 
 function setTaskGroupStatus(segment, status) {
@@ -541,10 +551,12 @@ function setTaskGroupStatus(segment, status) {
     if (status === 'done' || status === 'error' || status === 'interrupted') {
         segment.finishedAt = segment.finishedAt || Date.now();
     }
-    $(segment.groupEl).removeClass('is-running is-done is-error is-interrupted');
+    $(segment.groupEl).removeClass('is-running is-done is-error is-interrupted is-background');
     $(segment.groupEl).addClass('is-' + status);
     if (status === 'interrupted' && window.I18n) {
         segment.groupEl.setAttribute('title', I18n.t('msg.taskInterruptedHint'));
+    } else if (status === 'background' && window.I18n) {
+        segment.groupEl.setAttribute('title', I18n.t('msg.taskBackgroundHint'));
     } else {
         segment.groupEl.removeAttribute('title');
     }
@@ -594,9 +606,9 @@ function finalizeTaskGroups(sess, stopped) {
         if (!Object.prototype.hasOwnProperty.call(sess.taskSegments, taskId)) continue;
         var segment = sess.taskSegments[taskId];
         if (!segment || !segment.groupEl) continue;
-        // 非终态：Stop → interrupted（warn），否则 → done（绿勾）；error / interrupted 保留各自图标
+        // 非终态：Stop → interrupted（warn），否则 → done（绿勾）；error / interrupted / background 保留各自图标
         // 已由 task_done 提前结算的 segment 会走 status 短路，只刷新 meta
-        if (segment.status !== 'error' && segment.status !== 'interrupted') {
+        if (segment.status !== 'error' && segment.status !== 'interrupted' && segment.status !== 'background') {
             var settled = (stopped && !isTaskGroupTerminal(segment.status)) ? 'interrupted' : 'done';
             setTaskGroupStatus(segment, settled);
         }
@@ -610,7 +622,7 @@ function finalizeTaskGroups(sess, stopped) {
 
 /**
  * 处理后端 task_done WebEvent：子代理任务结束时立即结算对应 task-group。
- * status=error → 红叉（可附带错误文本）；interrupted（被停止）→ 警示图标；其它 → 绿勾。
+ * status=error → 红叉（可附带错误文本）；interrupted（被停止）→ 警示图标；background（本轮结束后继续在后台跑）→ 时钟；其它 → 绿勾。
  * 不依赖主流 done；主流 finalizeTaskGroups 仍作兜底。
  */
 function applyTaskDoneChunk(sess, chunk) {
@@ -622,7 +634,8 @@ function applyTaskDoneChunk(sess, chunk) {
     var segment = ensureStreamSegment(sess, chunk.taskId, chunk.taskDescription, chunk.agentName, false, chunk.parentCallId);
     if (!segment || !segment.taskId) return;
 
-    var status = (chunk.status === 'error' || chunk.status === 'interrupted') ? chunk.status : 'done';
+    var status = (chunk.status === 'error' || chunk.status === 'interrupted' || chunk.status === 'background')
+        ? chunk.status : 'done';
 
     if (status === 'error' && chunk.text) {
         // 异常正文写入 task-group，避免只有图标没有原因
@@ -842,6 +855,7 @@ function ensureStreamSegment(sess, taskId, taskDescription, agentName, fresh, pa
                 // 从 DOM 状态 class 恢复终态，避免已 done/error/interrupted 的分组被迟到 chunk 打回 running
                 status: existingGroup.classList.contains('is-error') ? 'error'
                     : existingGroup.classList.contains('is-interrupted') ? 'interrupted'
+                    : existingGroup.classList.contains('is-background') ? 'background'
                     : (existingGroup.classList.contains('is-done') ? 'done' : 'running'),
                 userToggled: false,
                 createdAt: now,

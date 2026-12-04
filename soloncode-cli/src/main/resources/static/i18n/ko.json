@@ -929,6 +929,8 @@
   "msg.taskRunning": " 실행 중, ",
   "msg.taskInterrupted": " 중단됨, ",
   "msg.taskInterruptedHint": "중단됨 (실행된 과정은 유지)",
+  "msg.taskBackground": " 백그라운드에서 실행 중, ",
+  "msg.taskBackgroundHint": "이번 턴이 끝난 뒤에도 백그라운드에서 계속 실행되며, 완료되면 결과가 자동으로 전달됩니다",
   "msg.thinking": "생각 중",
   "msg.waitingForApproval": "이 도구를 실행하기 위한 승인을 기다리는 중",
   "openapi.addBtn": "+ 서버 추가",

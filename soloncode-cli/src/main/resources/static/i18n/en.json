@@ -936,6 +936,8 @@
   "msg.taskRunning": " running, ",
   "msg.taskInterrupted": " interrupted, ",
   "msg.taskInterruptedHint": "Interrupted (progress so far is kept)",
+  "msg.taskBackground": " running in background, ",
+  "msg.taskBackgroundHint": "Keeps running in the background after this turn; the result arrives automatically when it finishes",
   "msg.thinking": "Thinking",
   "msg.waitingForApproval": "Waiting for approval to execute this tool",
   "openapi.addBtn": "+ Add Server",

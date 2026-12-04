@@ -1778,8 +1778,9 @@ function finishStream(sess) {
             }
         });
         // 空 task-group 仅可能由上一步移除最后一个 reason-group 产生，随即一并回收。
+        // 转入后台的组例外：子任务还没产生过程就随本轮结束，删掉它界面上就看不出曾启动过后台任务。
         $(doneRow).find('.task-group').each(function() {
-            if (!$(this).find('.task-group-body').children().length) {
+            if (!$(this).hasClass('is-background') && !$(this).find('.task-group-body').children().length) {
                 $(this).remove();
             }
         });
@@ -1982,7 +1983,7 @@ function replayLastTrace(sess, data, anchorRow) {
         /* 子代理过程：后端从子会话取回了子 trace，就像实时流那样还原成 task-group，
          * 并同样隐藏 task / task_start 主卡。取不到子会话（过期 / 未落盘）时不带 subtasks，退回普通工具卡。 */
         if (e.kind === 'tool' && e.subtasks && e.subtasks.length) {
-            replayed += replaySubtasks(sess, runId, e.subtasks, running, e.callId);
+            replayed += replaySubtasks(sess, runId, e.subtasks, running, e.callId, !!data.backgroundRunning);
             continue;
         }
 
@@ -2063,8 +2064,9 @@ function replayTraceEvent(sess, runId, reasonId, e, running, task) {
  *  - 实时流已建过该组（运行中刷新、WS 早于快照）：交给实时流继续，不重复回放；
  *  - 终态：success → 绿勾；failure → 红叉；仍是 running 而整轮已结束（进程中途退出）或因用户停止而失败
  *    （failureKind=cancelled/interrupted）= 被中断，落 warn，与主过程未完成的工具卡一致；
- *  - 仍在跑：不发 task.done，任务组保持运行中，之后的实时事件按 taskId 接在同一组后面。 */
-function replaySubtasks(sess, runId, subtasks, running, parentCallId) {
+ *  - 仍在跑：不发 task.done，任务组保持运行中，之后的实时事件按 taskId 接在同一组后面；
+ *  - 整轮已结束但本会话还有后台子任务在跑（backgroundLive）：仍是 running 的组按「转入后台」结算，不算被中断。 */
+function replaySubtasks(sess, runId, subtasks, running, parentCallId, backgroundLive) {
     // 先收尾主过程里当前组的思考块：后续内容进入 task-group，没有事件会再帮它停转
     finishReplayThinkingBlocks(sess);
 
@@ -2090,8 +2092,9 @@ function replaySubtasks(sess, runId, subtasks, running, parentCallId) {
 
         var stillRunning = st.status === 'running' && running;
         if (!stillRunning) {
+            var doneStatus = (st.status === 'running' && backgroundLive) ? 'background' : replayTaskDoneStatus(st);
             processWebEventNow(sess, makeReplayEvent(sess, runId, null, 'task.done',
-                { taskId: st.taskId, title: st.description, status: replayTaskDoneStatus(st) }, task));
+                { taskId: st.taskId, title: st.description, status: doneStatus }, task));
         }
         n++;
     }

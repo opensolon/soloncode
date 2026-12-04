@@ -929,6 +929,8 @@
   "msg.taskRunning": " u tijeku, ",
   "msg.taskInterrupted": " prekinuto, ",
   "msg.taskInterruptedHint": "Prekinuto (dosadašnji tok je sačuvan)",
+  "msg.taskBackground": " u pozadini, ",
+  "msg.taskBackgroundHint": "Nastavlja u pozadini nakon ovog kruga; rezultat stiže automatski po završetku",
   "msg.thinking": "Razmišljanje",
   "msg.waitingForApproval": "Čeka se odobrenje za izvršavanje ovog alata",
   "openapi.addBtn": "+ Dodaj server",

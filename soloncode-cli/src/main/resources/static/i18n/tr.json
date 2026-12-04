@@ -929,6 +929,8 @@
   "msg.taskRunning": " çalışıyor, ",
   "msg.taskInterrupted": " kesildi, ",
   "msg.taskInterruptedHint": "Kesildi (şimdiye kadarki ilerleme korunur)",
+  "msg.taskBackground": " arka planda çalışıyor, ",
+  "msg.taskBackgroundHint": "Bu turdan sonra arka planda çalışmaya devam ediyor; bittiğinde sonuç otomatik olarak gelir",
   "msg.thinking": "Düşünüyor",
   "msg.waitingForApproval": "Bu aracı çalıştırmak için onay bekleniyor",
   "openapi.addBtn": "+ Sunucu Ekle",

@@ -37,7 +37,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 一轮被取消或失败时，后端给还没结算的子任务组补发 task.done(interrupted)。
+ * 一轮结束时，后端给还没结算的子任务组补发 task.done：被取消为 interrupted，否则（后台子任务跨轮继续运行）为 background。
  *
  * <p>停止之后子代理事件不再下发，前端只能靠本页「是否点过停止」去猜：别的标签页、IM 或程序发起的停止，
  * 本页会把还在运行的组按完成结算（绿勾），刷新后才变成「被中断」。</p>
@@ -87,7 +87,7 @@ class WebRunTaskInterruptTest {
         pipeline.map(start("call-1", "task-b"));
         pipeline.map(end("call-1", "task-a"));
 
-        List<WebEvent<?>> dones = pipeline.interruptOpenTasks();
+        List<WebEvent<?>> dones = pipeline.settleOpenTasks(false);
         assertEquals(1, dones.size(), "已结束的组不补：" + dones);
         WebEvent<?> done = dones.get(0);
         assertEquals(WebEventNames.TASK_DONE, done.getEvent());
@@ -98,7 +98,7 @@ class WebRunTaskInterruptTest {
         assertEquals("explore", done.getAgentName());
         assertEquals("interrupted", ((TaskDonePayload) done.getPayload()).getStatus());
 
-        assertTrue(pipeline.interruptOpenTasks().isEmpty(), "只补一次");
+        assertTrue(pipeline.settleOpenTasks(false).isEmpty(), "只补一次");
     }
 
     @Test
@@ -109,8 +109,9 @@ class WebRunTaskInterruptTest {
         pipeline.map(end("call-1", "task-a"));
         pipeline.map(start("call-2", "task-a"));
 
-        List<WebEvent<?>> dones = pipeline.interruptOpenTasks();
+        List<WebEvent<?>> dones = pipeline.settleOpenTasks(true);
         assertEquals(1, dones.size(), dones.toString());
+        assertEquals("background", ((TaskDonePayload) dones.get(0).getPayload()).getStatus());
         assertEquals("call-2", dones.get(0).getParentCallId());
     }
 
@@ -121,16 +122,18 @@ class WebRunTaskInterruptTest {
     }
 
     @Test
-    void failedRunEmitsInterruptedDone() throws Exception {
+    void failedRunMovesOpenGroupsToBackground() throws Exception {
+        // 失败的一轮同样只收尾不停任务（宿主认领唤醒）：后台子任务继续跑
         List<String> emitted = runFinished(outcome(RunOutcome.End.FAILED, null));
-        assertTrue(emitted.contains(WebEventNames.TASK_DONE + ":interrupted"), emitted.toString());
+        assertTrue(emitted.contains(WebEventNames.TASK_DONE + ":background"), emitted.toString());
     }
 
     @Test
-    void completedRunInterruptsBackgroundLeftovers() throws Exception {
-        // 正常完成时还开着的组只可能是随这一轮结束被取消的后台子任务（task_start）：同样补「被中断」
+    void completedRunMovesOpenGroupsToBackground() throws Exception {
+        // 正常完成时还开着的组是跨轮继续运行的后台子任务（task_start）：不能标被中断，否则成功的任务显示为警示
         List<String> emitted = runFinished(outcome(RunOutcome.End.COMPLETED, null));
-        assertTrue(emitted.contains(WebEventNames.TASK_DONE + ":interrupted"), "后台子任务随轮次结束被取消，应补：" + emitted);
+        assertTrue(emitted.contains(WebEventNames.TASK_DONE + ":background"), emitted.toString());
+        assertFalse(emitted.contains(WebEventNames.TASK_DONE + ":interrupted"), emitted.toString());
     }
 
     /** 本轮有一个已开始、未结束的子任务组，然后以 outcome 结束：返回下发给前端的事件（task.done 带状态） */

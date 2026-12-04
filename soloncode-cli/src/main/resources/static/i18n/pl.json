@@ -929,6 +929,8 @@
   "msg.taskRunning": " w toku, ",
   "msg.taskInterrupted": " przerwano, ",
   "msg.taskInterruptedHint": "Przerwano (dotychczasowy przebieg zachowany)",
+  "msg.taskBackground": " w tle, ",
+  "msg.taskBackgroundHint": "Działa dalej w tle po tej rundzie; wynik dotrze automatycznie po zakończeniu",
   "msg.thinking": "Myślenie",
   "msg.waitingForApproval": "Oczekiwanie na autoryzację wykonania tego narzędzia",
   "openapi.addBtn": "+ Dodaj serwer",

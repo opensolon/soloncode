@@ -929,6 +929,8 @@
   "msg.taskRunning": " กำลังทำงาน, ",
   "msg.taskInterrupted": " ถูกขัดจังหวะ, ",
   "msg.taskInterruptedHint": "ถูกขัดจังหวะ (เก็บความคืบหน้าที่ทำไปแล้ว)",
+  "msg.taskBackground": " ทำงานเบื้องหลัง, ",
+  "msg.taskBackgroundHint": "ทำงานต่อในเบื้องหลังหลังจบรอบนี้ ผลลัพธ์จะส่งมาให้อัตโนมัติเมื่อเสร็จ",
   "msg.thinking": "กำลังคิด",
   "msg.waitingForApproval": "กำลังรอการอนุมัติเพื่อดำเนินการเครื่องมือนี้",
   "openapi.addBtn": "+ เพิ่มเซิร์ฟเวอร์",

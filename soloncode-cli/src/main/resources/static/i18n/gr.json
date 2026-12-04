@@ -929,6 +929,8 @@
   "msg.taskRunning": " εκτελείται, ",
   "msg.taskInterrupted": " διακόπηκε, ",
   "msg.taskInterruptedHint": "Διακόπηκε (η πρόοδος διατηρείται)",
+  "msg.taskBackground": " εκτελείται στο παρασκήνιο, ",
+  "msg.taskBackgroundHint": "Συνεχίζει στο παρασκήνιο μετά από αυτόν τον γύρο· το αποτέλεσμα φτάνει αυτόματα όταν ολοκληρωθεί",
   "msg.thinking": "Σκέψη",
   "msg.waitingForApproval": "Αναμονή έγκρισης για την εκτέλεση αυτού του εργαλείου",
   "openapi.addBtn": "+ Προσθήκη διακομιστή",

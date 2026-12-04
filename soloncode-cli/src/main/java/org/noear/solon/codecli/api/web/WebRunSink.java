@@ -40,7 +40,7 @@ import org.slf4j.LoggerFactory;
  *   <li>第一次输出（reply 或 prepare）时复位后端 done 门与前端流门（system.reset）：调度窗口内就被取消、
  *       又没有回执的一轮根本不开始，只补一个 done；</li>
  *   <li>prepare：会话模型回写、装配 SAEP 管道（推理强度、图片拦截器、cwd）；</li>
- *   <li>finished：取消或失败时先给未结算的子任务组补 task.done(interrupted)；失败补 IM 终态；
+ *   <li>finished：先给未结算的子任务组补 task.done（被取消为 interrupted，否则为 background）；失败补 IM 终态；
  *       用户停止且已开流时发 error → IM 取消回执 → trace；最后发 done 并释放管道。</li>
  * </ul>
  *
@@ -128,11 +128,11 @@ final class WebRunSink implements RunSink {
                 begin(); // 开流前失败：先解封前端流门，错误才看得见
             }
             if (pipeline != null) {
-                // 停止后子代理事件不再下发：未结算的子任务组由后端明确标为被中断（不受停止屏障影响，广播到所有页面），
-                // 不靠发起停止的那个页面自己猜；先于 error / trace / done，组先结算。
-                // 正常完成也要补：后台子任务（task_start）没取回的随这一轮结束被取消，它的结束事件不再转发
+                // 未结算的子任务组由后端明确结算（广播到所有页面，不靠发起停止的那个页面自己猜）；先于 error / trace / done。
+                // 被取消：子任务随之停下 → 被中断。没被取消（完成或失败）：Web 会话由宿主认领唤醒（programRuns），
+                // 后台子任务（task_start）跨轮继续运行、结束事件不再转发到这条流 → 转入后台，结果以自动通知开出新一轮。
                 // （同步 task 在本轮内一定已结算，不会留在这里）
-                for (WebEvent<?> e : pipeline.interruptOpenTasks()) {
+                for (WebEvent<?> e : pipeline.settleOpenTasks(outcome.isCancelled() == false)) {
                     gate.emitToClient(ctx, sessionId, e);
                 }
             }

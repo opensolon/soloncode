@@ -929,6 +929,8 @@
   "msg.taskRunning": " kører, ",
   "msg.taskInterrupted": " afbrudt, ",
   "msg.taskInterruptedHint": "Afbrudt (fremskridt indtil nu bevares)",
+  "msg.taskBackground": " kører i baggrunden, ",
+  "msg.taskBackgroundHint": "Fortsætter i baggrunden efter denne runde; resultatet leveres automatisk, når den er færdig",
   "msg.thinking": "Tænker",
   "msg.waitingForApproval": "Venter på godkendelse for at udføre dette værktøj",
   "openapi.addBtn": "+ Tilføj server",

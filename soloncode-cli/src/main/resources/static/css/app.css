@@ -635,6 +635,7 @@ body {
 .tool-status-icon.done { background: var(--color-success); color: #fff; border: none; animation: none; }
 .tool-status-icon.warn { background: var(--color-warning); color: #fff; border: none; animation: none; }
 .tool-status-icon.reject { background: var(--color-danger); color: #fff; border: none; animation: none; }
+.tool-status-icon.background { background: var(--text-tertiary); color: #fff; border: none; animation: none; }
 .tool-card.hitl-pending { border: 1px solid var(--color-warning); }
 .tool-card .hitl-card-actions { display: flex; gap: 10px; padding: 0 12px 12px; }
 .tool-card-title-group { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; overflow: hidden; }

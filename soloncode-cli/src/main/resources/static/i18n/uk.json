@@ -929,6 +929,8 @@
   "msg.taskRunning": " виконується, ",
   "msg.taskInterrupted": " перервано, ",
   "msg.taskInterruptedHint": "Перервано (виконану частину збережено)",
+  "msg.taskBackground": " виконується у фоні, ",
+  "msg.taskBackgroundHint": "Продовжує роботу у фоні після цього ходу; результат надійде автоматично після завершення",
   "msg.thinking": "Мислення",
   "msg.waitingForApproval": "Очікування схвалення для виконання цього інструмента",
   "openapi.addBtn": "+ Додати сервер",

@@ -936,6 +936,8 @@
   "msg.taskRunning": " 运行中，",
   "msg.taskInterrupted": " 已中断，",
   "msg.taskInterruptedHint": "已中断（保留已执行的过程）",
+  "msg.taskBackground": " 后台运行中，",
+  "msg.taskBackgroundHint": "本轮已结束，任务仍在后台运行，完成后结果会自动送达",
   "msg.thinking": "思考",
   "msg.waitingForApproval": "等待授权以执行该工具",
   "openapi.addBtn": "+ 添加服务器",

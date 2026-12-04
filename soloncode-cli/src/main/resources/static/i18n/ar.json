@@ -929,6 +929,8 @@
   "msg.taskRunning": " قيد التشغيل، ",
   "msg.taskInterrupted": " تمت مقاطعتها، ",
   "msg.taskInterruptedHint": "تمت المقاطعة (يُحتفظ بالتقدم المُنجز)",
+  "msg.taskBackground": " يعمل في الخلفية، ",
+  "msg.taskBackgroundHint": "يعمل في الخلفية بعد انتهاء هذه الجولة، وستصل النتيجة تلقائيًا عند الانتهاء",
   "msg.thinking": "تفكير",
   "msg.waitingForApproval": "في انتظار الموافقة لتنفيذ هذه الأداة",
   "openapi.addBtn": "+ إضافة خادم",

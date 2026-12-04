@@ -268,8 +268,8 @@ public class SessionManager implements AgentSessionProvider {
     /**
      * 普通会话（非子任务）：清空时连带删除本会话目录下的 {@code subtasks/}（子任务会话存放位置属宿主约定）。
      *
-     * <p>不判断是否还有子任务在跑：会话忙时 {@code /clear} 本就进不来；父流已中断、子任务线程还没停的极端情况下，
-     * 它结束时会把自己的目录写回来，由过期清理兜底。删除失败同样留给过期清理，不影响清空本身。
+     * <p>不判断是否还有子任务在跑：会话忙时 {@code /clear} 本就进不来；跨轮存活的后台子任务由 {@code ClearCommand}
+     * 在清空前停下并等它退出（最多 10 秒）。等不到（卡在不可中断的操作上）的极端情况下，它结束时会把自己的目录写回来，由过期清理兜底。删除失败同样留给过期清理，不影响清空本身。
      * 软链接只删链接本身。子任务会话与旧版平铺的子会话仍是普通 {@link FileAgentSession}，不走这里。</p>
      */
     private static final class HostSession extends FileAgentSession {

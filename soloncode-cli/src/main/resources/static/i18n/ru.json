@@ -929,6 +929,8 @@
   "msg.taskRunning": " выполняется, ",
   "msg.taskInterrupted": " прервано, ",
   "msg.taskInterruptedHint": "Прервано (выполненная часть сохранена)",
+  "msg.taskBackground": " выполняется в фоне, ",
+  "msg.taskBackgroundHint": "Продолжает работу в фоне после этого хода; результат придёт автоматически по завершении",
   "msg.thinking": "Размышление",
   "msg.waitingForApproval": "Ожидание разрешения на выполнение этого инструмента",
   "openapi.addBtn": "+ Добавить сервер",

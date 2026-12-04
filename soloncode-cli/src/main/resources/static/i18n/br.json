@@ -929,6 +929,8 @@
   "msg.taskRunning": " em execução, ",
   "msg.taskInterrupted": " interrompida, ",
   "msg.taskInterruptedHint": "Interrompida (o progresso é mantido)",
+  "msg.taskBackground": " em segundo plano, ",
+  "msg.taskBackgroundHint": "Continua em segundo plano após esta rodada; o resultado chega automaticamente ao terminar",
   "msg.thinking": "Pensando",
   "msg.waitingForApproval": "Aguardando aprovação para executar esta ferramenta",
   "openapi.addBtn": "+ Adicionar Servidor",

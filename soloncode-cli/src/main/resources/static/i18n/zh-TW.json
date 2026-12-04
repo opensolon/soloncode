@@ -929,6 +929,8 @@
   "msg.taskRunning": " 執行中，",
   "msg.taskInterrupted": " 已中斷，",
   "msg.taskInterruptedHint": "已中斷（保留已執行的過程）",
+  "msg.taskBackground": " 背景執行中，",
+  "msg.taskBackgroundHint": "本輪已結束，任務仍在背景執行，完成後結果會自動送達",
   "msg.thinking": "思考",
   "msg.waitingForApproval": "等待授權以執行該工具",
   "openapi.addBtn": "+ 新增伺服器",

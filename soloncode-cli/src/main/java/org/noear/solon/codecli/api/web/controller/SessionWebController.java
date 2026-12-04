@@ -772,7 +772,7 @@ public class SessionWebController extends AbstractWebController {
      * 前端随即退回原有纯文本渲染，因此不会影响历史加载主路径。</p>
      *
      * @param sessionId 会话 ID
-     * @return {@code {aligned, running, runId, turns[], truncated}}
+     * @return {@code {aligned, running, backgroundRunning, runId, turns[], truncated}}
      */
     @Get
     @Mapping("/web/chat/messages/last-trace")
@@ -792,6 +792,8 @@ public class SessionWebController extends AbstractWebController {
 
             Map<String, Object> data = LAST_TRACE_SERVICE.buildLastTrace(session, running, lastUserMsg,
                     engine.getSessionProvider());
+            // 本轮已结束、后台子任务还在跑（跨轮存活）：前端把回放里仍是 running 的组标为「转入后台」，不是被中断
+            data.put("backgroundRunning", running == false && engine.status(session).getRunningSubtaskCount() > 0);
             return Result.succeed(data);
         } catch (Throwable e) {
             // 回放属于增强能力，失败即静默降级，不能让它影响会话切换

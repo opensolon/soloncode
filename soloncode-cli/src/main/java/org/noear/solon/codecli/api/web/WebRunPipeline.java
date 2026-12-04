@@ -96,14 +96,17 @@ public final class WebRunPipeline {
     }
 
     /**
-     * 本轮结束时（被取消、失败，或正常完成但有随轮次结束被取消的后台子任务），给还没结算的子任务组各补一个
-     * status=interrupted 的 task.done（取出即清空，只补一次）。
+     * 本轮结束时给还没结算的子任务组各补一个 task.done（取出即清空，只补一次）。
      *
      * <p>停止之后子代理的事件不再下发，前端只能靠本页「是否点过停止」去猜：别的标签页、IM 或程序发起的停止，
      * 本页会把还在运行的组按完成结算（绿勾），刷新后才变成「被中断」。由后端明确告知，所有页面一致，
-     * 也与回放同一口径（回放里未结束的子任务同样显示为被中断）。</p>
+     * 也与回放同一口径。</p>
+     *
+     * @param background true = 本轮没被取消：Web 会话由宿主认领唤醒，后台子任务（task_start）跨轮继续运行，
+     *                   标 {@link #TASK_STATUS_BACKGROUND}（结束后以自动通知开出新一轮）；
+     *                   false = 本轮被取消，子任务随之停下，标 {@link #TASK_STATUS_INTERRUPTED}
      */
-    public List<WebEvent<?>> interruptOpenTasks() {
+    public List<WebEvent<?>> settleOpenTasks(boolean background) {
         List<WebEvent<?>> out = new ArrayList<>(openTasks.size());
         for (WebEvent<?> start : openTasks.values()) {
             Object payload = start.getPayload();
@@ -112,7 +115,7 @@ public final class WebRunPipeline {
                     .taskId(start.getTaskId())
                     .parentTaskId(sp == null ? null : sp.getParentTaskId())
                     .title(sp == null ? start.getTaskDescription() : sp.getTitle())
-                    .status(TASK_STATUS_INTERRUPTED)
+                    .status(background ? TASK_STATUS_BACKGROUND : TASK_STATUS_INTERRUPTED)
                     .build());
             done.setSessionId(start.getSessionId());
             done.setRunId(start.getRunId());
@@ -126,8 +129,11 @@ public final class WebRunPipeline {
         return out;
     }
 
-    /** task.done 的「被中断」状态（前端 applyTaskDoneChunk 认 done / error / interrupted） */
+    /** task.done 的「被中断」状态（前端 applyTaskDoneChunk 认 done / error / interrupted / background） */
     static final String TASK_STATUS_INTERRUPTED = "interrupted";
+
+    /** task.done 的「转入后台继续运行」状态（本轮已结束、任务还在跑，前端显示为后台运行中，不删空组） */
+    static final String TASK_STATUS_BACKGROUND = "background";
 
     /**
      * 流失败的 IM 终态（与成功终态共用去重门，并隔离旧请求的错误）。
