@@ -115,6 +115,7 @@
   "btn.send": "发送",
   "btn.stopGeneration": "停止生成",
   "chat.inputPlaceholder": "随便问...",
+  "chat.taskNotice": "后台子任务已完成",
   "common.back": "返回",
   "common.cancel": "取消",
   "common.close": "关闭",

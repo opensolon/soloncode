@@ -112,6 +112,7 @@
   "btn.send": "送信",
   "btn.stopGeneration": "生成を停止",
   "chat.inputPlaceholder": "なんでも聞いてください...",
+  "chat.taskNotice": "バックグラウンドのサブタスクが完了しました",
   "common.back": "戻る",
   "common.cancel": "キャンセル",
   "common.close": "閉じる",

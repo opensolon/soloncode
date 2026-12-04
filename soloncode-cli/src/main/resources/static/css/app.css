@@ -542,6 +542,13 @@ body {
 .msg-row.user.steer .user-continue-btn,
 .msg-row.user.steer .user-del-btn { display: none !important; }
 
+/* 后台子任务完成通知：框架自动发出，折叠成一行淡色提示，展开可看结果；不提供重发/继续/删除 */
+.msg-row.user.task-notice .msg-bubble { background: transparent; border: 1px dashed var(--border-color, #ddd); opacity: .85; font-size: 12px; }
+.msg-row.user.task-notice summary { cursor: pointer; color: var(--text-secondary, #888); }
+.msg-row.user.task-notice .rerun-btn,
+.msg-row.user.task-notice .user-continue-btn,
+.msg-row.user.task-notice .user-del-btn { display: none !important; }
+
 /* 运行中插话（实时路径）：作为 AI 流式气泡内的一个流片段节点就地展示。
    弱于正文：左侧 accent 竖线 + 淡底，表明“这是用户插入的，不是模型输出”。
    不复用 .msg-bubble，避免继承气泡宽度约束；margin 由 .main-stream-segment > * 置 0。 */

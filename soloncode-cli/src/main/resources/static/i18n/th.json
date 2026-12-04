@@ -114,6 +114,7 @@
   "btn.send": "ส่ง",
   "btn.stopGeneration": "หยุดการสร้าง",
   "chat.inputPlaceholder": "ถามอะไรก็ได้...",
+  "chat.taskNotice": "งานเบื้องหลังเสร็จสิ้นแล้ว",
   "common.back": "กลับ",
   "common.cancel": "ยกเลิก",
   "common.close": "ปิด",

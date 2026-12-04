@@ -112,6 +112,7 @@
   "btn.send": "Надіслати",
   "btn.stopGeneration": "Зупинити генерацію",
   "chat.inputPlaceholder": "Запитайте що завгодно...",
+  "chat.taskNotice": "Фонові завдання завершено",
   "common.back": "Назад",
   "common.cancel": "Скасувати",
   "common.close": "Закрити",

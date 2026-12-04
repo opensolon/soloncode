@@ -112,6 +112,7 @@
   "btn.send": "Wyślij",
   "btn.stopGeneration": "Zatrzymaj generowanie",
   "chat.inputPlaceholder": "Zapytaj o cokolwiek...",
+  "chat.taskNotice": "Zadania w tle zakończone",
   "common.back": "Wstecz",
   "common.cancel": "Anuluj",
   "common.close": "Zamknij",

@@ -112,6 +112,7 @@
   "btn.send": "Send",
   "btn.stopGeneration": "Stop generering",
   "chat.inputPlaceholder": "Spørg om hvad som helst...",
+  "chat.taskNotice": "Baggrundsopgaver fuldført",
   "common.back": "Tilbage",
   "common.cancel": "Annuller",
   "common.close": "Luk",

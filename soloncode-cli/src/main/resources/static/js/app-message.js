@@ -44,6 +44,8 @@ function updateUserRerunButtons(container) {
  * STEER_SOURCE 仅用于识别（判断该行是不是插话），比较前统一转小写，
  * 从而一次覆盖「历史走 sourceLabel」与「实时兜底走 source」两条路。 */
 var STEER_SOURCE = 'steer';
+/* 后台子任务完成通知的来源（对应 TaskTalent.SOURCE_TASK_NOTICE）：折叠成一行提示，不当用户消息展示 */
+var TASK_NOTICE_SOURCE = 'task_notification';
 /* 纯前端产生的插话（appendSteerNote / 无 AI 气泡时的回落行）没有服务端标签，用此兜底 */
 var STEER_SOURCE_LABEL = 'Steer';
 /* Web 端直接输入不展示来源徽标（对应后端 WebEvent.SOURCE_LABEL_WEB） */
@@ -60,11 +62,14 @@ function appendUserMessage(sess, text, imageDataUrls, fileAttachments, createdAt
     // 来源键：历史加载传后端 sourceLabel（"WeChat"/"steer"…），实时推送传 sourceLabel 或原始 source。
     // 仅用于判定（是否插话、是否 Web 自家输入），展示始终用未加工的 sourceLabel
     var sourceKey = sourceLabel ? String(sourceLabel).toLowerCase() : '';
+    // 后台子任务完成通知：框架自动发出的，不是用户的话。折叠成一行提示，不显示来源标签
+    var isTaskNotice = sourceKey === TASK_NOTICE_SOURCE;
+    if (isTaskNotice) sourceLabel = null;
     // 插话归一：两路（sourceKey 命中 / 实时的 isSteer）在此汇聚为同一种 data-steer 行为与样式
     if (sourceKey === STEER_SOURCE) isSteer = true;
     // 服务端给了标签就照原样显示；仅前端自造的插话行（无标签可用）才回落到常量
     if (isSteer && !sourceLabel) sourceLabel = STEER_SOURCE_LABEL;
-    var row = $('<div>').addClass('msg-row user' + (isSteer ? ' steer' : ''))[0];
+    var row = $('<div>').addClass('msg-row user' + (isSteer ? ' steer' : '') + (isTaskNotice ? ' task-notice' : ''))[0];
     row.setAttribute('data-user-msg-idx', sess.userMsgCounter++);
     row.setAttribute('data-session-id', sess.sessionId);
     if (isSteer) row.setAttribute('data-steer', '1');
@@ -121,7 +126,14 @@ function appendUserMessage(sess, text, imageDataUrls, fileAttachments, createdAt
     var span = $('<span>').addClass('user-msg-text md-content')[0];
     span.setAttribute('data-md-raw', text);
     span.innerHTML = renderMd(text);
-    $(bubble).append(span);
+    if (isTaskNotice) {
+        var details = $('<details>').addClass('task-notice-body')[0];
+        var summary = $('<summary>').text(window.I18n ? I18n.t('chat.taskNotice') : 'Background tasks finished')[0];
+        $(details).append(summary).append(span);
+        $(bubble).append(details);
+    } else {
+        $(bubble).append(span);
+    }
     if (typeof addCodeBlockButtons === 'function') addCodeBlockButtons(span);
     if (typeof highlightCodeBlocks === 'function') highlightCodeBlocks(span);
     if (typeof processMermaidBlocks === 'function') processMermaidBlocks(span);

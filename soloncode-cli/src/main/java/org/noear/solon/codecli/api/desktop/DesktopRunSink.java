@@ -25,7 +25,9 @@ import org.noear.solon.ai.agent.react.task.ToolCallStartEvent;
 import org.noear.solon.ai.chat.ChatModel;
 import org.noear.solon.ai.chat.prompt.Prompt;
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.hitl.HitlCard;
+import org.noear.solon.ai.harness.host.HostInput;
 import org.noear.solon.ai.harness.host.HostRun;
 import org.noear.solon.ai.harness.host.RunOutcome;
 import org.noear.solon.ai.harness.host.RunPrep;
@@ -88,6 +90,10 @@ final class DesktopRunSink implements RunSink {
             gate.streamHub.subscribe(sessionId, socket);
         } else {
             gate.streamHub.begin(sessionId, socket);
+            if (isTaskNotice(run.getInput())) {
+                // 后台子任务完成通知开的一轮：前端没有发过消息，据此开一条助手消息接收本轮（通知正文不展示）
+                emit(new ONode().set("type", "task_notice").set("sessionId", sessionId));
+            }
         }
     }
 
@@ -192,6 +198,11 @@ final class DesktopRunSink implements RunSink {
 
     private void emit(ONode node) {
         gate.streamHub.emit(sessionId, node.toJson());
+    }
+
+    /** 是否后台子任务完成通知（来源通道 {@link TaskTalent#SOURCE_TASK_NOTICE}） */
+    static boolean isTaskNotice(HostInput input) {
+        return input != null && TaskTalent.SOURCE_TASK_NOTICE.equals(input.getOrigin().getChannel());
     }
 
     static ONode doneEvent(String sessionId, String model, long totalTokens, long elapsedMs) {

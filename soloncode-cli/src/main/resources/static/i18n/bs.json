@@ -112,6 +112,7 @@
   "btn.send": "Pošalji",
   "btn.stopGeneration": "Zaustavi generiranje",
   "chat.inputPlaceholder": "Pitajte bilo što...",
+  "chat.taskNotice": "Pozadinski zadaci završeni",
   "common.back": "Nazad",
   "common.cancel": "Odustani",
   "common.close": "Zatvori",

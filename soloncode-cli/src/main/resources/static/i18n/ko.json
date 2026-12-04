@@ -112,6 +112,7 @@
   "btn.send": "보내기",
   "btn.stopGeneration": "생성 중지",
   "chat.inputPlaceholder": "무엇이든 물어보세요...",
+  "chat.taskNotice": "백그라운드 하위 작업 완료",
   "common.back": "뒤로",
   "common.cancel": "취소",
   "common.close": "닫기",

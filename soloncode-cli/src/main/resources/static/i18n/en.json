@@ -115,6 +115,7 @@
   "btn.send": "Send",
   "btn.stopGeneration": "Stop Generation",
   "chat.inputPlaceholder": "Ask anything...",
+  "chat.taskNotice": "Background tasks finished",
   "common.back": "Back",
   "common.cancel": "Cancel",
   "common.close": "Close",

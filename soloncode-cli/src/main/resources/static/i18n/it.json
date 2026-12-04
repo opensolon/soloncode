@@ -112,6 +112,7 @@
   "btn.send": "Invia",
   "btn.stopGeneration": "Interrompi generazione",
   "chat.inputPlaceholder": "Chiedi qualsiasi cosa...",
+  "chat.taskNotice": "Attività in background completate",
   "common.back": "Indietro",
   "common.cancel": "Annulla",
   "common.close": "Chiudi",

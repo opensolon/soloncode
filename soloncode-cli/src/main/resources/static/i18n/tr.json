@@ -112,6 +112,7 @@
   "btn.send": "Gönder",
   "btn.stopGeneration": "Üretimi Durdur",
   "chat.inputPlaceholder": "Bir şey sorun...",
+  "chat.taskNotice": "Arka plan görevleri tamamlandı",
   "common.back": "Geri",
   "common.cancel": "İptal",
   "common.close": "Kapat",

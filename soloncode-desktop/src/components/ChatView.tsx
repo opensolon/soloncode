@@ -1044,6 +1044,9 @@ export function ChatView({ currentConversation, plugins, workspacePath, projectN
   }, [backendPort, currentConversation.id]);
 
   // 有序 segment 列表 �?保留 think/action/text 的真实交错顺�?
+  /** 后台子任务完成通知开出的一轮：助手消息开头的提示行（通知正文给模型看，不展示） */
+  const TASK_NOTICE_MARK = '> 后台子任务已完成，继续处理\n\n';
+
   type AccSegment =
     | { type: 'THINK'; text: string }
     | { type: 'TEXT'; text: string; agentName?: string }
@@ -1890,6 +1893,27 @@ export function ChatView({ currentConversation, plugins, workspacePath, projectN
             void flushAssistantPersistence(msgSessionId);
           }
         }
+        return;
+      }
+
+      // 后台子任务完成通知开的一轮（不是用户发的）：开一条新的助手消息接收本轮输出，开头放一行提示；
+      // 之后的过程事件与 done 走常规路径（没有待保存的用户消息，只保存助手消息）
+      if (data.type === 'task_notice') {
+        const segments: AccSegment[] = [{ type: 'TEXT', text: TASK_NOTICE_MARK }];
+        backgroundContentBySessionRef.current.set(msgSessionId, segments);
+        if (isCurrentSession) {
+          clearStreamQueue(msgSessionId);
+          accumulatedContentRef.current = segments;
+          assistantMsgIdRef.current = Date.now() + Math.floor(Math.random() * 1000);
+          thinkingStartedAtBySessionRef.current.set(msgSessionId, Date.now());
+          isStreamingRef.current = true;
+          streamingSessionIdRef.current = msgSessionId;
+          setIsLoading(true);
+          startLoadingTimer();
+          scheduleMessageUpdate();
+        }
+        scheduleAssistantPersistence(msgSessionId);
+        onSessionRunStateChangeRef.current?.(msgSessionId, 'running');
         return;
       }
 

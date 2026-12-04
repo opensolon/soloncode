@@ -112,6 +112,7 @@
   "btn.send": "إرسال",
   "btn.stopGeneration": "إيقاف التوليد",
   "chat.inputPlaceholder": "اسأل أي شيء...",
+  "chat.taskNotice": "اكتملت المهام في الخلفية",
   "common.back": "رجوع",
   "common.cancel": "إلغاء",
   "common.close": "إغلاق",

@@ -16,6 +16,7 @@
 package org.noear.solon.codecli.api.web;
 
 import org.noear.solon.ai.agent.AgentSession;
+import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.command.ParsedCommand;
 import org.noear.solon.ai.harness.hitl.HitlCard;
 import org.noear.solon.ai.harness.host.HostRun;
@@ -85,6 +86,10 @@ final class WebHostSink implements HostSink {
             InputOrigin o = input.getQueueItem().getOrigin();
             gate.emitToClient(ctx, input.getSessionId(),
                     WebEvent.ofUserInput(input.getQueueItem().getId(), input.getText(), o == null ? null : o.getChannel()));
+        } else if (input.getDisposition() == Disposition.STARTED
+                && TaskTalent.SOURCE_TASK_NOTICE.equals(input.getOrigin().getChannel())) {
+            // 后台子任务完成通知开的一轮：前端没有本地上屏，补一条（前端按来源折叠成提示行，并据此接收本轮的流）
+            gate.emitToClient(ctx, input.getSessionId(), WebEvent.ofUserInput(input.getText(), input.getOrigin().getChannel()));
         } else if (WebInputAttrs.isEcho(input)) {
             gate.emitToClient(ctx, input.getSessionId(), WebEvent.ofUserInput(input.getText(), input.getOrigin().getChannel()));
             // IM 侧感知补齐：受理后给来源端一条「已收到」；斜杠命令自带回执，不重复提示

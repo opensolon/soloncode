@@ -112,6 +112,7 @@
   "btn.send": "Enviar",
   "btn.stopGeneration": "Parar Geração",
   "chat.inputPlaceholder": "Pergunte qualquer coisa...",
+  "chat.taskNotice": "Tarefas em segundo plano concluídas",
   "common.back": "Voltar",
   "common.cancel": "Cancelar",
   "common.close": "Serrañ",

@@ -148,6 +148,10 @@ final class DesktopHostSink implements HostSink {
 
     @Override
     public void deferred(HostInput input, int position) {
+        if (DesktopRunSink.isTaskNotice(input)) {
+            // 后台子任务完成通知不是用户输入：排队不提示
+            return;
+        }
         // 会话忙，已入积压：只回执排队位置，当前一轮结束后框架续发
         send(input, new ONode().set("type", "command")
                 .set("sessionId", input.getSessionId())

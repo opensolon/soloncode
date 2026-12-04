@@ -112,6 +112,7 @@
   "btn.send": "Senden",
   "btn.stopGeneration": "Generierung stoppen",
   "chat.inputPlaceholder": "Fragen Sie alles...",
+  "chat.taskNotice": "Hintergrundaufgaben abgeschlossen",
   "common.back": "Zurück",
   "common.cancel": "Abbrechen",
   "common.close": "Schließen",

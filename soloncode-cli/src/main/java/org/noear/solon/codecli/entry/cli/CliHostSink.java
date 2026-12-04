@@ -122,6 +122,10 @@ class CliHostSink implements HostSink {
 
     @Override
     public void deferred(HostInput input, int position) {
+        if (TaskTalent.SOURCE_TASK_NOTICE.equals(input.getOrigin().getChannel())) {
+            // 后台子任务完成通知不是用户输入：排队不提示
+            return;
+        }
         println("当前任务正在执行，已加入队列（第 " + position + " 位）");
     }
 
