@@ -167,8 +167,6 @@
   "form.type": "类型",
   "form.update": "更新",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "压缩触发消息数",
-  "general.conversation.compressionMsgsPlaceholder": "100（默认）",
   "general.conversation.compressionPct": "压缩触发上下文占比(%)",
   "general.conversation.compressionPctPlaceholder": "75（默认）",
   "general.conversation.desc": "历史窗口控制新指令时使用几条历史消息；压缩策略控制对话上下文的自动压缩，防止超出模型窗口限制",

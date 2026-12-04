@@ -418,7 +418,6 @@
                 var historyMode = d.historyMode || '';
                 $('#generalHistoryMode').val(Object.prototype.hasOwnProperty.call(HISTORY_MODE_HINT_KEYS, historyMode) ? historyMode : '');
                 updateHistoryModeUI();
-                $('#generalCompressionMsgs').val((d.compressionThresholdMessages ?? d.summaryWindowSize) != null ? formatNum(d.compressionThresholdMessages ?? d.summaryWindowSize) : '');
                 $('#generalCompressionPct').val(d.compressionThresholdPercent != null ? formatNum(d.compressionThresholdPercent) : '');
                 $('#generalSandboxMode').prop('checked', !!d.sandboxMode);
                 $('#generalSandboxAllowUserHome').prop('checked', d.sandboxAllowUserHome !== false);
@@ -518,7 +517,6 @@
         var bodyObj = {
             sessionWindowSize: parseNumStr($('#generalSessionWindowSize').val().trim()),
             historyMode: $('#generalHistoryMode').val() || null,
-            compressionThresholdMessages: parseNumStr($('#generalCompressionMsgs').val().trim()),
             compressionThresholdPercent: parseNumStr($('#generalCompressionPct').val().trim()),
             sandboxMode: $('#generalSandboxMode').is(':checked'),
             sandboxAllowUserHome: $('#generalSandboxAllowUserHome').is(':checked'),

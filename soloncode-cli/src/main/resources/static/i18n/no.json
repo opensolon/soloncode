@@ -164,8 +164,6 @@
   "form.type": "Type",
   "form.update": "Oppdater",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Komprimering utløses (meldinger)",
-  "general.conversation.compressionMsgsPlaceholder": "100 (standard)",
   "general.conversation.compressionPct": "Komprimering utløses (kontekst %)",
   "general.conversation.compressionPctPlaceholder": "75 (standard)",
   "general.conversation.desc": "Historikkvinduet styrer hvor mange tidligere meldinger som brukes per forespørsel; komprimeringsstrategien styrer automatisk komprimering av samtalekonteksten for å hindre at modellens vindusgrense overskrides",

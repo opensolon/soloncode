@@ -164,8 +164,6 @@
   "form.type": "Vrsta",
   "form.update": "Ažuriraj",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Broj poruka za pokretanje kompresije",
-  "general.conversation.compressionMsgsPlaceholder": "100 (zadano)",
   "general.conversation.compressionPct": "Postotak konteksta za pokretanje kompresije (%)",
   "general.conversation.compressionPctPlaceholder": "75 (zadano)",
   "general.conversation.desc": "Prozor historije kontrolira koliko se prošlih poruka koristi za nove instrukcije; strategija kompresije kontrolira automatsku kompresiju konteksta razgovora kako bi se spriječilo prekoračenje ograničenja prozora modela",

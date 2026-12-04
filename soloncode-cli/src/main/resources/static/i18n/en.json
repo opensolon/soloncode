@@ -167,8 +167,6 @@
   "form.type": "Type",
   "form.update": "Update",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Compression Trigger (messages)",
-  "general.conversation.compressionMsgsPlaceholder": "100 (default)",
   "general.conversation.compressionPct": "Compression Trigger (context %)",
   "general.conversation.compressionPctPlaceholder": "75 (default)",
   "general.conversation.desc": "History window controls how many past messages are used per request; compression prevents context overflow",

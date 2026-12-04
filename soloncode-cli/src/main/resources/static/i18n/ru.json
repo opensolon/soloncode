@@ -164,8 +164,6 @@
   "form.type": "Тип",
   "form.update": "Обновить",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Порог сжатия (сообщения)",
-  "general.conversation.compressionMsgsPlaceholder": "100 (по умолчанию)",
   "general.conversation.compressionPct": "Порог сжатия (% контекста)",
   "general.conversation.compressionPctPlaceholder": "75 (по умолчанию)",
   "general.conversation.desc": "Окно истории определяет, сколько прошлых сообщений используется на запрос; стратегия сжатия автоматически сжимает контекст диалога, предотвращая переполнение окна модели",

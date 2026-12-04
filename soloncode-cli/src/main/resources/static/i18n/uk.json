@@ -164,8 +164,6 @@
   "form.type": "Тип",
   "form.update": "Оновити",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Кількість повідомлень для запуску стиснення",
-  "general.conversation.compressionMsgsPlaceholder": "100 (за замовчуванням)",
   "general.conversation.compressionPct": "Відсоток контексту для запуску стиснення (%)",
   "general.conversation.compressionPctPlaceholder": "75 (за замовчуванням)",
   "general.conversation.desc": "Вікно історії визначає, скільки попередніх повідомлень використовується для нового запиту; політика стиснення керує автоматичним стисненням контексту, щоб не перевищити ліміт вікна моделі",

@@ -258,7 +258,7 @@ public class WebSettingsController extends BaseSettingsController {
      */
     private void applyGeneralToEngine(HarnessEngine engine, GeneralGroupDo g, List<String> applied, List<String> warnings) {
         try {
-            engine.setCompressionThreshold(g.getCompressionThresholdMessages(), g.getCompressionThresholdPercent() / 100.0D);
+            engine.setCompressionThreshold(g.getCompressionThresholdPercent() / 100.0D);
             engine.setSessionWindowSize(g.getSessionWindowSize());
             // 历史模式：无条件下发（清空即回到 final），下一轮新消息生效；会话自己选过的不受影响
             engine.setHistoryPolicy(WorkspaceManager.resolveHistoryPolicy(g.getHistoryMode()));

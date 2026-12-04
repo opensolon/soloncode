@@ -166,8 +166,6 @@
   "form.type": "類型",
   "form.update": "更新",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "壓縮觸發訊息數",
-  "general.conversation.compressionMsgsPlaceholder": "100（預設）",
   "general.conversation.compressionPct": "壓縮觸發上下文佔比(%)",
   "general.conversation.compressionPctPlaceholder": "75（預設）",
   "general.conversation.desc": "歷史視窗控制新指令時使用幾條歷史訊息；壓縮策略控制對話上下文的自動壓縮，防止超出模型視窗限制",

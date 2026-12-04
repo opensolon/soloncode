@@ -164,8 +164,6 @@
   "form.type": "Tür",
   "form.update": "Güncelle",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Sıkıştırma Tetikleyicisi (mesaj)",
-  "general.conversation.compressionMsgsPlaceholder": "100 (varsayılan)",
   "general.conversation.compressionPct": "Sıkıştırma Tetikleyicisi (bağlam %)",
   "general.conversation.compressionPctPlaceholder": "75 (varsayılan)",
   "general.conversation.desc": "Geçmiş penceresi, her istekte kaç geçmiş mesajın kullanılacağını kontrol eder; sıkıştırma, bağlam taşmasını önler",

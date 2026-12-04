@@ -164,8 +164,6 @@
   "form.type": "Typ",
   "form.update": "Aktualizuj",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Liczba wiadomości wyzwalających kompresję",
-  "general.conversation.compressionMsgsPlaceholder": "100 (domyślnie)",
   "general.conversation.compressionPct": "Próg kompresji kontekstu (%)",
   "general.conversation.compressionPctPlaceholder": "75 (domyślnie)",
   "general.conversation.desc": "Okno historii kontroluje, ile wiadomości historii jest używanych w nowych poleceniach; strategia kompresji automatycznie kompresuje kontekst rozmowy, aby nie przekroczyć limitu okna modelu",

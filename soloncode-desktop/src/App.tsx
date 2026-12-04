@@ -88,7 +88,6 @@ const defaultSettings: Settings = {
   providers: [], activeProviderId: '',
   cliPort: 4808,
   sessionWindowSize: 8,
-  compressionMaxMessages: 40,
   compressionMaxTokens: 64000,
   sandboxEnabled: true,
   sandboxAllowUserHome: false,

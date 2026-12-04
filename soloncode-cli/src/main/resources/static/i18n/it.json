@@ -164,8 +164,6 @@
   "form.type": "Tipo",
   "form.update": "Aggiorna",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Messaggi trigger compressione",
-  "general.conversation.compressionMsgsPlaceholder": "100 (predefinito)",
   "general.conversation.compressionPct": "Percentuale contesto trigger compressione (%)",
   "general.conversation.compressionPctPlaceholder": "75 (predefinito)",
   "general.conversation.desc": "La finestra cronologica controlla quante cronologie messaggi usare per le nuove istruzioni; la strategia di compressione controlla la compressione automatica del contesto della conversazione per evitare di superare i limiti della finestra del modello",

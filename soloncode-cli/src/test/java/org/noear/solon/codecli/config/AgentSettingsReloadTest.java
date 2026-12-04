@@ -253,12 +253,13 @@ public class AgentSettingsReloadTest {
     }
 
     @Test
-    @DisplayName("旧版 general.maxTurns / autoRethink 照常加载、被忽略，保存时不再写回")
+    @DisplayName("旧版 general.maxTurns / autoRethink / compressionThresholdMessages 照常加载、被忽略，保存时不再写回")
     void legacyMaxTurnsFieldsIgnored() throws Exception {
         Path globalDir = tempHome.resolve(".soloncode");
         Files.createDirectories(globalDir);
         Files.write(globalDir.resolve("settings.json"),
-                "{ \"general\": { \"maxTurns\": 20, \"autoRethink\": true, \"sessionWindowSize\": 9 } }".getBytes(StandardCharsets.UTF_8));
+                ("{ \"general\": { \"maxTurns\": 20, \"autoRethink\": true, \"compressionThresholdMessages\": 100, "
+                        + "\"sessionWindowSize\": 9 } }").getBytes(StandardCharsets.UTF_8));
 
         AgentSettings settings = new AgentSettings();
         assertTrue(settings.reloadInPlace());
@@ -267,6 +268,7 @@ public class AgentSettingsReloadTest {
         String saved = settings.getGlobalJson(true);
         assertFalse(saved.contains("maxTurns"), saved);
         assertFalse(saved.contains("autoRethink"), saved);
+        assertFalse(saved.contains("compressionThresholdMessages"), saved);
     }
 
     @Test

@@ -110,7 +110,7 @@ public class DemoApp {
 HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
         .systemPrompt("你是一个 AI 助手")
         .sessionWindowSize(8)
-        .compressionThreshold(30, 0.75) // 消息条数阈值、上下文窗口比例阈值
+        .compressionThreshold(0.75)     // 上下文窗口比例阈值（只按 Token 估算触发压缩）
         .maxTurns(30)                   // 0（缺省）不限；超出上限后停用工具，让模型用文字收尾
         .toolsAdd(ToolName.TOOL_ALL_FULL)
         .sessionProvider(sessionProvider)
@@ -123,7 +123,7 @@ HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
 engine.allowTool("websearch");
 engine.disallowTool("bash");
 engine.setMaxTurns(30);
-engine.setCompressionThreshold(30, 0.75);
+engine.setCompressionThreshold(0.75);
 engine.setSandboxEnabled(true);
 engine.addModel(new ChatConfig());
 engine.setDefaultModel("deepseek-v4-flash");
@@ -131,7 +131,7 @@ engine.setDefaultModel("deepseek-v4-flash");
 
 ### 核心配置
 
-> v4 字段更名：`maxSteps`→`maxTurns`、`maxStepsAutoExtensible`/`autoRethink` 已删除（`maxTurns=0` 即不限）、`summaryWindowSize`→`compressionMaxMessages`、`summaryWindowRatio`→`compressionMaxContextRatio`、`summaryModel`→`compressionModel`、`sandboxMode`→`sandboxEnabled`、`mountPools`→`mounts`、`compressionMaxTokens`→`compressionMaxContextRatio`、`getModelOrMain`→`getModelOrDefInstance`。`models` 由 `List` 改为 `Map`。
+> v4 字段更名：`maxSteps`→`maxTurns`、`maxStepsAutoExtensible`/`autoRethink` 已删除（`maxTurns=0` 即不限）、`summaryWindowSize`/`compressionMaxMessages` 已删除（只按 Token 比例压缩）、`summaryWindowRatio`→`compressionMaxContextRatio`、`summaryModel`→`compressionModel`、`sandboxMode`→`sandboxEnabled`、`mountPools`→`mounts`、`compressionMaxTokens`→`compressionMaxContextRatio`、`getModelOrMain`→`getModelOrDefInstance`。`models` 由 `List` 改为 `Map`。
 
 | 配置项 | 类型 | 默认值 | 描述 |
 |---|---|---|---|
@@ -144,7 +144,6 @@ engine.setDefaultModel("deepseek-v4-flash");
 | `models` | `Map<String, ChatConfig>` | / | 大模型配置 |
 | `maxTurns` | int | `0` | 最大推理回合数（0 不限；超出后停用工具、由模型用文字总结收尾） |
 | `sessionWindowSize` | int | `8` | 会话历史窗口大小 |
-| `compressionMaxMessages` | int | `40` | 触发上下文压缩的消息条数阈值 |
 | `compressionMaxContextRatio` | double | `0.75` | 触发上下文压缩的上下文窗口比例阈值 (0, 1] |
 | `compressionModel` | `String` | / | 压缩用大模型（不指定则使用主模型） |
 

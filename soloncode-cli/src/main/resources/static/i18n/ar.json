@@ -164,8 +164,6 @@
   "form.type": "النوع",
   "form.update": "تحديث",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "عدد الرسائل لبدء الضغط",
-  "general.conversation.compressionMsgsPlaceholder": "100 (الافتراضي)",
   "general.conversation.compressionPct": "نسبة السياق لبدء الضغط (%)",
   "general.conversation.compressionPctPlaceholder": "75 (الافتراضي)",
   "general.conversation.desc": "تتحكم نافذة السجل في عدد رسائل التاريخ المستخدمة عند إصدار أمر جديد؛ وتتحكم استراتيجية الضغط في الضغط التلقائي لسياق المحادثة لمنع تجاوز حد نافذة النموذج",

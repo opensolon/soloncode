@@ -522,10 +522,6 @@ function GeneralSettings({ settings, updateSetting, backendPort }: {
         <input type="number" className="setting-input number" value={settings.sessionWindowSize}
           onChange={e => updateSetting('sessionWindowSize', parseInt(e.target.value) || 8)} min={1} />
       </SettingRow>
-      <SettingRow label="压缩触发消息数">
-        <input type="number" className="setting-input number" value={settings.compressionMaxMessages}
-          onChange={e => updateSetting('compressionMaxMessages', parseInt(e.target.value) || 40)} min={1} />
-      </SettingRow>
       <SettingRow label="压缩触发词元数">
         <input type="number" className="setting-input number" value={settings.compressionMaxTokens}
           onChange={e => updateSetting('compressionMaxTokens', parseInt(e.target.value) || 64000)} min={1} step={1000} />

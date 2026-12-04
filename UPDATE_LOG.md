@@ -9,6 +9,8 @@
 * 修复 soloncode 无头模式把模型调用失败等异常结束报成「回合用尽」退出码的问题：回合用尽只看是否真的超出 `--max-turns`，其它异常结束按错误退出（`is_error` 为 true）
 * 调整 soloncode 去掉配置项 `general.maxTurns`（最大回合）与 `general.autoRethink`（自我反思），设置页从未提供这两项，原缺省开着自我反思、回合实际也不受限。现在回合一律不限，也不再每隔约 10 回合插入一条「自我反思」指令；旧配置里的这两个字段加载时忽略、保存时不再写回（手工关过自我反思、把 maxTurns 当硬上限用的，升级后也变为不限）。单次上限保留：无头模式 `--max-turns` 与接口 `max_turns` 现在真正生效（原来被自动续航抵消），超出后停用工具、让模型用文字总结已完成与未完成的工作（参考 opencode），退出码仍为回合用尽
 * 调整 soloncode desktop 去掉设置里的「Agent → 最大步数」（`maxSteps`，默认 30）：后端从未读取，改了不生效。同时去掉只为它服务的旧 `config.yml` 读取与 `.soloncode` 目录监听，以及新建工作区默认 settings.json 里的 `ai.maxSteps`
+* 调整 soloncode 上下文压缩只按上下文占比（Token 估算）触发：去掉配置项 `general.compressionThresholdMessages`（设置页「压缩触发消息数」，默认 100）。大窗口模型下它会在只用了窗口一小部分时就压缩、反复改写摘要，缓存命中明显下降（gitee IL057J）；旧配置里的这个字段加载时忽略、保存时不再写回。同时 `read` / `grep` 单次最多返回 50KB（原 128KB，超出时模型会分页读），子代理定义里可用 `maxTurns` 单独设回合上限
+* 调整 soloncode desktop 去掉设置里的「对话策略 → 压缩触发消息数」（`compressionMaxMessages`，默认 40）：它写入 `general.summaryWindowSize`，后端从未读取，改了不生效
 
  
 

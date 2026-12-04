@@ -164,8 +164,6 @@
   "form.type": "Τύπος",
   "form.update": "Ενημέρωση",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Μηνύματα ενεργοποίησης συμπίεσης",
-  "general.conversation.compressionMsgsPlaceholder": "100 (προεπιλογή)",
   "general.conversation.compressionPct": "Ποσοστό περιβάλλοντος ενεργοποίησης συμπίεσης (%)",
   "general.conversation.compressionPctPlaceholder": "75 (προεπιλογή)",
   "general.conversation.desc": "Το παράθυρο ιστορικού καθορίζει πόσα προηγούμενα μηνύματα χρησιμοποιούνται ανά εντολή· η πολιτική συμπίεσης ελέγχει την αυτόματη συμπίεση του περιβάλλοντος διαλόγου για την αποφυγή υπέρβασης του ορίου του μοντέλου",

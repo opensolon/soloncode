@@ -164,8 +164,6 @@
   "form.type": "Typ",
   "form.update": "Aktualisieren",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Komprimierungsauslöser (Nachrichten)",
-  "general.conversation.compressionMsgsPlaceholder": "100 (Standard)",
   "general.conversation.compressionPct": "Komprimierungsauslöser (Kontext %)",
   "general.conversation.compressionPctPlaceholder": "75 (Standard)",
   "general.conversation.desc": "Das Verlaufsfenster legt fest, wie viele vergangene Nachrichten pro Anfrage verwendet werden; die Komprimierung verhindert ein Überlaufen des Kontexts",

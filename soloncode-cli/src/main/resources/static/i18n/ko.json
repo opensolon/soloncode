@@ -164,8 +164,6 @@
   "form.type": "유형",
   "form.update": "업데이트",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "압축 트리거 메시지 수",
-  "general.conversation.compressionMsgsPlaceholder": "100(기본)",
   "general.conversation.compressionPct": "압축 트리거 컨텍스트 비율(%)",
   "general.conversation.compressionPctPlaceholder": "75(기본)",
   "general.conversation.desc": "기록 창은 새 명령에 사용할 과거 메시지 수를 제어하며, 압축 정책은 모델 창 한도를 초과하지 않도록 대화 컨텍스트를 자동 압축합니다",

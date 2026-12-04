@@ -164,8 +164,6 @@
   "form.type": "Tipo",
   "form.update": "Atualizar",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Gatilho de Compactação (mensagens)",
-  "general.conversation.compressionMsgsPlaceholder": "100 (padrão)",
   "general.conversation.compressionPct": "Gatilho de Compactação (% do contexto)",
   "general.conversation.compressionPctPlaceholder": "75 (padrão)",
   "general.conversation.desc": "A janela de histórico controla quantas mensagens passadas são usadas por solicitação; a compactação evita estouro do contexto",

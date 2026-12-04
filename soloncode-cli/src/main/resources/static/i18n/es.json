@@ -164,8 +164,6 @@
   "form.type": "Tipo",
   "form.update": "Actualizar",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Mensajes que activan la compresión",
-  "general.conversation.compressionMsgsPlaceholder": "100 (predeterminado)",
   "general.conversation.compressionPct": "Porcentaje de contexto que activa la compresión (%)",
   "general.conversation.compressionPctPlaceholder": "75 (predeterminado)",
   "general.conversation.desc": "La ventana de historial controla cuántos mensajes anteriores se usan en cada instrucción; la política de compresión controla la compresión automática del contexto para evitar superar el límite de la ventana del modelo",

@@ -150,7 +150,6 @@ export interface GeneralSettings {
   activeProviderId: string;
   cliPort: number;
   sessionWindowSize: number;
-  compressionMaxMessages: number;
   compressionMaxTokens: number;
   sandboxEnabled: boolean;
   sandboxAllowUserHome: boolean;
@@ -437,7 +436,6 @@ const defaultGeneral: GeneralSettings = {
   activeProviderId: '',
   cliPort: 4808,
   sessionWindowSize: 8,
-  compressionMaxMessages: 40,
   compressionMaxTokens: 64000,
   sandboxEnabled: true,
   sandboxAllowUserHome: false,
@@ -539,7 +537,6 @@ function compactRecord(record?: Record<string, string>): Record<string, string> 
 function mapGeneralToBackend(settings: AppSettings) {
   return {
     sessionWindowSize: settings.sessionWindowSize,
-    summaryWindowSize: settings.compressionMaxMessages,
     summaryWindowToken: settings.compressionMaxTokens,
     sandboxMode: settings.sandboxEnabled,
     sandboxAllowUserHome: settings.sandboxAllowUserHome,
@@ -666,7 +663,6 @@ export const settingsService = {
       if (general) {
         Object.assign(result, {
           sessionWindowSize: Number(general.sessionWindowSize) || defaultGeneral.sessionWindowSize,
-          compressionMaxMessages: Number(general.summaryWindowSize) || defaultGeneral.compressionMaxMessages,
           compressionMaxTokens: Number(general.summaryWindowToken) || defaultGeneral.compressionMaxTokens,
           sandboxEnabled: !!general.sandboxMode,
           sandboxAllowUserHome: general.sandboxAllowUserHome !== false,

@@ -166,8 +166,6 @@
   "form.type": "Loại",
   "form.update": "Cập nhật",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Số tin nhắn kích hoạt nén",
-  "general.conversation.compressionMsgsPlaceholder": "100 (mặc định)",
   "general.conversation.compressionPct": "Tỷ lệ ngữ cảnh kích hoạt nén (%)",
   "general.conversation.compressionPctPlaceholder": "75 (mặc định)",
   "general.conversation.desc": "Cửa sổ lịch sử kiểm soát số tin nhắn lịch sử được dùng khi có chỉ thị mới; chiến lược nén kiểm soát việc tự động nén ngữ cảnh hội thoại để tránh vượt giới hạn cửa sổ mô hình",

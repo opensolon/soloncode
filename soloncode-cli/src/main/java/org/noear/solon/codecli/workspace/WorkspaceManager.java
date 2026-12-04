@@ -859,7 +859,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .stateSource(stateSource)
                 // 压缩默认上下文窗口：通用页「模型默认-上下文长度」优先，未设置时保持 CLI 缺省 1m
                 .compressionDefaultContextLength(resolveCompressionDefaultContextLength(wsSettings.getGeneral().getModelDefaultContextLength()))
-                .compressionThreshold(wsSettings.getGeneral().getCompressionThresholdMessages(), wsSettings.getGeneral().getCompressionThresholdPercent() / 100.0D)
+                .compressionThreshold(wsSettings.getGeneral().getCompressionThresholdPercent() / 100.0D)
                 .memoryEnabled(wsSettings.getGeneral().isMemoryEnabled())
                 .memoryRelevanceCount(wsSettings.getGeneral().getMemoryRelevanceCount())
                 .memoryPriorityCount(wsSettings.getGeneral().getMemoryPriorityCount())

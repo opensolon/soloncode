@@ -166,8 +166,6 @@
   "form.type": "ประเภท",
   "form.update": "อัปเดต",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "จำนวนข้อความที่กระตุ้นการบีบอัด",
-  "general.conversation.compressionMsgsPlaceholder": "100 (ค่าเริ่มต้น)",
   "general.conversation.compressionPct": "สัดส่วนบริบทที่กระตุ้นการบีบอัด (%)",
   "general.conversation.compressionPctPlaceholder": "75 (ค่าเริ่มต้น)",
   "general.conversation.desc": "หน้าต่างประวัติควบคุมจำนวนข้อความประวัติที่ใช้ต่อคำสั่งใหม่; นโยบายการบีบอัดควบคุมการบีบอัดอัตโนมัติของบริบทการสนทนาเพื่อป้องกันการเกินขีดจำกัดหน้าต่างของโมเดล",

@@ -164,8 +164,6 @@
   "form.type": "Type",
   "form.update": "Mettre à jour",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "Déclencheur de compression (messages)",
-  "general.conversation.compressionMsgsPlaceholder": "100 (défaut)",
   "general.conversation.compressionPct": "Déclencheur de compression (% de contexte)",
   "general.conversation.compressionPctPlaceholder": "75 (défaut)",
   "general.conversation.desc": "La fenêtre d'historique contrôle le nombre de messages passés utilisés à chaque requête ; la stratégie de compression gère la compression automatique du contexte pour éviter de dépasser la limite de la fenêtre du modèle",

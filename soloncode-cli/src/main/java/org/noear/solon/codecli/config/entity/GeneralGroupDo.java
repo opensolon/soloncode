@@ -19,10 +19,8 @@ public class GeneralGroupDo implements Serializable {
     private int sessionWindowSize = 12;
     //会话历史模式（final|digest|full|tiered；空表示 final，与旧版本一致；会话可单独选择）
     private String historyMode;
-    //上下文压缩触发消息数（达到这个数，就开始触发）
-    private int compressionThresholdMessages = 100;
-    //上下文压缩触发上下文比例（百分比，达到这个比例，就开始触发）
-    private int compressionThresholdPercent = 75;
+    //上下文压缩触发上下文比例（百分比，达到这个比例，就开始触发）。只按 Token 估算，不按消息条数（旧版 compressionThresholdMessages 已删）
+    private int compressionThresholdPercent = 80;
 
     //启用沙盒模式
     private boolean sandboxMode = true;

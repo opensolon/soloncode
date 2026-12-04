@@ -164,8 +164,6 @@
   "form.type": "টাইপ",
   "form.update": "আপডেট",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "কম্প্রেশন ট্রিগার বার্তা সংখ্যা",
-  "general.conversation.compressionMsgsPlaceholder": "100 (ডিফল্ট)",
   "general.conversation.compressionPct": "কম্প্রেশন ট্রিগার কনটেক্সট অনুপাত(%)",
   "general.conversation.compressionPctPlaceholder": "75 (ডিফল্ট)",
   "general.conversation.desc": "ইতিহাস উইন্ডো নতুন নির্দেশে কয়টি পুরনো বার্তা ব্যবহার হবে তা নিয়ন্ত্রণ করে; কম্প্রেশন নীতি মডেল উইন্ডো সীমা অতিক্রম রোধে সংলাপ কনটেক্সট স্বয়ংক্রিয়ভাবে সংকুচিত করে",

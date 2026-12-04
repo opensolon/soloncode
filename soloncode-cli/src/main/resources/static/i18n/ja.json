@@ -164,8 +164,6 @@
   "form.type": "タイプ",
   "form.update": "更新",
   "form.url": "URL",
-  "general.conversation.compressionMsgs": "圧縮トリガーメッセージ数",
-  "general.conversation.compressionMsgsPlaceholder": "100（デフォルト）",
   "general.conversation.compressionPct": "圧縮トリガーコンテキスト割合(%)",
   "general.conversation.compressionPctPlaceholder": "75（デフォルト）",
   "general.conversation.desc": "履歴ウィンドウは新しい指示で使用する過去メッセージの数を制御します。圧縮戦略は、モデルのウィンドウ制限を超えないよう会話コンテキストの自動圧縮を制御します",
