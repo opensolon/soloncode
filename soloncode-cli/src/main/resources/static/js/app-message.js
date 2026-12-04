@@ -127,6 +127,7 @@ function appendUserMessage(sess, text, imageDataUrls, fileAttachments, createdAt
     span.setAttribute('data-md-raw', text);
     span.innerHTML = renderMd(text);
     if (isTaskNotice) {
+        settleNoticedTaskGroups(sess, text);
         var details = $('<details>').addClass('task-notice-body')[0];
         var summary = $('<summary>').text(window.I18n ? I18n.t('chat.taskNotice') : 'Background tasks finished')[0];
         $(details).append(summary).append(span);
@@ -644,6 +645,38 @@ function applyTaskDoneChunk(sess, chunk) {
         setTaskGroupStatus(segment, 'error');
     } else {
         setTaskGroupStatus(segment, status);
+    }
+}
+
+/**
+ * 后台子任务完成通知到达：把它报告的任务对应的「后台运行中」任务组结算为终态。
+ * 这些组所在的那一轮已结束、流已关闭，子任务的结束事件不会再到这里，只能从通知原文里读：
+ * 每个结果是 {@code <task_result><task_id>..</task_id>..<result_status>success|failure</result_status>[<failure_kind>..</failure_kind>]}
+ * 先去掉 CDATA 正文再匹配（子代理输出里可能恰好有这些标签；服务端已转义正文里的 ]]>，CDATA 一定正确闭合）。
+ * 通知末尾「仍在运行」的清单不是 task_result，不受影响。
+ */
+function settleNoticedTaskGroups(sess, text) {
+    if (!sess || !sess.container || !text) return;
+    text = String(text).replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+    var re = /<task_result><task_id>([^<]+)<\/task_id>[\s\S]*?<result_status>(success|failure)<\/result_status>(?:<failure_kind>([^<]*)<\/failure_kind>)?/g;
+    var m;
+    while ((m = re.exec(text)) !== null) {
+        var status = m[2] === 'success' ? 'done'
+            : (m[3] === 'cancelled' || m[3] === 'interrupted') ? 'interrupted' : 'error';
+        var els = sess.container.querySelectorAll('.task-group.is-background[data-task-id]');
+        for (var i = 0; i < els.length; i++) {
+            if (els[i].getAttribute('data-task-id') !== m[1]) continue;
+            var seg = sess.taskSegments && sess.taskSegments[m[1]];
+            if (seg && seg.groupEl === els[i]) {
+                setTaskGroupStatus(seg, status);
+                continue;
+            }
+            // 本轮索引已清（流已收尾）：只改外观，不动 L2 最近动作（它在已销毁的 segment 上）
+            $(els[i]).removeClass('is-background').addClass('is-' + status);
+            if (status === 'interrupted' && window.I18n) els[i].setAttribute('title', I18n.t('msg.taskInterruptedHint'));
+            else els[i].removeAttribute('title');
+            updateTaskGroupStatusIcon({ groupEl: els[i], status: status });
+        }
     }
 }
 
