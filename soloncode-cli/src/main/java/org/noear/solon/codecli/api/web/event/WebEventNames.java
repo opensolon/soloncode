@@ -25,6 +25,8 @@ public interface WebEventNames {
     // task 命名空间
     String TASK_START = "task.start";
     String TASK_DONE = "task.done";
+    /** 后台任务结果在本轮推理前送达（带任务报告）：前端据此结算上一轮「后台运行中」的任务组，不上屏 */
+    String TASK_NOTICE = "task.notice";
 
     // ui 命名空间（协议层 UI 扩展：结构化 UI 块渲染 / 增量更新 / 交互回传）
     String UI_RENDER = "ui.render";

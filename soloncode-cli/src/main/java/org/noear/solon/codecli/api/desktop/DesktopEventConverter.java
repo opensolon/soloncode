@@ -126,10 +126,8 @@ final class DesktopEventConverter {
         }
 
         if (toolCallEndEvent.getResult() != null && toolCallEndEvent.getText() != null) {
-            // task_wait / task_stop：原文是各任务的 <task_result>（可达 24KB），只发摘要
-            String taskSummary = TaskToolView.summaryOf(toolCallEndEvent.getToolName(),
-                    toolCallEndEvent.getText(), toolCallEndEvent.isError());
-            node.set("text", taskSummary != null ? taskSummary : toolCallEndEvent.getText());
+            // task_wait / task_stop：原文是给模型看的各任务结果（可达 24KB），只发摘要
+            node.set("text", TaskToolView.textOf(toolCallEndEvent.getResult(), toolCallEndEvent.getText()));
         }
         if (toolCallEndEvent.getArgs() != null) node.set("args", toolCallEndEvent.getArgs());
 

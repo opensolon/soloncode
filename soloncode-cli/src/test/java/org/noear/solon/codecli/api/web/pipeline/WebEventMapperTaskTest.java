@@ -6,15 +6,22 @@ import org.noear.solon.ai.agent.react.ReActTrace;
 import org.noear.solon.ai.agent.react.LlmErrorEvent;
 import org.noear.solon.ai.agent.react.RunEndEvent;
 import org.noear.solon.ai.agent.react.RunStartEvent;
+import org.noear.solon.ai.agent.react.task.ToolCallEndEvent;
+import org.noear.solon.ai.chat.message.ChatMessage;
+import org.noear.solon.ai.harness.agent.TaskNoticeEvent;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.agent.TaskWrapEvent;
 import org.noear.solon.codecli.api.web.WebStreamBuilder;
 import org.noear.solon.codecli.api.web.event.WebEvent;
 import org.noear.solon.codecli.api.web.event.WebEventNames;
 import org.noear.solon.codecli.api.web.event.payload.TaskDonePayload;
+import org.noear.solon.codecli.api.web.event.payload.TaskNoticePayload;
 import org.noear.solon.codecli.api.web.event.payload.TaskStartPayload;
+import org.noear.solon.codecli.api.web.event.payload.ToolEndPayload;
+import org.noear.solon.codecli.util.TaskToolViewTest;
 import org.noear.solon.codecli.workspace.WorkspaceContext;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,6 +105,43 @@ class WebEventMapperTaskTest {
         assertEquals(1, events.size());
         assertEquals(WebEventNames.TASK_DONE, events.get(0).getEvent());
         return ((TaskDonePayload) events.get(0).getPayload()).getStatus();
+    }
+
+    /** task_wait / task_stop 的 tool.end：结果换成按任务报告生成的摘要（不解析给模型看的结果文本） */
+    @Test
+    void taskWaitEndShowsSummary() {
+        ChatMessage result = TaskToolViewTest.resultWith(TaskTalent.TOOL_TASK_WAIT,
+                TaskToolViewTest.item("查代码", TaskTalent.STATUS_SUCCESS, null),
+                TaskToolViewTest.item("改文档", "running", null));
+        ToolCallEndEvent end = new ToolCallEndEvent(new ReActTrace(), "call-w", TaskTalent.TOOL_TASK_WAIT,
+                new HashMap<>(), result, false, null, 10L);
+
+        List<WebEvent<?>> events = newMapper().mapEvent(end);
+
+        assertEquals(1, events.size());
+        assertEquals(WebEventNames.TOOL_END, events.get(0).getEvent());
+        assertEquals("✓ 查代码\n○ 改文档", ((ToolEndPayload) events.get(0).getPayload()).getResult());
+    }
+
+    /** 后台任务结果在本轮推理前送达：下发 task.notice，带任务报告（前端据此结算上一轮的任务组） */
+    @Test
+    void taskNoticeCarriesReport() {
+        ReActTrace trace = mock(ReActTrace.class);
+        when(trace.getRunId()).thenReturn("run-2");
+        Map<String, Object> item = TaskToolViewTest.item("查代码", TaskTalent.STATUS_FAILURE, "cancelled");
+
+        List<WebEvent<?>> events = newMapper().mapEvent(new TaskNoticeEvent(trace, Collections.singletonList(item)));
+
+        assertEquals(1, events.size());
+        WebEvent<?> evt = events.get(0);
+        assertEquals(WebEventNames.TASK_NOTICE, evt.getEvent());
+        assertEquals("s1", evt.getSessionId());
+        assertEquals("run-2", evt.getRunId());
+        assertNull(evt.getTaskId(), "不归属某个任务组");
+        List<?> report = ((TaskNoticePayload) evt.getPayload()).getTaskReport();
+        assertEquals(1, report.size());
+        assertEquals("task-1", ((Map<?, ?>) report.get(0)).get("taskId"));
+        assertEquals("cancelled", ((Map<?, ?>) report.get(0)).get("failureKind"));
     }
 
     @Test

@@ -270,8 +270,8 @@ class CliHostSink implements HostSink {
             if (TaskToolView.isInternalTool(toolName)) {
                 return;
             }
-            // task_wait / task_stop：原文是各任务的 <task_result>（可达 24KB），只打印摘要
-            String taskSummary = TaskToolView.summaryOf(toolName, e.getText(), e.isError());
+            // task_wait / task_stop：原文是给模型看的各任务结果（可达 24KB），只打印摘要
+            String taskSummary = TaskToolView.summaryOf(e.getResult());
             final String resultText = taskSummary != null ? taskSummary : e.getText();
 
             final String fullToolName = engine.getName().equals(e.getAgentName()) ? toolName : e.getAgentName() + "/" + toolName;

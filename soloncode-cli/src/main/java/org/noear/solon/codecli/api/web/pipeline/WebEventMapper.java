@@ -13,6 +13,7 @@ import org.noear.solon.ai.agent.react.task.*;
 import org.noear.solon.ai.agent.trace.Metrics;
 import org.noear.solon.ai.chat.ChatModel;
 import org.noear.solon.ai.chat.event.ChatEventType;
+import org.noear.solon.ai.harness.agent.TaskNoticeEvent;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.agent.TaskWrapEvent;
 import org.noear.solon.ai.talents.memory.MemoryTalent;
@@ -27,9 +28,11 @@ import org.noear.solon.codecli.api.web.event.WebEvent;
 import org.noear.solon.codecli.api.web.event.WebEventNames;
 import org.noear.solon.codecli.api.web.event.payload.SystemContextPayload;
 import org.noear.solon.codecli.api.web.event.payload.TaskDonePayload;
+import org.noear.solon.codecli.api.web.event.payload.TaskNoticePayload;
 import org.noear.solon.codecli.api.web.event.payload.TaskStartPayload;
 import org.noear.solon.codecli.api.web.event.payload.ToolEndPayload;
 import org.noear.solon.codecli.api.web.event.payload.ToolStartPayload;
+import org.noear.solon.codecli.util.TaskToolView;
 import org.noear.solon.codecli.workspace.WorkspaceContext;
 import org.noear.solon.core.util.Assert;
 
@@ -132,6 +135,12 @@ public class WebEventMapper {
             result.add(evt);
         } else if (event instanceof ToolCallEndEvent) {
             WebEvent<?> evt = onToolCallEndEvent((ToolCallEndEvent) event, taskAgentName);
+            fillMeta(evt, session, parentRunId, taskId, reasonId, taskAgentName, taskDescription, event.getRunId());
+            result.add(evt);
+        } else if (event instanceof TaskNoticeEvent) {
+            // 后台任务结果在本轮推理前送达：上一轮留下的任务已与那一轮的流断开，靠报告结算它们的任务组
+            WebEvent<?> evt = WebEvent.of(WebEventNames.TASK_NOTICE,
+                    new TaskNoticePayload(((TaskNoticeEvent) event).getReport()));
             fillMeta(evt, session, parentRunId, taskId, reasonId, taskAgentName, taskDescription, event.getRunId());
             result.add(evt);
         } else if (event instanceof SteerAppliedEvent) {
@@ -338,7 +347,8 @@ public class WebEventMapper {
                 .callId(event.getCallId())
                 .name(toolName)
                 .title(toolTitle)
-                .result(event.getText())
+                // task_wait / task_stop：原文是给模型看的各任务结果（子任务卡片里已有），卡片里只显示摘要
+                .result(TaskToolView.textOf(event.getResult(), event.getText()))
                 .isError(event.isError())
                 .args(event.getArgs())
                 .build());

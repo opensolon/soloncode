@@ -933,7 +933,7 @@ public class AcpLink implements Runnable {
 
             boolean failed = observationChunk.isError();
             Throwable error = observationChunk.getError();
-            String content = error == null ? displayResultOf(toolName, event.getText(), failed) : String.valueOf(error.getMessage());
+            String content = error == null ? TaskToolView.textOf(observationChunk.getResult(), observationChunk.getText()) : String.valueOf(error.getMessage());
             Map<String, Object> args = observationChunk.getArgs();
 
             AcpSchema.ToolCallUpdateNotification update = new AcpSchema.ToolCallUpdateNotification(
@@ -991,12 +991,6 @@ public class AcpLink implements Runnable {
      */
     private boolean isInternalTool(String toolName) {
         return TaskToolView.isInternalTool(toolName);
-    }
-
-    /** 工具卡片里显示的结果：task_wait / task_stop 换成任务摘要，其余照原文 */
-    private static String displayResultOf(String toolName, String text, boolean isError) {
-        String taskSummary = TaskToolView.summaryOf(toolName, text, isError);
-        return taskSummary != null ? taskSummary : text;
     }
 
     /**
@@ -1212,7 +1206,7 @@ public class AcpLink implements Runnable {
             if (isInternalTool(tm.getName())) {
                 return Mono.empty();
             }
-            String content = displayResultOf(tm.getName(), tm.getContent(), tm.isError());
+            String content = TaskToolView.textOf(tm, tm.getContent());
             List<AcpSchema.ToolCallContent> blocks = Assert.isEmpty(content)
                     ? Collections.<AcpSchema.ToolCallContent>emptyList()
                     : Collections.singletonList(new AcpSchema.ToolCallContentBlock(

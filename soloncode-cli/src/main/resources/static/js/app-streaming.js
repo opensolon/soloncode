@@ -2394,6 +2394,14 @@ function handleWebGateChunk(raw) {
         return;
     }
 
+    // 后台任务结果在本轮推理前送达：按任务报告结算上一轮「后台运行中」的任务组（不上屏、不开流）
+    if (event === 'task.notice') {
+        var noticeSess = getOrCreateSession(sid);
+        if (noticeSess._loadingHistory) bufferPendingStreamChunk(noticeSess, webEvt);
+        else settleNoticedTaskGroups(noticeSess, p.taskReport);
+        return;
+    }
+
     // 运行中插话状态：已注入生效（落气泡）/ 任务结束未消费（转排队）
     if (event === 'system.steer_applied' || event === 'system.steer_dropped') {
         var steerSess = getOrCreateSession(sid);
@@ -2421,6 +2429,8 @@ function handleWebGateChunk(raw) {
             ensureChatInHistory(sid, p.text, true);
         }
         appendUserMessage(userSess, p.text, null, null, p.createdAt, p.sourceLabel || p.source);
+        // 后台子任务完成通知：按任务报告结算上一轮「后台运行中」的任务组
+        if (p.taskReport) settleNoticedTaskGroups(userSess, p.taskReport);
         if (userSess.sessionId === activeSessionId) {
             if (!inChatMode) switchToChatMode();
             scrollToBottom(true);

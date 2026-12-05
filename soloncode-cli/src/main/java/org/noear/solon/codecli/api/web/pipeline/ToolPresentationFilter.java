@@ -8,7 +8,6 @@ import org.noear.solon.codecli.api.web.event.WebEventNames;
 import org.noear.solon.codecli.api.web.event.payload.ToolEndPayload;
 import org.noear.solon.codecli.api.web.event.payload.ToolLspDiagnostic;
 import org.noear.solon.codecli.api.web.event.payload.ToolLspInfo;
-import org.noear.solon.codecli.util.TaskToolView;
 import org.noear.solon.core.util.Assert;
 
 import java.util.*;
@@ -67,12 +66,6 @@ public class ToolPresentationFilter {
 
         ToolEndPayload payload = (ToolEndPayload) event.getPayload();
         Map<String, Object> args = payload.getArgs();
-
-        // task_wait / task_stop：结果原文是各任务的 <task_result>（子任务卡片里已有），卡片里只显示摘要
-        String taskSummary = TaskToolView.summaryOf(payload.getName(), payload.getResult(), payload.isError());
-        if (taskSummary != null) {
-            payload.setResult(taskSummary);
-        }
 
         //必须在 write 用 args.content 覆盖 result 之前抽取，否则诊断文本会被覆盖丢失
         fillLspInfo(payload, args);

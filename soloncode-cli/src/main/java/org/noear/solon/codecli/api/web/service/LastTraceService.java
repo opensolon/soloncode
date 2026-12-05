@@ -31,6 +31,7 @@ import org.noear.solon.codecli.api.web.event.WebEventNames;
 import org.noear.solon.codecli.api.web.event.payload.ToolEndPayload;
 import org.noear.solon.codecli.api.web.pipeline.ToolPresentationFilter;
 import org.noear.solon.codecli.api.web.pipeline.ToolViewUtil;
+import org.noear.solon.codecli.util.TaskToolView;
 import org.noear.solon.ai.harness.util.TraceUtil;
 import org.noear.solon.core.util.Assert;
 
@@ -361,7 +362,9 @@ public class LastTraceService {
                          *
                          * 截断必须放在加工之后：write/todowrite 会用 args 里的正文整体替换 result，
                          * 先截断原始返回（往往只是一行「写入成功」）根本拦不住体积。 */
-                        applyPresentation(turn, call.getName(), result, resultMsg.isError(), copyArgs(call.getArguments()));
+                        // task_wait / task_stop：原文是给模型看的各任务结果，卡片里只显示摘要（与实时流 WebEventMapper 同一口径）
+                        applyPresentation(turn, call.getName(), TaskToolView.textOf(resultMsg, result),
+                                copyArgs(call.getArguments()));
 
                         String shown = (String) turn.get("result");
                         if (shown != null && shown.length() > MAX_RESULT_CHARS) {
@@ -803,11 +806,10 @@ public class LastTraceService {
      * <p>lspState 传 null：历史回放无法知道当时的语言服务器状态，只解析结果文本里已有的诊断块，
      * 不去声称「文件已检查且干净」。</p>
      */
-    private void applyPresentation(Map<String, Object> turn, String name, String result, boolean isError, Map<String, Object> args) {
+    private void applyPresentation(Map<String, Object> turn, String name, String result, Map<String, Object> args) {
         ToolEndPayload payload = ToolEndPayload.builder()
                 .name(name)
                 .result(result)
-                .isError(isError)
                 .args(args)
                 .build();
 

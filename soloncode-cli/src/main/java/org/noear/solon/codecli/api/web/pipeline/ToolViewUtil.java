@@ -56,7 +56,7 @@ public final class ToolViewUtil {
      * trace 里，主 trace 的 WorkingMemory 只留下一次 task 调用与其最终产出。回放若同样隐藏，
      * 整段子代理工作就会凭空消失（用户看到的正是「有些工具调用没显示」）。因此回放放行
      * task / task_start：带子任务索引的换成子过程卡片，没有索引的退化为一张普通工具卡展示其产出。
-     * task_wait / task_stop 两条路径都出卡片（结果在 {@link ToolPresentationFilter} 里统一换成摘要）。</p>
+     * task_wait / task_stop 两条路径都出卡片（结果都按 {@link TaskToolView#textOf} 换成摘要）。</p>
      *
      * <p>memory/goal 属于系统侧动作，两条路径下都不展示。</p>
      */

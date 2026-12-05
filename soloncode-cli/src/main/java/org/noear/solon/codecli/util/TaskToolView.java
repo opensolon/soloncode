@@ -15,14 +15,15 @@
  */
 package org.noear.solon.codecli.util;
 
+import org.noear.solon.ai.chat.message.ChatMessage;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.extension.goal.GoalTalent;
 import org.noear.solon.ai.talents.memory.MemoryTalent;
 import org.noear.solon.core.util.Assert;
 import org.noear.solon.lang.Nullable;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 各入口（Web、CLI、ACP、桌面）共用的「哪些工具不出卡片」与 task_wait / task_stop 的结果摘要。
@@ -31,31 +32,14 @@ import java.util.regex.Pattern;
  * task_wait / task_stop 是主代理自己的动作，照常出卡片——否则长时间等待时界面像卡住，
  * 也看不出调了几次（超时、结果放不下时都会再调）、出错没有任何提示。</p>
  *
- * <p>它们的原始结果是各任务的 {@code <task_result>} 原文（合计可达 24KB），内容就是子任务卡片里的结论，
- * 卡片里改用 {@link #summaryOf} 的摘要：每个任务一行「标记 + 任务描述」，不含文案，因此与界面语言无关。</p>
+ * <p>它们的原始结果是写给模型看的各任务结果原文（合计可达 24KB，内容就是子任务卡片里的结论），
+ * 卡片里改用摘要（{@link #textOf}）。摘要只读引擎挂在结果上的任务报告（{@link TaskTalent#META_TASK_REPORT}），
+ * 不解析结果文本：每个任务一行「标记 + 任务描述」，不含文案，因此与界面语言无关。</p>
  *
  * @author noear
  * @since 2026.12
  */
 public final class TaskToolView {
-    /** 已成功 */
-    public static final String MARK_SUCCESS = "✓";
-    /** 已失败 */
-    public static final String MARK_FAILURE = "✗";
-    /** 已停止（被 task_stop 停下，或随父代理被停止） */
-    public static final String MARK_STOPPED = "⊘";
-    /** 还没取回（运行中、排队中，或已结束但这次放不下） */
-    public static final String MARK_PENDING = "○";
-
-    /** 摘要里任务描述的最大字符数（描述来自模型，防止异常值撑爆卡片） */
-    private static final int DESCRIPTION_MAX = 80;
-
-    /** 子代理正文：先整体去掉，正文里可能恰好有这些标签（服务端已拆开正文里的 ]]>，CDATA 一定正确闭合） */
-    private static final Pattern CDATA = Pattern.compile("<!\\[CDATA\\[.*?]]>", Pattern.DOTALL);
-    private static final Pattern TASK_RESULT = Pattern.compile("<task_result>(.*?)</task_result>", Pattern.DOTALL);
-    private static final Pattern BACKGROUND_TASKS = Pattern.compile("<background_tasks>(.*?)</background_tasks>", Pattern.DOTALL);
-    private static final Pattern BACKGROUND_TASK = Pattern.compile("<task>(.*?)</task>", Pattern.DOTALL);
-
     private TaskToolView() {
     }
 
@@ -70,101 +54,65 @@ public final class TaskToolView {
                 || GoalTalent.isGoalTool(toolName);
     }
 
-    /** 是否为后台任务的控制工具（task_wait / task_stop）：出卡片，结果换成摘要 */
-    public static boolean isTaskControlTool(@Nullable String toolName) {
-        return TaskTalent.TOOL_TASK_WAIT.equals(toolName) || TaskTalent.TOOL_TASK_STOP.equals(toolName);
+    /**
+     * 工具卡片里显示的结果：task_wait / task_stop 换成摘要，其余照原文。
+     *
+     * @param result 工具结果消息
+     * @param text   结果原文
+     */
+    public static String textOf(@Nullable ChatMessage result, String text) {
+        String summary = summaryOf(result);
+        return summary != null ? summary : text;
     }
 
     /**
-     * task_wait / task_stop 结果的摘要：每个任务一行「标记 + 任务描述」，取回的在前、没取回的在后。
+     * task_wait / task_stop 结果的摘要：每个任务一行「标记 + 任务描述」（取回的在前、没取回的在后，顺序同报告）。
+     * 标记：✓ 成功、✗ 失败、⊘ 被停止、○ 还没取回（运行中、排队中，或已结束但这次放不下）。
      *
-     * @param toolName 工具名
-     * @param text     工具结果原文
-     * @param isError  工具结果是否为错误
-     * @return 不是这两个工具，或结果里没有任务信息（找不到任务、没有可等的、等待被停止等，原文本就很短）时返回 null，
-     * 调用方照常显示原文
+     * @param result 工具结果消息
+     * @return 结果上没有任务报告（不是这两个工具，或找不到任务、没有可等的、等待被停止等，原文本就很短）时返回 null
      */
-    public static @Nullable String summaryOf(@Nullable String toolName, @Nullable String text, boolean isError) {
-        if (isTaskControlTool(toolName) == false || Assert.isEmpty(text)) {
+    public static @Nullable String summaryOf(@Nullable ChatMessage result) {
+        Object report = result == null ? null : result.getMetadataAs(TaskTalent.META_TASK_REPORT);
+        if ((report instanceof List) == false || ((List<?>) report).isEmpty()) {
             return null;
         }
 
-        final boolean stop = TaskTalent.TOOL_TASK_STOP.equals(toolName);
-        final String outline = CDATA.matcher(text).replaceAll("");
-        final StringBuilder buf = new StringBuilder();
-
-        Matcher m = TASK_RESULT.matcher(outline);
-        while (m.find()) {
-            String body = m.group(1);
-            String status = tagOf(body, "result_status");
-            String mark;
-            if ("success".equals(status)) {
-                mark = MARK_SUCCESS;
-            } else if (isStopKind(tagOf(body, "failure_kind"))) {
-                mark = MARK_STOPPED;
-            } else if (stop && isError == false) {
-                // task_stop 停下还没跑起来的任务：结果记为失败但不带失败类型，工具本身算成功
-                mark = MARK_STOPPED;
-            } else {
-                mark = MARK_FAILURE;
+        StringBuilder buf = new StringBuilder();
+        for (Object v : (List<?>) report) {
+            if ((v instanceof Map) == false) {
+                continue;
             }
-            appendLine(buf, mark, nameOf(body));
-        }
-
-        Matcher list = BACKGROUND_TASKS.matcher(outline);
-        if (list.find()) {
-            Matcher t = BACKGROUND_TASK.matcher(list.group(1));
-            while (t.find()) {
-                appendLine(buf, MARK_PENDING, nameOf(t.group(1)));
+            Map<?, ?> item = (Map<?, ?>) v;
+            if (buf.length() > 0) {
+                buf.append('\n');
             }
+            buf.append(markOf(stringOf(item.get("status")), stringOf(item.get("failureKind"))))
+                    .append(' ').append(nameOf(item));
         }
-
         return buf.length() == 0 ? null : buf.toString();
     }
 
-    private static boolean isStopKind(@Nullable String failureKind) {
-        return failureKind != null && TaskTalent.isStopKind(failureKind);
-    }
-
-    private static void appendLine(StringBuilder buf, String mark, String name) {
-        if (buf.length() > 0) {
-            buf.append('\n');
+    private static String markOf(@Nullable String status, @Nullable String failureKind) {
+        if (TaskTalent.STATUS_SUCCESS.equals(status)) {
+            return "✓";
         }
-        buf.append(mark).append(' ').append(name);
+        if (TaskTalent.STATUS_FAILURE.equals(status)) {
+            return TaskTalent.isStopKind(failureKind) ? "⊘" : "✗";
+        }
+        return "○";
     }
 
     /** 任务的显示名：描述优先，没有时用代理名 */
-    private static String nameOf(String body) {
-        String name = tagOf(body, "description");
+    private static String nameOf(Map<?, ?> item) {
+        String name = stringOf(item.get("description"));
         if (Assert.isEmpty(name)) {
-            name = tagOf(body, "agent_name");
+            name = stringOf(item.get("agentName"));
         }
-        if (Assert.isEmpty(name)) {
-            return "task";
-        }
-
-        name = name.replaceAll("\\s+", " ").trim();
-        if (name.length() > DESCRIPTION_MAX) {
-            name = name.substring(0, DESCRIPTION_MAX) + "…";
-        }
-        return name;
+        return Assert.isEmpty(name) ? "task" : name;
     }
 
-    private static @Nullable String tagOf(String body, String tag) {
-        int start = body.indexOf("<" + tag + ">");
-        if (start < 0) {
-            return null;
-        }
-        start += tag.length() + 2;
-        int end = body.indexOf("</" + tag + ">", start);
-        if (end < 0) {
-            return null;
-        }
-        return unescapeXml(body.substring(start, end));
-    }
-
-    /** 与 TaskTalent.escapeXml 对应（&amp; 最后还原，免得把 &amp;lt; 还原成 <） */
-    private static String unescapeXml(String text) {
-        return text.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+    private static @Nullable String stringOf(@Nullable Object v) {
+        return v == null ? null : v.toString();
     }
 }

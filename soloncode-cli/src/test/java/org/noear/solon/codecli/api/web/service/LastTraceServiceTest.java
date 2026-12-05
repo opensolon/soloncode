@@ -11,6 +11,7 @@ import org.noear.solon.ai.chat.message.ChatMessage;
 import org.noear.solon.ai.chat.tool.ToolCall;
 import org.noear.solon.ai.chat.tool.ToolResult;
 import org.noear.solon.codecli.config.AgentFlags;
+import org.noear.solon.codecli.util.TaskToolViewTest;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.extension.steer.SteerProtocol;
 
@@ -208,13 +209,12 @@ public class LastTraceServiceTest {
     @Test
     public void task_wait_should_be_replayed_with_summary() {
         /* task_wait / task_stop 是主代理自己的动作：与实时流一样出卡片（看得出调了几次），
-         * 结果是各任务 <task_result> 原文，卡片里换成摘要。 */
+         * 结果是给模型看的各任务结果原文，卡片里按结果上的任务报告换成摘要。 */
         ReActTrace trace = new ReActTrace();
         ToolCall call = new ToolCall("0", "call_w", TaskTalent.TOOL_TASK_WAIT, "{}", new HashMap<>());
         trace.getWorkingMemory().addMessage(newToolCallMessage(null, call));
-        String raw = "<task_result><task_id>task-1</task_id><description>查代码</description><agent_name>explore</agent_name>"
-                + "<result_status>success</result_status><result_content><![CDATA[很长的子代理产出]]></result_content></task_result>";
-        trace.getWorkingMemory().addMessage(ChatMessage.ofTool(ToolResult.success(raw), TaskTalent.TOOL_TASK_WAIT, "call_w", false));
+        trace.getWorkingMemory().addMessage(TaskToolViewTest.resultWith(TaskTalent.TOOL_TASK_WAIT, "call_w",
+                TaskToolViewTest.item("查代码", TaskTalent.STATUS_SUCCESS, null)));
 
         List<Map<?, ?>> events = events(service.buildLastTrace(newSession(trace), false, null));
         assertEquals(1, events.size());
