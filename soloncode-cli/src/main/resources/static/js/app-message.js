@@ -448,8 +448,7 @@ function buildTaskGroupAriaLabel(segment, expanded) {
     return title + I18n.t('msg.taskRunning', {detail: detail}) + stateLabel + (expanded ? '' : I18n.t('msg.clickToExpand'));
 }
 
-/** 与 tool-card 同系的 22px 状态圆点：running 转圈 / done 绿勾 / error 红叉 */
-/* 任务状态的图标（任务卡片与 task_wait / task_stop 卡片共用；用图标字体，不用 ✓ ✗ 这类字符，部分系统缺字形）。
+/** 任务卡片的 22px 状态圆（与 tool-card 同系）：running 转圈 / done 绿勾 / error 红叉。
    interrupted：与主过程未完成工具卡同一口径（markReplayUnfinishedTool），用户停止 / 进程退出不算错误；
    background：本轮已结束、任务转入后台继续跑（task_wait 里即「还没取回」）。 */
 var TASK_STATUS_ICONS = { done: 'layui-icon-ok', error: 'layui-icon-close', interrupted: 'layui-icon-tips', background: 'layui-icon-time' };
@@ -860,6 +859,16 @@ function findTaskGroupEl(sess, taskId, parentCallId) {
         if (!parentCallId || !owner || owner === parentCallId) return els[i];
     }
     return null;
+}
+
+/* 按 taskId 在整个页面里找任务卡片（task_wait / task_stop 展开行点击跳转用）。
+ * task_id 全局唯一，不必限定会话；先校验格式再拼选择器；续跑时同一 taskId 有多组，取最新一个。 */
+var TASK_ID_PATTERN = /^task-[0-9a-f]{32}$/;
+
+function findTaskGroupElById(taskId) {
+    if (typeof taskId !== 'string' || !TASK_ID_PATTERN.test(taskId)) return null;
+    var els = document.querySelectorAll('.task-group[data-task-id="' + taskId + '"]');
+    return els.length ? els[els.length - 1] : null;
 }
 
 /* 为 taskId 保持当前的 task-group（本轮索引指向该 taskId 最近一次调用的组）；主代理输出仍按连续流片段追加，避免任务组重复创建。
@@ -1596,25 +1605,45 @@ function renderTodoMarkdown(bodyEl, text, args) {
 window._toolRenderers.todowrite = renderTodoMarkdown;
 window._toolRenderers.todoread = renderTodoMarkdown;
 
-/* task_wait / task_stop：按任务报告（meta.taskReport）每个任务一项「状态图标 + 描述」，图标与任务卡片一致。
-   没有报告（没有可等的任务、找不到任务等）时返回空，由调用方照原文显示。 */
-function taskReportItemsHtml(report, tag) {
-    if (!Array.isArray(report)) return '';
-    var html = '';
-    for (var i = 0; i < report.length; i++) {
-        var item = report[i];
-        if (!item) continue;
-        var status = taskStatusOfReportItem(item);
-        html += '<' + tag + ' class="task-report-item is-' + status + '">' + taskStatusIconHtml(status)
-            + escapeHtml(item.description || item.agentName || 'task') + '</' + tag + '>';
-    }
-    return html;
-}
+/* task_wait / task_stop 的结果：按任务报告（meta.taskReport）每个任务一行「状态词 + 代理名 + 描述」。
+   纯文字，样式沿用卡片正文：不用彩色文字、图标字体或符号字符。
+   点一行滚到对应的任务卡片（跨轮任务的卡片可能在很靠上的旧消息里）。
+   没有报告（没有可等的任务、找不到任务等）时返回 false，由调用方照原文显示。 */
+var TASK_REPORT_STATUS_KEYS = { done: 'msg.taskReportDone', error: 'msg.taskReportFailed', interrupted: 'msg.taskReportStopped', background: 'msg.taskReportPending' };
 
 function renderTaskReport(bodyEl, text, args, meta) {
-    var items = taskReportItemsHtml(meta && meta.taskReport, 'li');
-    if (!items) return false;
-    bodyEl.innerHTML = '<ul class="task-report-list">' + items + '</ul>';
+    var report = meta && meta.taskReport;
+    if (!Array.isArray(report) || !report.length) return false;
+    var list = document.createElement('ul');
+    list.className = 'task-report-list';
+    report.forEach(function(item) {
+        if (!item) return;
+        var status = taskStatusOfReportItem(item);
+        var li = document.createElement('li');
+        li.className = 'task-report-item is-' + status;
+        li.innerHTML = '<span class="task-report-status">' + escapeHtml(I18n.t(TASK_REPORT_STATUS_KEYS[status])) + '</span>'
+            + (item.agentName ? '<span class="task-report-agent">' + escapeHtml(item.agentName) + '</span>' : '')
+            + '<span class="task-report-desc">' + escapeHtml(item.description || '') + '</span>';
+        if (item.taskId) {
+            li.setAttribute('role', 'link');
+            li.setAttribute('tabindex', '0');
+            var jump = function(e) {
+                e.stopPropagation();
+                var group = findTaskGroupElById(item.taskId);
+                var header = group && $(group).find('.task-group-header')[0];
+                if (!header) return;
+                group.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                header.focus({ preventScroll: true });
+            };
+            $(li).on('click', jump).on('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(e); }
+            });
+        }
+        list.appendChild(li);
+    });
+    if (!list.childNodes.length) return false;
+    bodyEl.innerHTML = '';
+    bodyEl.appendChild(list);
     return true;
 }
 window._toolRenderers.task_wait = renderTaskReport;
@@ -1700,7 +1729,7 @@ function applyLspBadge(card, lsp) {
         badge.textContent = 'LSP ' + lsp.errorCount;
         badge.title = I18n.t('msg.lspErrors', { n: lsp.errorCount });
     } else {
-        badge.innerHTML = 'LSP <i class="layui-icon layui-icon-ok" style="font-size:10px"></i>';
+        badge.textContent = 'LSP OK';
         badge.title = I18n.t('msg.lspClean');
     }
     group.appendChild(badge);
@@ -1971,29 +2000,6 @@ function resolveTaskSegmentFromCard(sess, card) {
 }
 
 /* meta：工具结果的元信息（{isError} 等），供 renderer 使用；缺省为空对象 */
-/* task_wait / task_stop 结束：把结果放进头部参数位，收起时也能看到。
-   有任务报告时每个任务「状态图标 + 描述」，悬停显示后端的文字摘要；
-   没有报告时结果是一句说明，并成一行显示。只显示不解析。 */
-function setTaskControlHeadline(card, toolName, text, report) {
-    if (toolName !== 'task_wait' && toolName !== 'task_stop') return;
-    var items = taskReportItemsHtml(report, 'span');
-    var line = items ? '' : String(text || '').trim().replace(/\s*\n\s*/g, '; ');
-    if (!items && !line) return;
-    var group = $(card).find('.tool-card-title-group')[0];
-    if (!group) return;
-    var argsEl = $(group).find('.tool-args')[0];
-    if (!argsEl) {
-        argsEl = $('<span>').addClass('tool-args')[0];
-        group.appendChild(argsEl);
-    }
-    if (items) {
-        argsEl.innerHTML = items;
-    } else {
-        argsEl.textContent = line;
-    }
-    argsEl.title = text || '';
-}
-
 function appendActionEndChunk(sess, segment, toolName, text, args, toolTitle, reasonId, agentName, callId, lsp, meta) {
     var pendingMatch = findPendingToolCard(sess, callId, null);
     var card = pendingMatch.pending && pendingMatch.pending.started ? pendingMatch.pending.card : null;
@@ -2015,7 +2021,6 @@ function appendActionEndChunk(sess, segment, toolName, text, args, toolTitle, re
     }
     card._toolBodyRendered = false;
     fillToolCardBody(card, toolName, text, args, lsp, meta);
-    setTaskControlHeadline(card, toolName, text, meta && meta.taskReport);
     var icon = $(card).find('.tool-status-icon')[0];
     // 工具失败取结构化 isError（不再看文案）；工具本身成功但 LSP 报错时用 warn 图标提醒
     if (icon) {
