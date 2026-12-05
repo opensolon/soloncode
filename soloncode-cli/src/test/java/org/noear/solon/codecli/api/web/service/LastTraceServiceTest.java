@@ -219,7 +219,34 @@ public class LastTraceServiceTest {
         List<Map<?, ?>> events = events(service.buildLastTrace(newSession(trace), false, null));
         assertEquals(1, events.size());
         assertEquals(TaskTalent.TOOL_TASK_WAIT, events.get(0).get("name"));
-        assertEquals("✓ 查代码", events.get(0).get("result"));
+        assertEquals("查代码: done", events.get(0).get("result"));
+        // 与实时流一样带上任务报告，前端据此画状态图标
+        assertEquals(1, ((List<?>) events.get(0).get("taskReport")).size());
+    }
+
+    @Test
+    public void task_wait_summary_should_survive_exhausted_budget() {
+        /* 子任务过程先展开、先占总额度，排在后面的 task_wait 最容易被省略；
+         * 它的摘要只有每任务一行，不受额度限制，其它工具照常省略。 */
+        ReActTrace trace = new ReActTrace();
+        String big = String.join("", Collections.nCopies(16 * 1024, "x"));
+        for (int i = 0; i < 17; i++) {
+            ToolCall read = new ToolCall(String.valueOf(i), "call_r" + i, "read", "{}", new HashMap<>());
+            trace.getWorkingMemory().addMessage(newToolCallMessage(null, read));
+            trace.getWorkingMemory().addMessage(ChatMessage.ofTool(big, "read", "call_r" + i));
+        }
+        ToolCall wait = new ToolCall("w", "call_w", TaskTalent.TOOL_TASK_WAIT, "{}", new HashMap<>());
+        trace.getWorkingMemory().addMessage(newToolCallMessage(null, wait));
+        trace.getWorkingMemory().addMessage(TaskToolViewTest.resultWith(TaskTalent.TOOL_TASK_WAIT, "call_w",
+                TaskToolViewTest.item("查代码", TaskTalent.STATUS_SUCCESS, null)));
+
+        List<Map<?, ?>> events = events(service.buildLastTrace(newSession(trace), false, null));
+        assertEquals(18, events.size());
+        assertEquals(true, events.get(16).get("omitted"), "额度用完后其它工具照常省略");
+        Map<?, ?> waitEvent = events.get(17);
+        assertEquals(TaskTalent.TOOL_TASK_WAIT, waitEvent.get("name"));
+        assertNull(waitEvent.get("omitted"), "task_wait 的摘要不受额度限制");
+        assertEquals("查代码: done", waitEvent.get("result"));
     }
 
     @Test

@@ -303,7 +303,7 @@ class CliHostSink implements HostSink {
                 String summary;
                 if (taskSummary != null) {
                     // 任务摘要每个任务一行：单行模式里并成一行，不折成「returned N lines」
-                    String joined = content.replace("\n", " · ");
+                    String joined = content.replace("\n", "; ");
                     summary = joined.length() > 80 ? joined.substring(0, 77) + "..." : joined;
                 } else if (Assert.isEmpty(content)) {
                     summary = "completed";

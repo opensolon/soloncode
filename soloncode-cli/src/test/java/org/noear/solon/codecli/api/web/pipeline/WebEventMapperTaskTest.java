@@ -120,7 +120,11 @@ class WebEventMapperTaskTest {
 
         assertEquals(1, events.size());
         assertEquals(WebEventNames.TOOL_END, events.get(0).getEvent());
-        assertEquals("✓ 查代码\n○ 改文档", ((ToolEndPayload) events.get(0).getPayload()).getResult());
+        ToolEndPayload payload = (ToolEndPayload) events.get(0).getPayload();
+        assertEquals("查代码: done\n改文档: pending", payload.getResult());
+        // 前端按任务报告画状态图标
+        assertEquals(2, payload.getTaskReport().size());
+        assertEquals("查代码", ((Map<?, ?>) payload.getTaskReport().get(0)).get("description"));
     }
 
     /** 后台任务结果在本轮推理前送达：下发 task.notice，带任务报告（前端据此结算上一轮的任务组） */

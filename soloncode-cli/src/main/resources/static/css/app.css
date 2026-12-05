@@ -659,6 +659,15 @@ body {
 .tool-lsp-badge { display: inline-flex; align-items: center; padding: 0 6px; margin-left: 6px; font-size: var(--fs-2xs); font-weight: 600; line-height: 18px; border-radius: 4px; vertical-align: middle; white-space: nowrap; cursor: inherit; }
 .tool-lsp-badge.is-error { background: var(--color-warning); color: #fff; }
 .tool-lsp-badge.is-clean { background: transparent; color: var(--text-tertiary); border: 1px solid var(--border-color); font-weight: 500; }
+/* task_wait / task_stop 的任务报告：头部一行（span）与展开列表（li）共用，图标颜色同任务卡片状态 */
+.task-report-item .layui-icon { margin-right: 4px; }
+span.task-report-item + span.task-report-item { margin-left: 12px; }
+.task-report-item.is-done .layui-icon { color: var(--color-success); }
+.task-report-item.is-error .layui-icon { color: var(--color-danger); }
+.task-report-item.is-interrupted .layui-icon { color: var(--color-warning); }
+.task-report-item.is-background .layui-icon { color: var(--text-tertiary); }
+.task-report-list { list-style: none; margin: 0; padding: 2px 0; }
+.task-report-list li { line-height: 22px; }
 
 .tool-lsp-panel { margin: 8px 0 0; border-top: 1px solid var(--border-color); padding-top: 8px; white-space: normal; }
 .tool-card-body.tool-body-diff .tool-lsp-panel,

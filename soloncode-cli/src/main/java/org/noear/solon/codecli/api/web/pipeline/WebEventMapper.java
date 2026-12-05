@@ -351,6 +351,7 @@ public class WebEventMapper {
                 .result(TaskToolView.textOf(event.getResult(), event.getText()))
                 .isError(event.isError())
                 .args(event.getArgs())
+                .taskReport(TaskToolView.reportOf(event.getResult()))
                 .build());
     }
 

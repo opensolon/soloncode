@@ -33,8 +33,10 @@ import java.util.Map;
  * 也看不出调了几次（超时、结果放不下时都会再调）、出错没有任何提示。</p>
  *
  * <p>它们的原始结果是写给模型看的各任务结果原文（合计可达 24KB，内容就是子任务卡片里的结论），
- * 卡片里改用摘要（{@link #textOf}）。摘要只读引擎挂在结果上的任务报告（{@link TaskTalent#META_TASK_REPORT}），
- * 不解析结果文本：每个任务一行「标记 + 任务描述」，不含文案，因此与界面语言无关。</p>
+ * 卡片里改用摘要（{@link #textOf}）。摘要只读引擎挂在结果上的任务报告（{@link #reportOf}），
+ * 不解析结果文本：每个任务一行「任务描述: 状态词」，只用 ASCII 标点与英文状态词——
+ * 不用 ✓ ✗ 这类符号，它们在 GBK 终端（Windows CLI）编不出来、部分字体缺字形。
+ * Web 另按任务报告画图标，摘要只作悬停与兜底。</p>
  *
  * @author noear
  * @since 2026.12
@@ -66,20 +68,35 @@ public final class TaskToolView {
     }
 
     /**
-     * task_wait / task_stop 结果的摘要：每个任务一行「标记 + 任务描述」（取回的在前、没取回的在后，顺序同报告）。
-     * 标记：✓ 成功、✗ 失败、⊘ 被停止、○ 还没取回（运行中、排队中，或已结束但这次放不下）。
+     * task_wait / task_stop 结果上的任务报告（{@link TaskTalent#META_TASK_REPORT}，每项 taskId / agentName /
+     * description / status / failureKind；取回的在前、没取回的在后）。
      *
      * @param result 工具结果消息
-     * @return 结果上没有任务报告（不是这两个工具，或找不到任务、没有可等的、等待被停止等，原文本就很短）时返回 null
+     * @return 没有任务报告（不是这两个工具，或找不到任务、没有可等的、等待被停止等）时返回 null
      */
-    public static @Nullable String summaryOf(@Nullable ChatMessage result) {
+    public static @Nullable List<?> reportOf(@Nullable ChatMessage result) {
         Object report = result == null ? null : result.getMetadataAs(TaskTalent.META_TASK_REPORT);
         if ((report instanceof List) == false || ((List<?>) report).isEmpty()) {
             return null;
         }
+        return (List<?>) report;
+    }
+
+    /**
+     * task_wait / task_stop 结果的摘要：每个任务一行「任务描述: 状态词」，顺序同报告。
+     * 状态词：done 成功、failed 失败、stopped 被停止、pending 还没取回（运行中、排队中，或已结束但这次放不下）。
+     *
+     * @param result 工具结果消息
+     * @return 没有任务报告时返回 null（原文本就很短，照原文显示）
+     */
+    public static @Nullable String summaryOf(@Nullable ChatMessage result) {
+        List<?> report = reportOf(result);
+        if (report == null) {
+            return null;
+        }
 
         StringBuilder buf = new StringBuilder();
-        for (Object v : (List<?>) report) {
+        for (Object v : report) {
             if ((v instanceof Map) == false) {
                 continue;
             }
@@ -87,20 +104,20 @@ public final class TaskToolView {
             if (buf.length() > 0) {
                 buf.append('\n');
             }
-            buf.append(markOf(stringOf(item.get("status")), stringOf(item.get("failureKind"))))
-                    .append(' ').append(nameOf(item));
+            buf.append(nameOf(item)).append(": ")
+                    .append(stateOf(stringOf(item.get("status")), stringOf(item.get("failureKind"))));
         }
         return buf.length() == 0 ? null : buf.toString();
     }
 
-    private static String markOf(@Nullable String status, @Nullable String failureKind) {
+    private static String stateOf(@Nullable String status, @Nullable String failureKind) {
         if (TaskTalent.STATUS_SUCCESS.equals(status)) {
-            return "✓";
+            return "done";
         }
         if (TaskTalent.STATUS_FAILURE.equals(status)) {
-            return TaskTalent.isStopKind(failureKind) ? "⊘" : "✗";
+            return TaskTalent.isStopKind(failureKind) ? "stopped" : "failed";
         }
-        return "○";
+        return "pending";
     }
 
     /** 任务的显示名：描述优先，没有时用代理名 */

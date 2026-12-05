@@ -71,12 +71,12 @@ public class TaskToolViewTest {
                 item("排队的", "queued", null),
                 item("放不下的", "completed", null));
 
-        assertEquals("✓ 查代码\n✗ 写测试\n⊘ 跑基准\n○ 改文档\n○ 排队的\n○ 放不下的", TaskToolView.summaryOf(result));
+        assertEquals("查代码: done\n写测试: failed\n跑基准: stopped\n改文档: pending\n排队的: pending\n放不下的: pending", TaskToolView.summaryOf(result));
     }
 
     @Test
     void nameFallsBackToAgentName() {
-        assertEquals("✓ explore", TaskToolView.summaryOf(resultWith(TaskTalent.TOOL_TASK_STOP,
+        assertEquals("explore: done", TaskToolView.summaryOf(resultWith(TaskTalent.TOOL_TASK_STOP,
                 item("", TaskTalent.STATUS_SUCCESS, null))));
     }
 

@@ -347,10 +347,16 @@ public class LastTraceService {
                     turn.put("done", false);
                 } else {
                     String result = nullToEmpty(resultMsg.getContent());
+                    // task_wait / task_stop：原文是给模型看的各任务结果，卡片里只显示摘要（与实时流 WebEventMapper 同一口径）。
+                    // 摘要只有每任务一行，不受总额度限制：子任务过程先展开、先占额度，否则排在后面的它最容易被省略
+                    String taskSummary = TaskToolView.summaryOf(resultMsg);
                     turn.put("done", true);
                     // 成败由结构化标记决定（前端不解析文案）；截断分支也要保留
                     turn.put("isError", resultMsg.isError());
-                    if (budget.totalChars >= MAX_TOTAL_CHARS) {
+                    if (taskSummary != null) {
+                        applyPresentation(turn, call.getName(), taskSummary, copyArgs(call.getArguments()));
+                        turn.put("taskReport", TaskToolView.reportOf(resultMsg));
+                    } else if (budget.totalChars >= MAX_TOTAL_CHARS) {
                         turn.put("result", "");
                         turn.put("omitted", true);
                         budget.truncated = true;
@@ -362,9 +368,7 @@ public class LastTraceService {
                          *
                          * 截断必须放在加工之后：write/todowrite 会用 args 里的正文整体替换 result，
                          * 先截断原始返回（往往只是一行「写入成功」）根本拦不住体积。 */
-                        // task_wait / task_stop：原文是给模型看的各任务结果，卡片里只显示摘要（与实时流 WebEventMapper 同一口径）
-                        applyPresentation(turn, call.getName(), TaskToolView.textOf(resultMsg, result),
-                                copyArgs(call.getArguments()));
+                        applyPresentation(turn, call.getName(), result, copyArgs(call.getArguments()));
 
                         String shown = (String) turn.get("result");
                         if (shown != null && shown.length() > MAX_RESULT_CHARS) {

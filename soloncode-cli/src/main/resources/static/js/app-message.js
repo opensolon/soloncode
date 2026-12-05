@@ -449,29 +449,33 @@ function buildTaskGroupAriaLabel(segment, expanded) {
 }
 
 /** 与 tool-card 同系的 22px 状态圆点：running 转圈 / done 绿勾 / error 红叉 */
+/* 任务状态的图标（任务卡片与 task_wait / task_stop 卡片共用；用图标字体，不用 ✓ ✗ 这类字符，部分系统缺字形）。
+   interrupted：与主过程未完成工具卡同一口径（markReplayUnfinishedTool），用户停止 / 进程退出不算错误；
+   background：本轮已结束、任务转入后台继续跑（task_wait 里即「还没取回」）。 */
+var TASK_STATUS_ICONS = { done: 'layui-icon-ok', error: 'layui-icon-close', interrupted: 'layui-icon-tips', background: 'layui-icon-time' };
+var TASK_STATUS_ICON_CLASSES = { done: 'done', error: 'reject', interrupted: 'warn', background: 'background' };
+
+function taskStatusIconHtml(status) {
+    var icon = TASK_STATUS_ICONS[status];
+    return icon ? '<i class="layui-icon ' + icon + '" style="font-size:12px"></i>' : '';
+}
+
 function updateTaskGroupStatusIcon(segment) {
     if (!segment || !segment.groupEl) return;
     var icon = $(segment.groupEl).find('.task-group-row-main > .tool-status-icon')[0];
     if (!icon) return;
     var status = segment.status || 'running';
-    if (status === 'done') {
-        icon.className = 'tool-status-icon done';
-        icon.innerHTML = '<i class="layui-icon layui-icon-ok" style="font-size:12px"></i>';
-    } else if (status === 'error') {
-        icon.className = 'tool-status-icon reject';
-        icon.innerHTML = '<i class="layui-icon layui-icon-close" style="font-size:12px"></i>';
-    } else if (status === 'interrupted') {
-        // 与主过程未完成工具卡同一口径（markReplayUnfinishedTool）：用户停止 / 进程退出不算错误
-        icon.className = 'tool-status-icon warn';
-        icon.innerHTML = '<i class="layui-icon layui-icon-tips" style="font-size:12px"></i>';
-    } else if (status === 'background') {
-        // 本轮已结束、任务转入后台继续跑：结果以自动通知开出新一轮，这里不再更新
-        icon.className = 'tool-status-icon background';
-        icon.innerHTML = '<i class="layui-icon layui-icon-time" style="font-size:12px"></i>';
-    } else {
-        icon.className = 'tool-status-icon loading';
-        icon.innerHTML = '';
+    icon.className = 'tool-status-icon ' + (TASK_STATUS_ICON_CLASSES[status] || 'loading');
+    icon.innerHTML = taskStatusIconHtml(status);
+}
+
+/* 任务报告项（TaskTalent.META_TASK_REPORT：status / failureKind）→ 任务卡片的状态；没取回的为 background */
+function taskStatusOfReportItem(item) {
+    if (item.status === 'success') return 'done';
+    if (item.status === 'failure') {
+        return (item.failureKind === 'cancelled' || item.failureKind === 'interrupted') ? 'interrupted' : 'error';
     }
+    return 'background';
 }
 
 /** L1 右侧：仅 tool 计数（整轮耗时放 Context 条） */
@@ -658,9 +662,9 @@ function settleNoticedTaskGroups(sess, report) {
     if (!sess || !sess.container || !Array.isArray(report)) return;
     for (var r = 0; r < report.length; r++) {
         var item = report[r];
-        if (!item || !item.taskId || (item.status !== 'success' && item.status !== 'failure')) continue;
-        var status = item.status === 'success' ? 'done'
-            : (item.failureKind === 'cancelled' || item.failureKind === 'interrupted') ? 'interrupted' : 'error';
+        if (!item || !item.taskId) continue;
+        var status = taskStatusOfReportItem(item);
+        if (status === 'background') continue;
         var els = sess.container.querySelectorAll('.task-group.is-background[data-task-id]');
         for (var i = 0; i < els.length; i++) {
             if (els[i].getAttribute('data-task-id') !== item.taskId) continue;
@@ -1592,6 +1596,30 @@ function renderTodoMarkdown(bodyEl, text, args) {
 window._toolRenderers.todowrite = renderTodoMarkdown;
 window._toolRenderers.todoread = renderTodoMarkdown;
 
+/* task_wait / task_stop：按任务报告（meta.taskReport）每个任务一项「状态图标 + 描述」，图标与任务卡片一致。
+   没有报告（没有可等的任务、找不到任务等）时返回空，由调用方照原文显示。 */
+function taskReportItemsHtml(report, tag) {
+    if (!Array.isArray(report)) return '';
+    var html = '';
+    for (var i = 0; i < report.length; i++) {
+        var item = report[i];
+        if (!item) continue;
+        var status = taskStatusOfReportItem(item);
+        html += '<' + tag + ' class="task-report-item is-' + status + '">' + taskStatusIconHtml(status)
+            + escapeHtml(item.description || item.agentName || 'task') + '</' + tag + '>';
+    }
+    return html;
+}
+
+function renderTaskReport(bodyEl, text, args, meta) {
+    var items = taskReportItemsHtml(meta && meta.taskReport, 'li');
+    if (!items) return false;
+    bodyEl.innerHTML = '<ul class="task-report-list">' + items + '</ul>';
+    return true;
+}
+window._toolRenderers.task_wait = renderTaskReport;
+window._toolRenderers.task_stop = renderTaskReport;
+
 /* 分发：命中专用 renderer 且渲染成功返回 true，否则交由调用方做纯文本兜底 */
 function renderToolBody(bodyEl, toolName, text, args, meta) {
     var renderer = window._toolRenderers[toolName];
@@ -1672,7 +1700,7 @@ function applyLspBadge(card, lsp) {
         badge.textContent = 'LSP ' + lsp.errorCount;
         badge.title = I18n.t('msg.lspErrors', { n: lsp.errorCount });
     } else {
-        badge.textContent = 'LSP ✓';
+        badge.innerHTML = 'LSP <i class="layui-icon layui-icon-ok" style="font-size:10px"></i>';
         badge.title = I18n.t('msg.lspClean');
     }
     group.appendChild(badge);
@@ -1943,6 +1971,29 @@ function resolveTaskSegmentFromCard(sess, card) {
 }
 
 /* meta：工具结果的元信息（{isError} 等），供 renderer 使用；缺省为空对象 */
+/* task_wait / task_stop 结束：把结果放进头部参数位，收起时也能看到。
+   有任务报告时每个任务「状态图标 + 描述」，悬停显示后端的文字摘要；
+   没有报告时结果是一句说明，并成一行显示。只显示不解析。 */
+function setTaskControlHeadline(card, toolName, text, report) {
+    if (toolName !== 'task_wait' && toolName !== 'task_stop') return;
+    var items = taskReportItemsHtml(report, 'span');
+    var line = items ? '' : String(text || '').trim().replace(/\s*\n\s*/g, '; ');
+    if (!items && !line) return;
+    var group = $(card).find('.tool-card-title-group')[0];
+    if (!group) return;
+    var argsEl = $(group).find('.tool-args')[0];
+    if (!argsEl) {
+        argsEl = $('<span>').addClass('tool-args')[0];
+        group.appendChild(argsEl);
+    }
+    if (items) {
+        argsEl.innerHTML = items;
+    } else {
+        argsEl.textContent = line;
+    }
+    argsEl.title = text || '';
+}
+
 function appendActionEndChunk(sess, segment, toolName, text, args, toolTitle, reasonId, agentName, callId, lsp, meta) {
     var pendingMatch = findPendingToolCard(sess, callId, null);
     var card = pendingMatch.pending && pendingMatch.pending.started ? pendingMatch.pending.card : null;
@@ -1964,6 +2015,7 @@ function appendActionEndChunk(sess, segment, toolName, text, args, toolTitle, re
     }
     card._toolBodyRendered = false;
     fillToolCardBody(card, toolName, text, args, lsp, meta);
+    setTaskControlHeadline(card, toolName, text, meta && meta.taskReport);
     var icon = $(card).find('.tool-status-icon')[0];
     // 工具失败取结构化 isError（不再看文案）；工具本身成功但 LSP 报错时用 warn 图标提醒
     if (icon) {
