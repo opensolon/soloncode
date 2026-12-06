@@ -2,7 +2,7 @@
 
 > 适用场景：LLM 调用、Tool Calling、RAG 流水线、MCP 协议、生成模型、方言与依赖。
 >
-> 目标版本：4.1.0。4.0.4/4.0.5 的历史变更仍保留在本文对应小节中。
+> 目标版本：4.2.0。4.0.4/4.0.5 的历史变更仍保留在本文对应小节中。
 > - Agent / Talent / Loop → `ai_agent.md`
 > - Harness → `ai_harness.md`
 > - AI UI / ACP / A2A → `ai_protocol_ui.md`
@@ -41,6 +41,14 @@ ChatModel chatModel = ChatModel.of(config)
 
 `Prompt` 接口新增 `copy()` 方法，返回 `Prompt` 副本，用于会话快照与上下文复用。
 
+### 4.2.0 核心变化
+
+- 国际化：`AiI18n.setDefaultLocale(Locale)`（全局，缺省中文）、`Prompt.locale()` / `Prompt.locale(Locale)`；工具描述不做国际化。
+- `AiConfig.concurrency`（`ChatConfig.setConcurrency(n)`）：模型级并发上限。
+- `AiSwitchable` / `AbsSwitchable`：才能、拦截器、命令、扩展统一的 `isEnabled` / `setEnabled`。
+- `IgnoreRules`：忽略规则（支持 .gitignore，判定与 git 对齐）。
+- 模型选项在发请求前统一递归还原为强类型；`MediaBlock.getFilePath()`；`ToolMessage.isError()` 为 true 时 Anthropic 方言发出 `is_error`。
+
 ### 配置器构建
 
 ```yaml
@@ -78,7 +86,7 @@ ChatModel chatModel = ChatModel.of("http://127.0.0.1:11434/api/chat")
 ChatResponse resp = chatModel.prompt("你好").call();
 String content = resp.getMessage().getContent();
 
-// 流式（需 solon-web-rx）：4.1.0 返回 ChatEvent 语义事件
+// 流式（需 solon-web-rx）：4.1.0 起返回 ChatEvent 语义事件
 Flux<ChatEvent> stream = chatModel.prompt("你好").stream();
 
 // 完整终态从 RESPONSE_END 事件获取；不要把每个事件当作 ChatResponse
@@ -215,7 +223,9 @@ McpClientProvider client = McpClientProvider.builder()
     .channel(McpChannel.STREAMABLE)
     .url("http://localhost:8080/mcp").build();
 
-String result = client.callTool("getWeather", Map.of("location", "杭州")).getContent();
+Map<String, Object> args = new HashMap<>();   // JDK8 兼容，不用 Map.of
+args.put("location", "杭州");
+String result = client.callTool("getWeather", args).getContent();
 
 ChatModel chatModel = ChatModel.of(chatConfig).defaultToolAdd(client).build();
 ```
@@ -236,9 +246,15 @@ public McpClientProvider mcpClient(
 }
 ```
 
+### 4.2.0 MCP 变化
+
+- 客户端服务描述：`McpServerParameters.description` / `McpClientProvider.builder().description(...)`；运行时可取 `getDescription()`、`getServerInfo()`、`getServerInstructions()`。
+- 服务端请求头校验：`McpServerEndpointProvider.Builder.httpHeaderValidator(ServerHttpHeaderValidator)`；注解式端点类实现 `ServerHttpHeaderValidator`（`validate(HeaderAccessor)`，不通过抛 `ServerTransportSecurityException`）即自动生效；未配置校验器时启动告警。
+- 底层 mcp-java-sdk 升为 2.1.0。
+
 ## GenerateModel — 生成模型（图/音/视）
 
-> 4.1.0 继续使用 `GenerateModel`；`ImageModel` 已是历史入口。
+> 4.1.0 起统一使用 `GenerateModel`；`ImageModel` 已是历史入口。
 
 由 GenerateModel 体系替代原 ImageModel：
 

@@ -2,7 +2,7 @@
 
 > 适用场景：服务注册与发现、配置中心、消息队列、分布式任务调度。
 >
-> 目标版本：4.0.3。优先用 `CloudClient` 统一 API；中间件只换插件依赖。
+> 目标版本：4.2.0。优先用 `CloudClient` 统一 API；中间件只换插件依赖。
 > File / Breaker / Gateway / Trace / Metric / Id / Lock 见 **`cloud_ops.md`**。
 
 ## 核心用法（统一 API）

@@ -2,7 +2,7 @@
 
 > 适用场景：数据源、SqlUtils、声明式事务、MyBatis 及常见 ORM 接入。
 >
-> 目标版本：4.0.3。模块/依赖索引见 `modules_reference.md`。
+> 目标版本：4.2.0。模块/依赖索引见 `modules_reference.md`。
 
 ## 依赖
 

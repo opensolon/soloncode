@@ -2,7 +2,7 @@
 
 > 适用场景：计算编排、业务规则引擎、AI Agent 系统中的流程定义与执行。
 >
-> 目标版本：4.0.3。中断恢复 / Workflow / 拦截器 / 事件总线见 `flow_workflow.md`。
+> 目标版本：4.2.0。中断恢复 / Workflow / 拦截器 / 事件总线见 `flow_workflow.md`。
 
 Dependency: `solon-flow`
 

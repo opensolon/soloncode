@@ -1,25 +1,23 @@
 # AI Harness — 智能体马具框架
 
-> 适用场景：HarnessEngine、工具权限、子代理、拦截器、命令系统。
+> 适用场景：HarnessEngine、统一受理入口 `handle`、工具权限、子代理与后台任务、扩展、命令、会话插件（goal/queue/steer/loop）、宿主骨架 HarnessHost。
 >
-> 目标版本：4.1.0。Agent / Talent / Loop 见 `ai_agent.md`；AI UI / ACP / A2A 见 `ai_protocol_ui.md`。
+> 目标版本：4.2.0（标注「4.2.1」的为下一版变更）。Agent / Talent / Loop 见 `ai_agent.md`；AI UI / ACP / A2A 见 `ai_protocol_ui.md`。
 
-Dependency: `solon-ai-harness`
-
-v4.0.0 起完善。通过 `solon-ai-talent-*` 插件组合并定制而成的高性能智能体执行框架。理论上可嵌入到任意 Java 项目中。
+包名：`org.noear.solon.ai.harness`。通过 `solon-ai-talent-*` 才能组合而成的智能体执行框架（默认能力面向编码场景），可嵌入任意 Java 8+ 项目。
 
 综合示例项目：
 - [SolonCode（基于 Java 8 实现的 "Claude Code" 或 "OpenCode"）](https://gitee.com/opensolon/soloncode)
 - [SolonClaw（基于 Java 8 实现的 "OpenClaw" 或 "Moltbot"）](https://gitee.com/opensolon/solonclaw)
 
-## 核心职责
+## 模块与依赖（4.2.0 起拆分）
 
-- **工具使用 (Tool Steering)**: 动态挂载、MCP 协议、安全拦截
-- **记忆与会话 (Memory & Session)**: 持久化、短期/长期记忆、快照恢复
-- **上下文工程 (Context Engineering)**: 窗口滑窗、语义压缩、意图聚焦
-- **环境隔离 (Sandbox)**: 影子空间、自愈循环
-
-## 依赖
+| Artifact | 内容 | 适用 |
+|---|---|---|
+| `solon-ai-harness-core` | 引擎、输入、命令、权限、作用域、SPI（包名不变） | 只用引擎，或自己写插件（插件只依赖 core） |
+| `solon-ai-harness-goal` / `-queue` / `-steer` / `-loop` | 会话插件：目标、忙时排队、运行中插话、定时循环 | 按需挑选 |
+| `solon-ai-harness-host` | 宿主骨架 `HarnessHost`（受理 → 开流 → 终态 → 续发积压） | SaaS、IM、HTTP/SSE、多会话推送 |
+| `solon-ai-harness` | **聚合包**（无源码，引齐 core + 四插件 + host） | 想一次引全的应用 |
 
 ```xml
 <dependency>
@@ -28,378 +26,493 @@ v4.0.0 起完善。通过 `solon-ai-talent-*` 插件组合并定制而成的高�
 </dependency>
 ```
 
-## Helloworld
+> 聚合包**不自动装配**：插件上了类路径不会生效，必须构建期 `Builder.extensionAdd(...)` 挂上（见「会话插件」）。
+
+## 构建引擎（流式 Builder）
 
 ```java
 import org.noear.solon.ai.agent.AgentSession;
 import org.noear.solon.ai.agent.AgentSessionProvider;
-import org.noear.solon.ai.agent.react.ReActAgent;
 import org.noear.solon.ai.agent.session.InMemoryAgentSession;
 import org.noear.solon.ai.chat.ChatConfig;
 import org.noear.solon.ai.harness.HarnessEngine;
-import org.noear.solon.ai.harness.agent.AgentDefinition;
 import org.noear.solon.ai.harness.agent.ToolName;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class DemoApp {
-    public static void main(String[] arg) throws Throwable {
-        AgentSessionProvider sessionProvider = new AgentSessionProvider() {
-            private Map<String, AgentSession> sessionMap = new ConcurrentHashMap<>();
+Map<String, AgentSession> sessionMap = new ConcurrentHashMap<>();
+// 4.2.0：getSession(sessionId, parentSessionId, createIfAbsent)
+// createIfAbsent=false 且不存在时必须返回 null 且无副作用；parentSessionId 非 null 表示子会话（子代理任务），可存在父会话之下
+AgentSessionProvider sessionProvider = (id, parentId, create) -> create
+        ? sessionMap.computeIfAbsent(id, InMemoryAgentSession::of)
+        : sessionMap.get(id);
 
-            @Override
-            public AgentSession getSession(String sessionId, String parentSessionId, boolean createIfAbsent) {
-                // createIfAbsent=false 且不存在时必须返回 null、且无副作用（不建、不缓存）；
-                // parentSessionId 非 null 表示子会话（如子代理任务），可据此存在父会话之下，不关心可忽略
-                return createIfAbsent
-                        ? sessionMap.computeIfAbsent(sessionId, k -> InMemoryAgentSession.of(k))
-                        : sessionMap.get(sessionId);
-            }
-        };
-
-        //--- 1. 初始化（v4：流式构建，不再使用 HarnessProperties）
-        HarnessEngine engine = HarnessEngine.of("work", ".soloncode/") // 工作区、马具主目录
-                .systemPrompt("xxx")                  // Harness 侧：systemPrompt(String)
-                .modelAdd(new ChatConfig())           // Builder：modelAdd（可多个，第一个为默认）
-                .toolsAdd(ToolName.TOOL_WEBSEARCH) // 设定工具权限
-                .sessionProvider(sessionProvider)
-                .build();
-        // 构建后运行时动态加模型用：engine.addModel(new ChatConfig());
-
-        //--- 用主代理执行
-        case1(engine, "hello");
-
-        //--- 动态创建子代理执行（可以动态创建不同的工具权限）
-        case2(engine, "hello");
-    }
-
-    private static void case1(HarnessEngine engine, String prompt) throws Throwable {
-        AgentSession session = engine.getSession("default");
-
-        engine.prompt(prompt)
-                .session(session) //没有，则为临时会话
-                .options(o -> {
-                    //按需，动态指定工作区（没有，则为默认工作区）
-                    o.toolContextPut(HarnessEngine.ATTR_CWD, "xxx");
-                })
-                .call();
-    }
-
-    private static void case2(HarnessEngine engine, String prompt) throws Throwable {
-        AgentSession session = engine.getSession("default");
-
-        AgentDefinition definition = new AgentDefinition();
-        definition.setSystemPrompt("xxx");
-        definition.getMetadata().addTools(ToolName.TOOL_BASH);
-
-        ReActAgent subagent = engine.createSubagent(definition).build();
-        subagent.prompt(prompt)
-                .session(session)
-                .options(o -> {
-                    o.toolContextPut(HarnessEngine.ATTR_CWD, "xxx");
-                })
-                .call();
-    }
-}
-```
-
-## 核心配置项（v4 流式构建）
-
-```java
-HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
-        .systemPrompt("你是一个 AI 助手")
-        .sessionWindowSize(8)
-        .compressionThreshold(0.75)     // 上下文窗口比例阈值（只按 Token 估算触发压缩）
-        .maxTurns(30)                   // 0（缺省）不限；超出上限后停用工具，让模型用文字收尾
-        .toolsAdd(ToolName.TOOL_ALL_FULL)
-        .sessionProvider(sessionProvider)
+HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")   // 工作区, 马具主目录
+        .systemPrompt("你是一名 AI 编程助手")
+        .sessionProvider(sessionProvider)                           // 必填
+        .modelAdd(new ChatConfig().then(cfg -> {
+            cfg.setName("deepseek");                                // 模型别名
+            cfg.setApiUrl("https://api.deepseek.com");
+            cfg.setApiKey(System.getenv("DEEPSEEK_API_KEY"));
+            cfg.setModel("deepseek-chat");
+            cfg.setContextLength(128_000);
+            cfg.setConcurrency(5);                                  // 模型级并发上限（4.2.0，影响后台子任务）
+        }))
+        .defaultModel("deepseek")
+        .toolsAdd(ToolName.TOOL_ALL_FULL)                            // 主代理工具权限
         .build();
 ```
 
-构建完成后仍可在运行时动态调整（变更后自动重建主代理立即生效）：
+> STANDALONE（缺省）下 `build()` 只硬校验 `sessionProvider`；没配模型只告警，首次 `handle` 时才报 `chatModel is required`。`deployMode(DeployMode.SERVER)` 在构建期即校验。
+
+## 跑一轮：`handle` + `InputOutcome`（4.2.0 统一入口）
+
+`engine.handle(HarnessInput)` 一次处理命令、HITL 审批、附件、`@子代理` 提及、忙时排队/拒绝。**它只装配不启动推理**，拿到 `TASK` 后由调用方订阅：
+
+```java
+import org.noear.solon.ai.harness.input.HarnessInput;
+import org.noear.solon.ai.harness.input.InputOutcome;
+
+AgentSession session = engine.getSession("demo");          // 不存在则新建
+
+InputOutcome outcome = engine.handle(HarnessInput.of(session, "看下当前项目结构"));
+switch (outcome.getKind()) {
+    case TASK:      // 有任务：执行请求（isCommand() 为 true 时先渲染 getCommandOutput()）
+        outcome.getRequest().stream().blockLast();          // 冷流，订阅时机由你定；不跑则 outcome.discard()
+        break;
+    case REPLY:     // 命令回执
+        System.out.println(outcome.getCommandOutput());
+        break;
+    case HITL:      // 审批决策已写入但未续流（看 getPendingHitlCount()）
+    case DEFERRED:  // 会话忙，已进积压（getBacklogPosition()）
+    case REJECTED:  // 未受理（getRejectReason().code()）
+    case IGNORED:   // 无事可做
+    default:
+        break;
+}
+
+// 短任务一次拿文本（只在 TASK 上有意义）
+String answer = engine.handle(HarnessInput.of(session, "总结一下这个仓库")).call().getContent();
+```
+
+`HarnessInput` 常用装配：
+
+| 方法 | 说明 |
+|---|---|
+| `of(session, text)` | 会话 + 正文 |
+| `selectedModel(name)` / `selectedAgent(name)` / `explicitAgent(name)` | 模型、子代理（优先级 `explicitAgent` > 正文 `@提及` > `selectedAgent`） |
+| `selectedSkill(...)` / `selectedMcp(...)` | 本轮技能 / MCP 视野（收窄 + 预加载，不是权限边界） |
+| `systemPrompt(String)` | 本轮整体替换系统提示词 |
+| `attachments(InputAttachments)` | 多媒体块（`media`）与文件引用（`reference`，只拼 `[附件: path]`） |
+| `origin(InputOrigin)` / `terminal(boolean)` | 渠道来源；是否有终端能力（CLI 才开） |
+| `commandAware(false)` / `agentAware(false)` | 不识别 `/命令`、`@提及`（程序生成的文本用） |
+| `whenBusy(BusyPolicy.QUEUE / STEER / REJECT)` | 会话忙时：进积压（需 queue 插件）/ 插话 / 直接拒绝 |
+| `hitl(HITLAction, callId)` + `resume(true)` | 写审批决策并尝试续流 |
+| `locale(Locale)` / `scope(InputScope)` / `principal(String)` / `attr(k, v)` | 语言、强制边界、提交者主体、宿主属性 |
+
+```java
+// HITL 审批：一次调用写决策 + 续流（审批不带正文）
+InputOutcome o = engine.handle(HarnessInput.of(session, null)
+        .hitl(HITLAction.APPROVE, callId)       // APPROVE / REJECT / SKIP
+        .resume(true));
+// 单纯续流时必须用本轮生效代理：.selectedAgent(o.getAgentName())
+```
+
+取会话：`getSession(id)` 不存在即新建；`getSessionOrNull(id)` 只取不建；`requireSession(id)` 不存在抛异常（外部传入的 ID 用后两个）。会话工作目录用 `engine.setSessionCwd(session, dir)` / `getSessionCwd(session)`（4.2.0）。
+
+> `engine.prompt(...)` / `resume(...)` 4.2.0 起标 `@Deprecated`（无参 `prompt()` 已移除），新代码一律走 `handle`。
+
+### 停止
+
+```java
+engine.interrupt(session, InterruptMode.CANCEL_STREAM);  // 只停当前流、保留积压
+engine.interrupt(session, InterruptMode.INTERRUPT_ALL);  // 用户级停止：连带清队列、暂停 goal、停后台子任务
+```
+
+取消以 `onComplete` 收尾，不走 `onError`；取消的轮次不推 `RunEndEvent`。
+
+## 核心配置
+
+```java
+HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
+        .sessionProvider(sessionProvider)
+        .systemPrompt("你是一个 AI 助手")
+        .sessionWindowSize(12)
+        .compressionThreshold(0.8)      // 只按 Token 比例触发压缩（4.2.1 去掉了消息条数参数）
+        .maxTurns(0)                    // 0（缺省）不限；超出后停用工具，让模型用文字收尾
+        .toolsAdd(ToolName.TOOL_ALL_FULL)
+        .build();
+```
+
+构建后可运行时调整（`runtimeMutable` 时；SERVER 模式缺省不可变）：
 
 ```java
 engine.allowTool("websearch");
 engine.disallowTool("bash");
+engine.toolPermissionReset(tools, disallowedTools);   // 全量重置，只重建一次主代理
 engine.setMaxTurns(30);
-engine.setCompressionThreshold(0.75);
+engine.setCompressionThreshold(0.8);
 engine.setSandboxEnabled(true);
 engine.addModel(new ChatConfig());
-engine.setDefaultModel("deepseek-v4-flash");
+engine.setDefaultModel("deepseek");
+engine.removeModel("model-name");
+engine.getModelOrDefInstance("model-name");
+engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择（随快照持久化）
 ```
 
-### 核心配置
-
-> v4 字段更名：`maxSteps`→`maxTurns`、`maxStepsAutoExtensible`/`autoRethink` 已删除（`maxTurns=0` 即不限）、`summaryWindowSize`/`compressionMaxMessages` 已删除（只按 Token 比例压缩）、`summaryWindowRatio`→`compressionMaxContextRatio`、`summaryModel`→`compressionModel`、`sandboxMode`→`sandboxEnabled`、`mountPools`→`mounts`、`compressionMaxTokens`→`compressionMaxContextRatio`、`getModelOrMain`→`getModelOrDefInstance`。`models` 由 `List` 改为 `Map`。
-
-| 配置项 | 类型 | 默认值 | 描述 |
-|---|---|---|---|
-| `workspace` | `String` | `work` | 工作区 |
-| `harnessHome` | `String` | `.solon/` | 马具主目录（例：`.soloncode`） |
-| `systemPrompt` | `String` | / | 系统提示词 |
-| `tools` | `Set<String>` | / | 工具权限（`**`=所有工具；`*`=仅公域工具） |
-| `disallowedTools` | `Set<String>` | / | 禁用工具（具体工具名） |
-| `defaultModel` | `String` | / | 默认模型名（不指定则取 models 中第一个） |
-| `models` | `Map<String, ChatConfig>` | / | 大模型配置 |
-| `maxTurns` | int | `0` | 最大推理回合数（0 不限；超出后停用工具、由模型用文字总结收尾） |
-| `sessionWindowSize` | int | `8` | 会话历史窗口大小 |
-| `compressionMaxContextRatio` | double | `0.75` | 触发上下文压缩的上下文窗口比例阈值 (0, 1] |
-| `compressionModel` | `String` | / | 压缩用大模型（不指定则使用主模型） |
-
-### 安全与行为配置
-
-| 配置项 | 类型 | 默认值 | 描述 |
-|---|---|---|---|
-| `sandboxEnabled` | bool | `true` | 沙盒模式，启用时禁止访问绝对路径 |
-| `sandboxAllowUserHome` | bool | `true` | 沙盒下允许访问用户主目录 |
-| `sandboxSystemRestrict` | bool | `true` | 沙盒系统级限制 |
-| `hitlEnabled` | bool | `false` | 人工审核（危险操作需确认） |
-| `subagentEnabled` | bool | `true` | 子代理模式 |
-| `bashAsyncEnabled` | bool | `false` | Bash 异步执行 |
-| `memoryEnabled` | bool | `true` | 心智记忆 |
-| `userAgent` | `String` | / | 用户代理标识（自动传播给所有模型） |
-| `apiRetries` / `mcpRetries` / `modelRetries` | int | `3` | 重试次数 |
-
-### 扩展配置
-
-| 配置项 | 类型 | 描述 |
+| 配置项 | 默认值 | 描述 |
 |---|---|---|
-| `mounts` | `MountDir` | 挂载配置（alias 须以 `@` 开头） |
-| `mcpServers` | `Map<String, McpServerParameters>` | MCP 服务 |
-| `apiServers` | `Map<String, ApiSource>` | Web API 服务 |
-| `lspServers` | `Map<String, LspServerParameters>` | LSP 服务 |
-| `extensions` | `List<HarnessExtension>` | 扩展接口 |
+| `systemPrompt` | / | 主代理系统提示词 |
+| `projectRulesEnabled` | `true` | 给主代理与所有子代理注入工作区各层 `AGENTS.md`（4.2.0） |
+| `toolsAdd` / `disallowedToolsAdd` | 空 | 主代理工具权限（见下节） |
+| `modelAdd` / `defaultModel` | / | 模型（`models` 为 Map，按名字）；不指定默认取第一个 |
+| `maxTurns` | `0` | 最大推理回合（0 不限；4.2.1 起缺省改为 0，`autoRethink` 已删除） |
+| `sessionWindowSize` | `12` | 历史条数（只对 `simple` 历史策略有效；0=不带历史） |
+| `historyPolicy` | `simple` | 会话历史策略（`HistoryPolicies.simple/digest/tiered/full`，4.2.0） |
+| `compressionThreshold(ratio)` | `0.8` | 触发压缩的上下文占比 (0, 1] |
+| `compressionDefaultContextLength` | `128000` | 模型未配 contextLength 时的估算值 |
+| `compressionInterceptor` / `stopLoopInterceptor` / `hitlInterceptor` | 引擎自建 | 替换内置拦截器 |
+| `sandboxEnabled` | `true` | 沙盒（禁止访问绝对路径） |
+| `sandboxAllowUserHome` | `false` | 沙盒下允许访问用户主目录（4.2.0 起缺省 false） |
+| `sandboxSystemRestrict` | `true` | 禁止访问系统路径 |
+| `hitlEnabled` | `false` | 人工审批总开关（三条件之一） |
+| `subagentEnabled` | `true` | 子代理委派（`task` / `task_start` / `task_wait` / `task_stop`） |
+| `subagentDefaultConcurrency` | `5` | 子代理默认并发上限（原 `multitaskMaxTasks`，现为真实上限，超出排队） |
+| `disallowedAgentsAdd(...)` | 空 | 按名字禁用子代理 |
+| `bashAsyncEnabled` | `false` | Bash 异步会话（`bash_start` / `bash_wait` / `bash_stop`） |
+| `memoryEnabled` / `memoryProvider` | `true` / — | 长期记忆（不注入 provider 就没有 memory 工具） |
+| `apiRetries` / `mcpRetries` / `modelRetries` | `3` | 重试次数 |
+| `userAgent` / `httpProxy` / `httpCustomizeAdd` | / | HTTP 定制 |
+| `locale(Locale)` | 全局默认（中文） | 引擎默认语言（4.2.0） |
+| `commandPrefix` / `agentPrefix` | `"/"` / `"@"` | 命令与子代理提及前缀 |
+| `stateSource(MountSource)` | `<workspace>/<harnessHome>` | harness 自身状态存储（模型不可见） |
+| `deployMode(DeployMode)` | `STANDALONE` | `SERVER` 为多租户：构建期强校验、运行期不可变、记忆按会话隔离 |
+| `scopeResolver` / `sessionOwnership` / `cwdPolicy` / `protectedStatePaths` | / | 服务端边界：输入作用域、多节点归属、工作目录策略、受保护状态路径 |
+| `mountAdd` / `mcpServerAdd` / `apiServerAdd` / `lspServerAdd` | 空 | 挂载与外部服务 |
+| `extensionAdd(HarnessExtension)` | 空 | 扩展（含会话插件） |
+| `commandAdd` / `commandLoad(source, dir)` | 空 | 构建期注册命令 |
 
-## 工具权限配置 (ToolName)
+> v4 更名与移除：`maxSteps`→`maxTurns`；`autoRethink`（原 `maxStepsAutoExtensible`）4.2.1 删除；`compressionMaxMessages`（原 `summaryWindowSize`）4.2.1 删除，`compressionThreshold` 只剩比例参数；`compressionModel` 4.2.0 移除；`sandboxMode`→`sandboxEnabled`；`mountPools`→`mounts`/`mountAdd`；`getModelOrMain`→`getModelOrDefInstance`；`multitaskMaxTasks`→`subagentDefaultConcurrency`；`ToolPermission` 4.2.0 移除（用 `ToolName`）。
 
-常用枚举（`toolsAdd(...)` / `allowTool`）：
+## 工具权限（ToolName）
 
-| 类别 | 工具名 / 枚举 | 说明 |
+| 标识 | 枚举 | 实际展开 |
 |---|---|---|
-| 全集 | `**`=`TOOL_ALL_FULL`；`*`=`TOOL_ALL_PUBLIC` | 全量 / 仅公域 |
-| 聚合 | `pi`=`TOOL_PI` | read+write+edit+bash |
-| 私域 | `hitl` / `openapi` / `mcp` | 审核、OpenAPI/MCP 接入（4.2.0 起已无 `generate`：需要特定角色时委派 `general` 并在 prompt 里写明） |
-| 公域检索 | `websearch` / `webfetch` / `codesearch` / `lsp` / `code` | 搜索与代码理解 |
-| 公域工程 | `todo` / `skill` / `task` / `bash` / `ls` / `grep` / `glob` / `edit` / `read` / `write` | 任务与文件操作 |
+| `pi` | `TOOL_PI` | `read, write, edit, bash` |
+| `*` | `TOOL_ALL_PUBLIC` | `read, write, edit, glob, grep, ls, bash, skill, todo, code, codesearch, websearch, webfetch, lsp` |
+| `**` | `TOOL_ALL_FULL` | `*` + `task, mcp, openapi, hitl, memory` |
 
-枚举常量命名：工具名大写加 `TOOL_` 前缀（如 `TOOL_WEBSEARCH`）。
+- 4.2.0 起 `*` **不再包含 `task`**（`task` 归私域，只在 `**`）。
+- 4.2.0 移除 `generate`（`GenerateTalent`）：模型不能运行时创建子代理，需要特定角色时委派 `general` 并在 prompt 里写明角色。
+- 单个工具枚举：`TOOL_` + 大写名（如 `TOOL_WEBSEARCH`、`TOOL_BASH`）；需要字符串时用 `ToolName.TOOL_READ.getName()`。
 
-> `ToolPermission`（`org.noear.solon.ai.harness.permission.ToolPermission`）自 4.0.4 起标 `@Deprecated`，由 `ToolName`（`org.noear.solon.ai.harness.agent.ToolName`）替代。差异：`TOOL_RESTAPI` 更名为 `TOOL_OPENAPI`。
+## 子代理
 
-## 调用与流式请求
+### 内置子代理
 
-`engine.prompt(...)` 返回 `ReActRequest` 接口（与 `ReActAgent::prompt` 一致）。
-
-```java
-engine.prompt("hello").call();    // 同步
-engine.prompt("hello").stream();  // 流式
-
-engine.getMainAgent().prompt("hello")
-        .session(session)
-        .call();
-```
-
-## 扩展定制
-
-### 动态添加 Web API
+| 代理 | 工具集 | 定位 |
+|---|---|---|
+| `general` | `*` | 通用，其它不合适时的默认解 |
+| `bash` | `list, read, bash` | 命令行执行 |
+| `explore` | `code, list, read, grep, glob, lsp, bash, skill, webfetch, websearch, codesearch` | 信息探索（bash 只放行只读 git 等命令） |
+| `plan` | `code, todo, list, read, grep, glob, lsp, bash, ...` | 方案规划（只读） |
+| `git-summary` | 无（hidden） | 生成提交摘要 |
 
 ```java
-HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
-        .sessionProvider(sessionProvider)
+// 禁用（构建期；SERVER 模式也生效）
+HarnessEngine.of(ws, ".solon/").disallowedAgentsAdd("bash") /* ... */ .build();
+// 运行期禁用 / 恢复
+engine.getAgentManager().disallowAgent("plan");
+engine.getAgentManager().allowAgent("plan");
+
+// 注册自定义子代理（同名优先于内置）；必须注册，否则 explicitAgent("frontend") 会回落主代理
+AgentDefinition definition = AgentDefinition.builder()
+        .name("frontend")
+        .description("前端专家")
+        .systemPrompt("你是前端专家")
+        .toolsAdd(ToolName.TOOL_READ.getName(), ToolName.TOOL_GREP.getName())  // Builder.toolsAdd 收 String
         .build();
+engine.getAgentManager().addAgent(definition);
 
-// v4：在 engine 上动态注册（原 harnessProps.addApiSource 已移除）
-engine.addApiServer(new ApiSource().then(s -> {
-            s.setDocUrl("http://xx.xx.xx/doc");
-            s.setApiBaseUrl("http://xx.xx.xx/");
-        }));
+engine.handle(HarnessInput.of(session, "分析 src/main.js").explicitAgent("frontend"));
 ```
 
-### 注册自定义业务工具
+> 程序化指定子代理前用 `engine.resolveAgent(session, name) != null` 判断可用（不要用 `hasAgent`，它只表示名字被占用）。
 
-```java
-HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
-        .sessionProvider(sessionProvider)
-        .extensionAdd((agentName, agentBuilder) -> {
-            agentBuilder.defaultToolAdd(new BizTool());
-        })
-        .build();
-```
-
-### 动态配置系统提示词
-
-```java
-HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
-        .sessionProvider(sessionProvider)
-        .extensionAdd((agentName, agentBuilder) -> {
-            if ("main".equals(agentName)) {
-                // Agent 侧 systemPrompt 接受 AgentSystemPrompt（trace -> String）
-                agentBuilder.systemPrompt(trace -> "你是一个专业的业务助手...");
-                // 或更常用：agentBuilder.instruction("你是一个专业的业务助手...");
-            }
-        })
-        .build();
-```
-
-### 子代理定制
-
-- 被主代理调度时，不可定制，只能由开发者在 `{workspace}/{harnessHome}/agents/xxx.md` 中编写定义
-- 使用代码调度时可以进一步定制
+### 代码直接构建子代理（绕过 handle）
 
 ```java
 AgentDefinition definition = new AgentDefinition();
 definition.setSystemPrompt("xxx");
-    definition.getMetadata().addTools(ToolName.TOOL_BASH);
+definition.getMetadata().addTools(ToolName.TOOL_BASH);
 
-ReActAgent subagent = engine.createSubagent(definition)
+ReActAgent subagent = engine.getAgentBuilder(definition)   // 4.2.0：原 createSubagent
         .defaultToolAdd(new OrderTool())
         .build();
 
 subagent.prompt(prompt)
         .session(session)
-        .options(o -> {
-            o.toolContextPut(HarnessEngine.ATTR_CWD, "xxx");
-        })
+        .options(o -> o.toolContextPut(HarnessEngine.ATTR_CWD, "xxx"))
         .call();
+```
+
+> 绕过 `handle` 就没有命令识别、附件装配与受理控制，只适用于特例。
+
+### 子代理定义文件
+
+`<harnessHome>/agents/*.md` 或挂载到 `MountType.AGENTS` 的目录：
+
+```markdown
+---
+name: "reviewer"
+description: "代码审查专家：只读不写，专注缺陷识别"
+tools: ["read", "grep", "glob", "code"]
+disallowedTools: ["bash", "write"]
+model: "deepseek"
+maxTurns: 20
+hidden: false
+enabled: true
+---
+
+你是一位严格的代码审查专家。只列出真实缺陷，按严重程度排序。
+```
+
+字段：`name` / `description` 必需；`tools`（可写 `pi` / `*` / `**`）、`disallowedTools`、`model`、`maxTurns`（4.2.1，正数生效）、`hidden`（不展示但可调）、`enabled`（false 时完全不可用，4.2.0 起生效）、`primary`（只有主代理能用 `hitl`）、`skills` / `mcpServers`（4.2.0 起生效）、`permissionRules`（子代理执行前按规则判定，DENY/ASK 都拒绝）。
+
+### 主代理委派：`task` / `task_start` / `task_wait` / `task_stop`（4.2.0）
+
+| 工具 | 作用 |
+|---|---|
+| `task` | 前台同步委派，跑完返回结果 |
+| `task_start` | 后台启动（参数同 `task`），立即返回 `task_id`；并行就在同一条回复里多次调用 |
+| `task_wait` | 取回结果；不带 `task_id` 时等本轮全部未取回的任务结束并一次返回（4.2.1） |
+| `task_stop` | 停一个后台任务（可凭 `task_id` 接着做） |
+
+- 原 `multitask` 工具 4.2.0 下线；子任务可带 `task_id` 接着做，子会话挂在父会话之下（`parentSessionId`）。
+- 结果包在 `<task_result>` 里（单条 20000 字符上限，超出落盘），失败带 `<failure_kind>`（如 `max_turns` / `cancelled`）；4.2.1 增 `<result_note>`（子代理的话不代表用户）。
+- 4.2.1 完成通知：父代理每次推理前自动把已结束、未取回的结果作为一条 user 通知（metadata `source=task_notification`，`TaskTalent.SOURCE_TASK_NOTICE`）追加，并推 `TaskNoticeEvent`。
+- 4.2.1 跨轮存活：宿主经 `engine.getTaskTalent().addWakeHandler(channel, claim, handler)` 认领会话后，后台任务在本轮结束后继续运行，完成时开一轮唤醒父代理；未认领（无头、SDK）则本轮结束即取消。`HarnessHost` 开了 `programRuns` 时自动注册。
+- 宿主按工具名分流用 `TaskTalent.isTaskTool(name)` / `isTaskStartTool(name)`；子会话判断用 `TaskTalent.isTaskId(id)`。
+- 子代理事件经 `TaskWrapEvent` 包装转给父流（`getParentCallId()` / `getTaskId()` / `isBackground()` / `getRealEvent()`）。
+
+## 扩展（HarnessExtension）
+
+`HarnessExtension` 的钩子全部为 default 方法（**不是函数式接口，不能写 lambda**），用匿名类或继承 `AbsHarnessExtension`：
+
+```java
+HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
+        .sessionProvider(sessionProvider)
+        .extensionAdd(new HarnessExtension() {
+            @Override
+            public void onAttach(HarnessEngine engine) {
+                // 引擎级装配：注册命令 / 挂载 / MCP 等（4.2.0：原 initialize）
+            }
+
+            @Override
+            public void onAgentBuild(HarnessEngine engine, String agentName, ReActAgent.Builder agentBuilder) {
+                // 代理级：每次构建代理（含子代理）时触发（4.2.0：原 configure）
+                agentBuilder.defaultToolAdd(new BizTool());
+                if (AgentDefinition.AGENT_MAIN.equals(agentName)) {
+                    agentBuilder.instruction("你是一个专业的业务助手...");
+                }
+            }
+
+            @Override
+            public void onRequestAssemble(HarnessEngine engine, String agentName,
+                                          boolean isDelegated, ReActOptionsAmend o) {
+                // 请求级：isDelegated=true 是 task/task_start 委派（临时会话）
+                if (isDelegated == false) {
+                    o.interceptorAdd(myRequestInterceptor);
+                }
+            }
+        })
+        .build();
+```
+
+其它钩子：`onDetach`（移除 / shutdown 清理）、`onInput`（受理通过后观察并就地改写输入）、`onSessionInterrupt`、`contributeSessionStatus`、`onSessionRemove`、`isQuiescent`、`getToolNames`。选型：「该代理每次都带」→ `onAgentBuild`；「只挂这一次 / 子代理不挂」→ `onRequestAssemble`。
+
+### 动态添加资源
+
+```java
+engine.addApiServer(new ApiSource().then(s -> {
+    s.setDocUrl("http://xx.xx.xx/doc");
+    s.setApiBaseUrl("http://xx.xx.xx/");
+}));
+engine.addMcpServer("slack", mcpServerParams);
+engine.addLspServer("java-lsp", lspServerParams);
+engine.addMount(Mount.builder().alias("@project-agents").type(MountType.AGENTS)
+        .source(FileMountSource.of(Paths.get("project-agents"))).build());   // 包 org.noear.solon.ai.mount
+engine.refreshMount("@project-agents");   // 局部刷新挂载（原 refreshSkills / refreshAgents 已移除）
+
+engine.shutdown();   // 幂等：回调各扩展 onDetach，关闭 LSP / MCP / 子代理执行器
 ```
 
 ## 内置拦截器
 
-- `compressionInterceptor` — 上下文压缩处理
-- `hitlInterceptor` — 人工介入处理（含七层安全审计策略）
+三个拦截器位不配时构造期自建：
 
-### 修改内置拦截器
+| 拦截器 | 默认实现 |
+|---|---|
+| 上下文压缩 | `ContextCompressionInterceptor`：单一 `HierarchicalCompressionStrategy`（4.2.1 前为 KeyInfo+Hierarchical 组合），只按 Token 比例触发，压缩后目标 = 阈值 × `tokenTargetRatio`（默认 0.3），单条消息上限封顶 32K |
+| 循环刹车 | `StopLoopInterceptor(3, 8).excludeTools("task_wait", "bash_wait")`（4.2.1） |
+| HITL | `HITLInterceptor`，默认只把 `BashToolStrategy` 绑到 `bash` 与 `bash_start` |
 
 ```java
+ContextCompressionInterceptor compression = new ContextCompressionInterceptor(new HierarchicalCompressionStrategy());
+compression.setMaxContextLengthRatio(0.8);
+compression.setTokenTargetRatio(0.3);
+
 HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
         .sessionProvider(sessionProvider)
-        .compressionInterceptor(new ContextCompressionInterceptor()) // v4：原 SummarizationInterceptor。构造参数：(maxMessages, maxContextLengthRatio, strategy)
-        .hitlInterceptor(new HITLInterceptor())
+        .compressionInterceptor(compression)        // 带 maxMessages 的旧构造器 4.2.1 起弃用且条数不再生效
+        .stopLoopInterceptor(new StopLoopInterceptor(3, 8).excludeTools("task_wait", "bash_wait"))
         .build();
+
+// HITL 绑定其它策略（构造器要传 toolName）
+engine.getHitlInterceptor()
+        .onTool("write", new WriteToolStrategy("write"))
+        .onTool("webfetch", new WebToolStrategy("webfetch"));
 ```
 
-### 添加新的拦截器
+HITL 生效需三条件同时满足：主代理工具集含 `hitl`（`**` 已含）、`hitlEnabled(true)`、拦截器绑定了工具策略。自定义策略实现 `HITLStrategy`（`evaluate(trace, args)` 返回拦截原因或 null）。
 
-```java
-HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
-        .sessionProvider(sessionProvider)
-        .extensionAdd((agentName, agentBuilder) -> {
-            agentBuilder.defaultInterceptorAdd(new ReActInterceptor() {
-                @Override
-                public void onAgentStart(ReActTrace trace) {
-                    ReActInterceptor.super.onAgentStart(trace);
-                }
-            });
-        })
-        .build();
-```
-
-## 模型运行时切换
-
-```java
-engine.setDefaultModel("model-name"); // v4：原 switchMainModel
-engine.addModel(new ChatConfig());
-engine.removeModel("model-name");
-engine.getModelOrDefInstance("model-name"); // v4.0.4+：原 getModelOrMain（已弃用）
-```
-
-## 工具权限动态重置（4.0.4+）
-
-`allowToolReset` / `disallowToolReset` 用于一次性重置白名单/黑名单并重建主代理（原子操作，线程安全）：
-
-```java
-// 重置白名单（先清空再加入，自动重建 mainAgent）
-engine.allowToolReset(Arrays.asList("websearch", "read"));
-
-// 重置黑名单
-engine.disallowToolReset(Arrays.asList("bash"));
-
-// 一次性重置白名单和黑名单（仅重建一次 Agent）
-engine.toolPermissionReset(tools, disallowedTools);
-```
-
-> 对比：`allowTool` / `disallowTool` 是增量添加/移除；`allowToolReset` / `disallowToolReset` 是全量重置。
-
-## 子代理流事件包装（TaskWrapEvent, 4.1.0）
-
-子代理调用产生的事件（`AgentEvent`）通过 `TaskWrapEvent` 包装后回传给主代理流，提高子代理调用透明度。无需手动配置，由 HarnessEngine 自动处理。
-
-## Skills / Agents 局部动态刷新（4.0.4+）
-
-运行时可局部刷新已挂载的 Skills 和 Agents，无需重启引擎：
-
-```java
-engine.refreshSkills();  // 重新扫描 skills 目录
-engine.refreshAgents();  // 重新扫描 agents 目录
-```
-
-## AgentDefinition 链式构造（4.0.4+）
-
-`AgentDefinition` 支持链式 Builder 模式构造：
-
-```java
-AgentDefinition def = AgentDefinition.builder()
-        .systemPrompt("你是一个业务助手")
-        .toolsAdd(ToolName.TOOL_BASH, ToolName.TOOL_READ)
-        .build();
-ReActAgent subagent = engine.createSubagent(def).build();
-```
+添加普通拦截器：在 `onAgentBuild` 里 `agentBuilder.defaultInterceptorAdd(new ReActInterceptor() { ... })`。
 
 ## 命令系统
 
-支持基于 Markdown 模板的命令加载（兼容 Claude Code Custom Commands），支持 `$ARGUMENTS` 和 `$1`/`$2` 位置变量。
+引擎**不自动注册**任何命令（裸引擎上 `/help` 返回 `TASK`）。内置基础命令在 `command.builtin`：`HelpCommand` / `ClearCommand` / `ModelCommand` / `RewindCommand` / `RerunCommand` / `ContinueCommand` / `InterruptCommand`；插件命令（`/goal` `/queue` `/steer` `/loop`）由各扩展 `onAttach` 注册。
 
 ```java
-import java.nio.file.Paths;
-
-CommandRegistry registry = engine.getCommandRegistry();
-registry.load(Paths.get(".solon/commands"));  // JDK8：用 Paths.get，不要 Path.of
-registry.register(myCommand);
-
-Command cmd = registry.find("/compact");
-CommandResult result = cmd.execute(ctx);
-```
-
-| CommandType | 描述 |
-|---|---|
-| `SYSTEM` | 系统级：`/exit`, `/clear` |
-| `CONFIG` | 配置级：`/model` |
-| `AGENT` | Agent 级：`/resume`, `/compact` |
-
-## 内置代理
-
-AgentManager 内置代理：`bash`, `explore`, `plan`, `general`（及 `git-summary` 等）。自定义代理用 `addAgent`；挂载目录代理由 `MountManager` 解析，**无** `agentPool(...)` API。
-
-```java
-AgentManager agentManager = engine.getAgentManager();
-agentManager.addAgent(myAgentDefinition);
-// 挂载点代理：通过 Harness 工作区 / MountManager 加载 agents/*.md，按名称 getAgent("xxx")
-```
-
-## 典型示例：按工具权限组合
-
-```java
-// Pi 风格：仅 read/write/edit/bash
-HarnessEngine pi = HarnessEngine.of("work", ".soloncode/")
-        .toolsAdd(ToolName.TOOL_PI)
-        .modelAdd(new ChatConfig())
+HarnessEngine engine = HarnessEngine.of(ws, ".solon/")
         .sessionProvider(sessionProvider)
+        .commandAdd(new HelpCommand())                       // 构建期（SERVER 只能这样）
         .build();
 
-// 知识问答：检索类公域工具
-HarnessEngine qa = HarnessEngine.of("work", ".soloncode/")
-        .toolsAdd(ToolName.TOOL_CODESEARCH,
-                ToolName.TOOL_WEBSEARCH, ToolName.TOOL_WEBFETCH)
-        .modelAdd(new ChatConfig())
-        .sessionProvider(sessionProvider)
-        .build();
+CommandRegistry registry = engine.getCommandRegistry();    // 运行期（仅 runtimeMutable）
+registry.register(new ClearCommand());
+registry.load(engine.getWorkspaceSource(), engine.getHarnessCommands());   // 4.2.0：load(MountSource, dir)
 ```
+
+自定义命令（4.2.0 接口：`CommandContext` 拆为 `CommandInput` + `CommandOutput`）：
+
+```java
+public class StatusCommand implements Command {
+    @Override
+    public String name() { return "status"; }             // 不含 "/"
+
+    @Override
+    public String description(Locale locale) { return "显示当前会话状态"; }
+
+    @Override
+    public String[] examples(Locale locale) { return new String[]{"/status"}; }
+
+    @Override
+    public boolean runnableWhenBusy() { return true; }    // 任务运行中也可执行
+
+    @Override
+    public void execute(HarnessEngine engine, CommandInput input, CommandOutput output) {
+        output.println("session = " + input.getSession().getSessionId());
+        output.println("args    = " + input.getArgsJoined());
+        // 需要交给代理执行时：output.requestAgentTask(prompt, model)
+    }
+}
+```
+
+`cliOnly()` 改为 `terminalOnly()`；`description()` / `examples()` 改为带 `Locale` 参数。Markdown 命令放 `<harnessHome>/commands/*.md`（兼容 Claude Code Custom Commands，front matter 支持 `description` / `argument-hint` / `model`，正文支持 `$ARGUMENTS` 与 `$1`/`$2`；子目录即命名空间：`deploy/staging.md` → `/deploy:staging`）。
+
+## 会话插件（goal / queue / steer / loop，4.2.0）
+
+```java
+HarnessEngine engine = HarnessEngine.of(ws, ".solon/")
+        .sessionProvider(sessionProvider)
+        .extensionAdd(QueueExtension.builder().maxSize(20).build())          // 会话忙时排队
+        .extensionAdd(new SteerExtension())                                  // 运行中插话
+        .extensionAdd(GoalExtension.builder().roundConcurrency(2).build())   // 长目标
+        .extensionAdd(LoopExtension.builder().store("loop").quota(sid -> 20).build())  // 定时循环
+        .build();
+
+SessionStatus st = engine.status(session);   // 运行流 / HITL / 受理窗口 + 插件贡献的状态
+boolean idle = engine.isIdle(session);         // 不占用且无积压
+boolean occupied = st.isOccupied();            // 能否接新输入的唯一正确口径
+```
+
+包名 `org.noear.solon.ai.harness.extension.{goal,loop,queue,steer}`。不装 queue 时会话忙直接拒绝（`busy`）；不装 steer 时 `whenBusy(STEER)` 退化为排队。
+
+## 项目规范 AGENTS.md（4.2.0）
+
+`ProjectRulesTalent` 缺省给主代理与所有子代理注入工作区内从本轮工作目录往上到工作区根的各层 `AGENTS.md`（只认这个文件名，不读 `CLAUDE.md`、不读用户级规范；用户级规范由宿主自行并入 `systemPrompt`）；`read` / `ls` 访问子目录时按需注入该目录的 `AGENTS.md`；运行中文件变化会追加变更消息。关闭：`Builder.projectRulesEnabled(false)`。
+
+## 会话历史策略（4.2.0）
+
+```java
+HarnessEngine engine = HarnessEngine.of(ws, ".solon/")
+        .historyPolicy(HistoryPolicies.tiered().fullRuns(3).digestRuns(10))   // 编码场景推荐
+        /* ... */
+        .build();
+
+engine.setHistoryPolicy(HistoryPolicies.of(HistoryMode.of("digest")));         // 运行期改（下一条新消息生效）
+```
+
+模式：`simple`（缺省，只带用户消息 + 最终答复）/ `digest` / `tiered` / `full`。只有引擎级配置（没有会话级模式、没有内置 `/history` 命令）；按轮覆盖走 `onRequestAssemble` 或在请求上 `options(o -> o.historyPolicy(...))`。
+
+## 国际化（4.2.0）
+
+```java
+HarnessEngine.of(ws, ".solon/").locale(Locale.ENGLISH) /* ... */ .build();      // 引擎默认语言
+engine.handle(HarnessInput.of(session, "list the files").locale(Locale.ENGLISH)); // 单次输入
+AiI18n.setDefaultLocale(Locale.ENGLISH);                                         // 全局默认
+```
+
+内置中英文；工具描述不做国际化。才能取语言：指令用 `prompt.locale()`，工具方法末尾的 `String __locale` 参数由框架注入（直接调用工具方法时传 `null`）。
+
+## 宿主骨架 HarnessHost（solon-ai-harness-host，4.2.0 预览）
+
+把「受理 → 开流 → 终态 → 续发积压」整套编排收进框架，宿主只决定输出怎么呈现：
+
+```java
+HarnessHost host = HarnessHost.builder()
+        .engines(tenant -> engine)            // 租户 → 引擎（多租户用 HarnessEnginePool::get）
+        .build();
+
+host.openSession("default", sid, null);
+SubmitResult r = host.submit("default", sid, HarnessInput.of("hello").whenBusy(BusyPolicy.REJECT));
+switch (r.getDisposition()) {
+    case STARTED:
+        RunOutcome o = r.getRun().await(Duration.ofMinutes(5));
+        // 先看 o.isAbnormal()（模型报错等 ReAct 异常结束时 getEnd() 仍是 COMPLETED），再取 o.getResultText()
+        break;
+    case REPLY:
+        System.out.println(r.getReplyText());   // 斜杠命令回执
+        break;
+    default:
+        // REJECTED / IGNORED / DEFERRED ...：r.httpStatus()、r.getRejectReason()
+}
+```
+
+SSE 用 `host.stream(...)`（客户端断开自动停本轮）；推送型宿主实现 `HostSink` / `RunSink`；管理态用 `host.admin(tenant).call(...)`；`programRuns(predicate)` 接管 goal / loop 后台轮次（及 4.2.1 后台子任务唤醒）。
+
+## 常见坑
+
+1. 裸引擎没有命令，需 `commandAdd` / `getCommandRegistry().register(...)`。
+2. `handle` 第一段不启动推理：拿到 `TASK` 不订阅会一直占着会话（直到 `admissionTimeoutMs`）；不跑就 `outcome.discard()`。
+3. `outcome.call()` / `stream()` 只在 `TASK` 上有效，先判 kind。
+4. HITL 续流必须用 `outcome.getAgentName()`（本轮生效代理），换回主代理会取不到挂起的 `tool_calls`。
+5. 新建子代理要 `addAgent` 注册，被禁用或未注册的会**静默回落主代理**。
+6. `INTERRUPT_ALL` 会连带清队列；只停当前流用 `CANCEL_STREAM`。
+7. 外部传入的会话 ID 用 `requireSession` / `getSessionOrNull`（`getSession(id)` 不存在就新建）。
+8. 删除会话前看 `engine.status(session).isRemovable()`（不是 `isOccupied()`），再 `engine.removeSession(id)`，最后删存储（连同子会话）。
+9. `sessionWindowSize` 只管 `simple` 历史策略。
+10. HITL 默认只绑 `bash` / `bash_start`，`Write` / `Web` 策略需自行 `onTool(...)`。
 
 ## 依赖索引
 
 | Artifact | Description |
 |---|---|
-| `solon-ai-harness` | 智能体马具框架 |
+| `solon-ai-harness` | 聚合包（core + 插件 + host） |
+| `solon-ai-harness-core` | 引擎核心 |
+| `solon-ai-harness-goal` / `-queue` / `-steer` / `-loop` | 会话插件 |
+| `solon-ai-harness-host` | 宿主骨架 |
 | `solon-ai-agent` | Agent 框架（Simple/ReAct/Team） |
+| `solon-ai-mount` | 挂载与通用 IO 抽象（原 `solon-ai-talent-mount`） |
 | `solon-ai-talent-*` | 预置才能插件（见 `ai_agent.md`） |

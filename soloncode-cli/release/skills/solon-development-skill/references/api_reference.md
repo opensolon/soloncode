@@ -1,7 +1,7 @@
 # API Reference — 注解 / 配置 / 运行时 API
 
 > 适用场景：查找注解用法、配置文件属性、WebSocket / EventBus / Filter API。
-> 目标版本：4.0.3。WebSocket / EventBus / Filter 的**权威参考**；`common_patterns.md` 仅最短示例。
+> 目标版本：4.2.0。WebSocket / EventBus / Filter 的**权威参考**；`common_patterns.md` 仅最短示例。
 
 ## 1. Core Annotations
 

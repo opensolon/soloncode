@@ -2,7 +2,7 @@
 
 > 适用场景：Agent（Simple/ReAct/Team）、Talent 才能、Loop。
 >
-> 目标版本：4.1.0。本文保留历史版本迁移提示；Harness 见 `ai_harness.md`；ChatModel / RAG / MCP 见 `ai_chat_rag_mcp.md`；AI UI / ACP / A2A 见 `ai_protocol_ui.md`。
+> 目标版本：4.2.0（标注「4.2.1」的为下一版变更）。本文保留历史版本迁移提示；Harness 见 `ai_harness.md`；ChatModel / RAG / MCP 见 `ai_chat_rag_mcp.md`；AI UI / ACP / A2A 见 `ai_protocol_ui.md`。
 
 ## Agent — 智能体
 
@@ -53,11 +53,32 @@ public static class TimeTool extends AbsToolProvider {
 ```java
 ReActAgent agent = ReActAgent.of(chatModel)
     .name("assistant")
+    .role("搜索助手")                                           // role / instruction / systemPrompt / locale
     .defaultToolAdd(new MethodToolProvider(new SearchTools())) // 普通 POJO 需包装
     .maxTurns(5)        // 最大推理回合数（0 不限；超出后停用工具，让模型用文字收尾）
     .build();
 String answer = agent.prompt("搜索并总结...").call().getContent();
+
+// 请求级覆盖（4.2.0）：role / instruction / systemPrompt / locale / maxTurns / historyPolicy / attrPut
+agent.prompt("...").session(session).options(o -> o.maxTurns(10).locale(Locale.ENGLISH)).call();
+boolean exhausted = agent.getTrace(session).isMaxTurnsReached();   // 4.2.1：是否用尽回合
 ```
+
+> 4.2.1 移除 `autoRethink`（`Builder.autoRethink(...)` 保留为空操作并标弃用）；`maxTurns` 缺省改为不限，到上限后再给一个收尾回合：工具定义照带但 `tool_choice=none`，让模型用文字总结。
+>
+> 4.2.0 起 `role` / `instruction` / `systemPrompt` / 语言由 `XxxAgentConfig` 移到 `XxxOptions`（如 `trace.getOptions().getRole()`）；`ReActSystemPromptCn/En`、`TeamSystemPromptCn/En` 已移除，语言只由 `locale` 决定。
+
+### 会话（AgentSession / AgentSessionProvider）
+
+```java
+// 4.2.0：getSession(sessionId, parentSessionId, createIfAbsent)（原 getSession(instanceId)）
+Map<String, AgentSession> map = new ConcurrentHashMap<>();
+AgentSessionProvider provider = (id, parentId, create) -> create
+        ? map.computeIfAbsent(id, InMemoryAgentSession::of)
+        : map.get(id);                     // 不存在且不创建时返回 null，且无副作用
+```
+
+内置会话：`InMemoryAgentSession` / `FileAgentSession` / `RedisAgentSession`（三者都支持历史策略的旁路日志 `getRunJournal()`）。
 
 ### TeamAgent（多 Agent 协作）
 
@@ -169,14 +190,79 @@ public interface HITLStrategy {
 ```
 
 ```java
-HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
-        .hitlStrategy((trace, args) -> {
+HITLInterceptor hitl = new HITLInterceptor()
+        .onTool("deleteOrder", (trace, args) -> {
             if (args.containsKey("danger")) {
                 return "危险操作需确认";
             }
             return null; // 不拦截
-        })
+        });
+
+ReActAgent agent = ReActAgent.of(chatModel)
+        .defaultInterceptorAdd(hitl)
         .build();
+
+// Harness 下：engine.getHitlInterceptor().onTool("bash", strategy)（另需 hitlEnabled(true) 且工具集含 hitl）
+```
+
+审批决策用 `HITLAction` 枚举（4.2.0）：`APPROVE` / `REJECT` / `SKIP`（跳过）；线上字符串用 `HITLAction.of(str)` 解析。
+
+### 循环检测（StopLoopInterceptor）
+
+```java
+ReActAgent agent = ReActAgent.of(chatModel)
+    .defaultInterceptorAdd(new StopLoopInterceptor(3, 8)        // 重复 3 次即判定，窗口 8
+            .excludeTools("task_wait", "bash_wait"))            // 4.2.1：合法的长轮询不参与检测
+    .build();
+```
+
+### 上下文压缩（ContextCompressionInterceptor）
+
+```java
+ContextCompressionInterceptor compression = new ContextCompressionInterceptor(new HierarchicalCompressionStrategy());
+compression.setMaxContextLengthRatio(0.8);   // 触发阈值 = 模型上下文长度 × 比例（默认 0.8）
+compression.setTokenTargetRatio(0.3);        // 压缩后总量目标 = 阈值 × 比例（4.2.1，默认 0.3）
+
+ReActAgent agent = ReActAgent.of(chatModel)
+    .defaultInterceptorAdd(compression)
+    .build();
+```
+
+4.2.1 变化：只按 Token 触发（带 `maxMessages` 的构造器、`copyWith(int)`、`setMaxMessages` / `setMessageTriggerFactor` 已弃用且不再生效）；单条消息自动上限封顶 32K Token，最新一组超大工具结果只头尾截短不丢弃；`CompressionStrategy#compress(...)` 增加 `CompressionContext` 参数（`ContextualCompressionStrategy` 已删除）；`HierarchicalCompressionStrategy` 默认摘要上限 2500 Token、交接式模板，`conversationMode(true)` 可复用推理请求前缀提高缓存命中；`ContextSizeEvent` 新增 `getTrigger()`（`NONE` / `TOKENS` / `FORCE`）、`getCompressionCount()` 等，`ReActTrace#getCompressionCount()` 为本次任务累计压缩次数。
+
+### 会话历史策略（HistoryPolicy，4.2.0）
+
+缺省 `simple` 只带往轮「用户消息 + 最终答复」；可让新一轮带上往轮的工具过程：
+
+| 策略 | 往轮回放什么 | 适用 |
+|---|---|---|
+| `HistoryPolicies.simple()`（缺省） | 用户消息 + 最终答复，按 `sessionWindowSize` 截取 | 问答类 |
+| `HistoryPolicies.digest()` | 结论后附工具记录（每个工具一行摘要） | 想要连续性又省 token |
+| `HistoryPolicies.tiered()` | 最近 3 轮完整、之后 10 轮附工具记录、更早只留结论 | 编码等长会话（推荐） |
+| `HistoryPolicies.full()` | 完整工具调用与结果 | 追问依赖细节 |
+
+```java
+ReActAgent agent = ReActAgent.of(chatModel)
+    .sessionWindowSize(12)                                   // 只对 simple 有效；0 表示都不带历史
+    .historyPolicy(HistoryPolicies.tiered().fullRuns(3).digestRuns(10))
+    .build();
+
+agent.prompt("接着改刚才那个文件").session(session)
+    .options(o -> o.historyPolicy(HistoryPolicies.full()))   // 单次覆盖
+    .call();
+
+HistoryMode mode = HistoryMode.of("tiered");                 // 持久化存名字；空或无法识别时为 SIMPLE
+HistoryPolicy policy = HistoryPolicies.of(mode);
+```
+
+参数：`fullRuns` / `digestRuns` / `maxRuns`（50）/ `maxTokensPercent`（30，占压缩阈值的百分比）/ `oldToolResultMaxChars` / `alignStep`（4，缓存友好）。完整工具过程存在会话旁路日志，不进主消息流（存量会话无需迁移）。包：`org.noear.solon.ai.agent.history`。
+
+### 国际化（4.2.0）
+
+```java
+ReActAgent.of(chatModel).locale(Locale.ENGLISH).build();     // 智能体默认语言
+agent.prompt("...").options(o -> o.locale(Locale.ENGLISH));  // 单次请求
+AiI18n.setDefaultLocale(Locale.ENGLISH);                     // 全局（agent / harness / talent 共用，缺省中文）
 ```
 
 ### 模型选项统一 API（4.0.4+）
@@ -195,7 +281,7 @@ ChatModel chatModel = ChatModel.of(config)
 
 > AI UI / ACP / A2A 协议对接见 **`ai_protocol_ui.md`**。
 >
-> A2A 团队协议入口：`TeamProtocols.A2A`（依赖 `solon-ai-agent`）；当前源码同时提供独立的 `solon-ai-a2a` 模块，详见 `ai_protocol_ui.md`。
+> A2A 团队协议入口：`TeamProtocols.A2A`（依赖 `solon-ai-agent`；没有独立的 `solon-ai-a2a` artifact），详见 `ai_protocol_ui.md`。
 
 ## AI Talents — 才能体系
 
@@ -233,7 +319,11 @@ public class WeatherTalent extends AbsTalent {
 }
 ```
 
-Talent 接口核心方法：`name()`、`description()`、`metadata()`、`isSupported(Prompt)`、`onAttach(Prompt)`、`getInstruction(Prompt)`、`getTools(Prompt)`。
+Talent 接口核心方法：`name()`、`description(Prompt)`（4.2.0；无参 `description()` 标弃用，无上下文时传 null）、`metadata()`、`isSupported(Prompt)`、`onAttach(Prompt)`、`getInstruction(Prompt)`、`getTools(Prompt)`。开关统一为 `AiSwitchable`（`isEnabled` / `setEnabled`，才能、拦截器、命令、扩展通用）。
+
+> 4.2.0 才能不保存语言：指令里用 `prompt.locale()`；工具方法末尾可加 `String __locale` 参数（框架注入、不进 schema）。内置才能的工具方法多数改为返回 `ToolResult` 并在末尾增加 `__locale` 等参数，直接调用时末尾补 `null`、取 `getContent()`。
+>
+> `talentAdd(index, talent)` / `defaultTalentAdd(index, talent)` 按 index 从小到大激活（同 index 保持注册顺序）。
 
 ### Talent 注册（添加方式与 tool 一致）
 
@@ -250,9 +340,10 @@ public ChatModel chatModel(WeatherTalent weatherTalent) {
 
 | Artifact | 代表 Talent | 描述 |
 |---|---|---|
-| `solon-ai-talent-cli` | `TerminalTalent` / `SkillTalent` / `TodoTalent` / `ClockTalent` | 终端命令、技能管理、任务进度、时钟 |
+| `solon-ai-talent-cli` | `TerminalTalent` / `SkillTalent` / `ClockTalent` | 终端命令与文件工具（read/write/edit/ls/grep/glob/bash，支持 .gitignore，只认 UTF-8 与 BOM）、技能管理、时钟 |
+| `solon-ai-talent-todo` | `TodoTalent` | 会话级任务清单（4.2.0 由 talent-cli 迁出，包 `org.noear.solon.ai.talents.todo`，构造 `new TodoTalent(MountSource, sessionsDir)`） |
 | `solon-ai-talent-web` | `WebsearchTalent` / `WebfetchTalent` / `CodeSearchTalent` / `WebCrawlerDriverTalent` / `WebSearchDriverTalent` | 网络搜索、网页抓取、代码搜索、爬虫/搜索驱动 |
-| `solon-ai-talent-gateway` | `ToolGatewayTalent` / `McpGatewayTalent` / `OpenApiGatewayTalent` | 工具/MCP/OpenAPI 网关 |
+| `solon-ai-talent-gateway` | `ToolGatewayTalent` / `McpGatewayTalent` / `OpenApiGatewayTalent` | 工具/MCP/OpenAPI 网关（4.2.0：Tool 网关工具更名为 `search_biz_tools` / `get_biz_tool_detail` / `call_biz_tool`；阈值改名 `dynamicThreshold`→`fullThreshold`、`searchThreshold`→`listThreshold`，原 `listThreshold` 须改为 `summaryThreshold`） |
 | `solon-ai-talent-text2sql` | `Text2SqlTalent` | 自然语言转 SQL |
 | `solon-ai-talent-data` | `RedisTalent` | Redis 长期记忆 |
 | `solon-ai-talent-file` | `FileReadWriteTalent` / `ZipTalent` | 文件读写、压缩归档 |
@@ -307,6 +398,7 @@ LoopResult result = session.getResult();
 | `solon-ai-agent` | Agent 框架（Simple/ReAct/Team，含 `TeamProtocols.A2A`） |
 | `solon-ai-loop` | 循环执行引擎（4.0.3+） |
 | `solon-ai-talent-cli` | CLI 才能 |
+| `solon-ai-talent-todo` | 任务清单才能（4.2.0+） |
 | `solon-ai-talent-code` | 代码工程规范才能（4.0.3+） |
 | `solon-ai-talent-web` | Web 才能 |
 | `solon-ai-talent-gateway` | 网关才能 |
@@ -316,7 +408,7 @@ LoopResult result = session.getResult();
 | `solon-ai-mount` | 挂载与通用 IO 抽象（4.2.0 起由 `solon-ai-talent-mount` 更名） |
 | `solon-ai-talent-memory` | 长期记忆管理才能（4.0.4+） |
 | `solon-ai-talent-*` | 其它预置才能（见上文表格） |
-| `solon-ai-harness` | 马具框架 → 见 `ai_harness.md` |
+| `solon-ai-harness` / `solon-ai-harness-core` / `solon-ai-harness-host` | 马具框架（聚合 / 核心 / 宿主骨架）→ 见 `ai_harness.md` |
 | `solon-ai-ui-aisdk` / `solon-ai-acp` | UI/协议 → 见 `ai_protocol_ui.md` |
 
 ## 4.0.3 AI 增量要点
@@ -327,30 +419,29 @@ LoopResult result = session.getResult();
 | `solon-ai-talent-code` | 代码工程规范才能（从 harness 拆出） |
 | `GenerateTalent` | 原 harness 内 `GenerateTool` 更名为 `GenerateTalent`，便于动态启停（4.2.0 已移除） |
 | `Talent.setEnabled` | 接口级开关 |
-| A2A | 团队内置入口为 `TeamProtocols.A2A`；源码同时提供独立的 `solon-ai-a2a` 模块 |
+| A2A | 团队内置入口为 `TeamProtocols.A2A`（不是独立 artifact） |
 
 ## 4.0.4 AI 增量要点
 
 | 能力 | 说明 |
 |---|---|
-| `ToolName` | 替代 `ToolPermission`（`@Deprecated`）；`TOOL_RESTAPI` 更名为 `TOOL_OPENAPI` |
+| `ToolName` | 替代 `ToolPermission`（当时标 `@Deprecated`，4.2.0 已移除）；`TOOL_RESTAPI` 更名为 `TOOL_OPENAPI` |
 | `AgentEvent` 体系 | 原 `AgentChunk` 更名为 `AgentEvent`，新增 15+ Event 子类（RunStart/End、ReasonStart/End、ActionStart/End、ToolCallStart/End、HITLPending/Decided、TeamStart/End 等） |
 | ReActInterceptor 新事件 | `onActionStart/End`、`onToolCallStart/End`、`onReasonRetry`；旧 `onThought`/`onAction`/`onObservation` 标弃用 |
 | `HITLStrategy` | 函数式接口，替代 `InterventionStrategy`（`@Deprecated`） |
 | `reasoning_effort` / `thinking` | 统一模型选项 API（跨方言通用） |
 | `compressionMaxContextRatio` | 替代 `compressionMaxTokens`，按上下文窗口比例触发压缩 |
-| `getModelOrDefInstance` | 替代 `getModelOrMain`（`@Deprecated`） |
+| `getModelOrDefInstance` | 替代 `getModelOrMain`（4.2.0 已移除） |
 | `allowToolReset` / `disallowToolReset` | 工具权限全量重置（原子操作，自动重建 Agent） |
 | `AgentDefinition.builder()` | 链式 Builder 构造方法 |
 | `TaskWrapEvent` | 子代理事件包装，提高调用透明度 |
-| Skills/Agents 局部刷新 | `refreshSkills()` / `refreshAgents()`，无需重启引擎 |
+| Skills/Agents 局部刷新 | 当时为 `refreshSkills()` / `refreshAgents()`；现已移除，改用 `engine.refreshMount(alias)` |
 | `ChatRequestDesc` | 新增 `role()` / `instruction()` / `systemPrompt()` 链式方法 |
 | `Prompt.copy()` | Prompt 复制方法 |
 | 新增 Talent | `diff`（ApplyDiffTalent/ApplyPatchTalent）、`lucene`（LuceneTalent）、`lsp`（LspTalent）、`mount`（MountManager）、`memory`（MemoryTalent） |
 
 ## 4.0.5 AI 增量要点
 
-> 以下内容基于源码 UPDATE_LOG 预览，4.0.5 尚未正式发布。
 
 | 能力 | 说明 |
 |---|---|
@@ -383,3 +474,46 @@ LoopResult result = session.getResult();
 | Agent 事件 | Agent 事件直接携带 `ChatEvent`；Harness 终态统一使用 `RunEndEvent`。 |
 | `AgUiStreamWrapper` | `solon-ai-ui-agui` 提供 AG-UI 事件流转换；AI SDK UI 的旧响应流适配方法为 `toAiSdkStreamOfResponses`。 |
 | `GenerateModel` | 继续作为图像、音频、视频等生成模型的统一入口。 |
+
+## 4.1.1 AI 增量要点
+
+| 能力 | 说明 |
+|---|---|
+| `ChatAccumulator` | 承担事件归并、终态聚合与方言状态；`ChatDialect` 解析入口为 `parseResponseJson(ChatStreamContext, String)`（第三方方言需适配） |
+| `ToolMessage.isError` | 工具结果成败标记 |
+| `turnId` | 替代 `reasonId`（后者弃用） |
+| `Command.runnableWhenBusy` | 命令可声明对话忙时也可运行 |
+| `ChatResponse` | 只读终态：`getToolCalls()` / `getBlocks()` / `getSearchResults()` / `getCitations()` |
+
+## 4.2.0 AI 增量要点
+
+| 能力 | 说明 |
+|---|---|
+| Harness 拆分 | 源码迁入 `solon-ai-harness-core`（包名不变），`solon-ai-harness` 改为聚合包；新增 `-goal` / `-queue` / `-steer` / `-loop` 会话插件与 `-host` 宿主骨架 |
+| `HarnessEngine.handle(HarnessInput)` | 统一受理入口（命令、HITL、附件、子代理提及、忙时排队）；`prompt` / `resume` 标弃用，`createSubagent` → `getAgentBuilder` |
+| 后台子任务 | `task_start` / `task_wait` / `task_stop` 替代 `multitask`；`multitaskMaxTasks` → `subagentDefaultConcurrency`；`AiConfig.concurrency` 模型级并发 |
+| 移除 `generate` | `GenerateTalent` / `TOOL_GENERATE` 移除，需要特定角色时委派 `general` |
+| `AGENTS.md` | `ProjectRulesTalent` 注入项目规范（开关 `projectRulesEnabled`） |
+| 会话历史 | `HistoryMode` / `HistoryPolicy`（simple / digest / tiered / full） |
+| 国际化 | `AiI18n`、`Prompt.locale()`、请求级 `locale`；工具方法末尾 `__locale` 参数 |
+| Agent 配置 | `role` / `instruction` / `systemPrompt` / `locale` 移到 `XxxOptions`（可请求级设置）；`AgentSessionProvider.getSession(sessionId, parentSessionId, createIfAbsent)`；`SimpleRequest.options(Consumer<SimpleOptions>)` |
+| `HITLAction` | `APPROVE` / `REJECT` / `SKIP` |
+| `Talent.description(Prompt)` / `AiSwitchable` | 带上下文的描述；统一开关接口 |
+| `IgnoreRules` | 忽略规则与 git 对齐（支持 .gitignore）；talent-cli 默认只排除版本库目录，node_modules / target 等交给 .gitignore |
+| `solon-ai-mount` | 由 `solon-ai-talent-mount` 更名，包 `org.noear.solon.ai.mount`；`MountSource` 通用 IO 抽象 |
+| `solon-ai-talent-todo` | `TodoTalent` 迁出 talent-cli |
+| 命令接口 | `CommandContext` → `CommandInput` + `CommandOutput`；`execute(engine, input, output)`；`cliOnly` → `terminalOnly` |
+| `HarnessExtension` | `initialize` / `configure` → `onAttach` / `onAgentBuild`，新增 `onInput` / `onRequestAssemble` / `onSessionInterrupt` 等钩子 |
+| 缺省值变化 | `*` 不再含 `task`；`sandboxAllowUserHome` → false；`bash_start` 与 `bash` 共用审批 |
+| MCP | 客户端服务描述（`McpServerParameters.description`、`getServerInfo()`）；服务端 `ServerHttpHeaderValidator`；mcp-java-sdk 2.1.0 |
+| 向量库 | 新增 `solon-ai-repo-zvec`（阿里 Zvec） |
+
+## 4.2.1 AI 增量要点（下一版）
+
+| 能力 | 说明 |
+|---|---|
+| 移除 `autoRethink` | `maxTurns` ≤ 0 不限（Harness 缺省由 20 改为 0），超限后停用工具收尾；新增 `ReActTrace.isMaxTurnsReached()`；代理定义支持 `maxTurns` |
+| 上下文压缩 | 只按 Token 触发；Harness 删除 `compressionMaxMessages`，`compressionThreshold(ratio)` 只剩比例（默认 0.8）；`tokenTargetRatio` 默认 0.3；默认策略改为单一 `HierarchicalCompressionStrategy`；策略接口加 `CompressionContext` |
+| `StopLoopInterceptor.excludeTools` | 排除工具不参与循环检测（Harness 默认排除 `task_wait` / `bash_wait`） |
+| 后台子任务 | `task_wait` 不带 id 等全部；完成自动通知（`TaskNoticeEvent`）；宿主认领后跨轮存活（`TaskTalent#addWakeHandler`）；`META_TASK_REPORT`；`<result_note>` |
+| talent-cli | `read` / `grep` 单次返回上限由 128KB 降为 50KB |

@@ -2,7 +2,7 @@
 
 > 适用场景：Nami 过滤器、本地/分布式发现、LoadBalance 定制。
 >
-> 目标版本：4.0.3。RPC 基础 / 注解 / 声明式 HttpClient 见 `remoting.md`。Socket.D 见 `socketd.md`。
+> 目标版本：4.2.0。RPC 基础 / 注解 / 声明式 HttpClient 见 `remoting.md`。Socket.D 见 `socketd.md`。
 
 ## Nami 过滤器
 

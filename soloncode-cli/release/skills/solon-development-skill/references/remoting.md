@@ -2,7 +2,7 @@
 
 > 适用场景：基于 Nami 的服务间 RPC、声明式 HttpClient。
 >
-> 目标版本：4.0.3。默认 JSON 序列化栈为 **snack4**（`nami-coder-snack4` / `solon-serialization-snack4`）。
+> 目标版本：4.2.0。默认 JSON 序列化栈为 **snack4**（`nami-coder-snack4` / `solon-serialization-snack4`）。
 > 过滤器 / 服务发现 / 负载均衡见 **`remoting_filter_lb.md`**；Socket.D 见 **`socketd.md`**。
 
 ---

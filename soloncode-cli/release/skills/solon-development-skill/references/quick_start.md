@@ -2,7 +2,7 @@
 
 > 适用场景：从零创建 Solon 项目、配置 Maven、打包部署。
 >
-> 目标版本：4.0.3。Parent POM：`org.noear:solon-parent`。
+> 目标版本：4.2.0。Parent POM：`org.noear:solon-parent`。
 
 ## Maven pom.xml
 
@@ -16,7 +16,7 @@
     <parent>
         <groupId>org.noear</groupId>
         <artifactId>solon-parent</artifactId>
-        <version>4.0.3</version>
+        <version>4.2.0</version>
     </parent>
 
     <groupId>com.example</groupId>

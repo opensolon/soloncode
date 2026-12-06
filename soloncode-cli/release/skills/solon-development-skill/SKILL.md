@@ -11,7 +11,7 @@ description: "Solon Java framework expert (NOT Spring). Use ONLY for projects al
 **GitHub**: https://github.com/opensolon/solon  
 **License**: Apache 2.0  
 **JDK**: Java 8 ~ 26，GraalVM Native Image  
-**目标版本**: **4.1.0**（升级时全局替换此标记 + 复核 AI/Nami 变更段）
+**目标版本**: **4.2.0**（升级时全局替换此标记 + 复核 AI/Nami 变更段）
 
 ## Critical Rules
 
@@ -21,7 +21,7 @@ description: "Solon Java framework expert (NOT Spring). Use ONLY for projects al
 3. **配置文件是 `app.yml`**（或 `app.properties`），**不是** `application.yml`。
 4. **入口**是 `Solon.start(App.class, args)`，不是 `SpringApplication.run()`。
 5. **组件注解用 `@Component`**，不要用 `@Service` / `@Repository`。
-6. **示例默认目标版本 4.1.0**（除非用户指定其它版本）。
+6. **示例默认目标版本 4.2.0**（除非用户指定其它版本）。
 7. **Parent POM** 为 `solon-parent`（`groupId=org.noear`）。
 8. **中文支持。** 用户使用中文时，回复与代码注释使用中文。
 9. **不确定的 API 不要臆造。** 优先查本 skill 的 reference；仍不确定时查官网/源码，禁止用 Spring 习惯补全。
@@ -36,14 +36,14 @@ description: "Solon Java framework expert (NOT Spring). Use ONLY for projects al
    - Chat/Tool/MCP/基础 RAG → `references/ai_chat_rag_mcp.md`
    - Loader/向量库/搜索插件表 → `references/ai_rag_plugins.md`
    - Agent/Talent/Loop → `references/ai_agent.md`
-   - HarnessEngine/工具权限 → `references/ai_harness.md`
+   - HarnessEngine/handle/工具权限/子代理/会话插件/HarnessHost → `references/ai_harness.md`
    - AI UI/ACP/A2A → `references/ai_protocol_ui.md`
 5. **Cloud 分流**：Config/Discovery/Event/Job → `references/cloud_core.md`；File/Breaker/Gateway/Trace/Metric/Id/Lock → `references/cloud_ops.md`。
 6. **Remoting 分流**：Nami RPC/HttpClient → `references/remoting.md`；过滤器/发现/LB → `references/remoting_filter_lb.md`；Socket.D → `references/socketd.md`。
 7. **Flow 分流**：YAML/Graph/节点 → `references/flow_orchestration.md`；中断恢复/Workflow/拦截器 → `references/flow_workflow.md`。
 8. **Security 分流**：Auth/CORS/Vault → `references/security.md`；参数校验 → `references/validation.md`。
 9. **从 Spring 迁移** → 使用 `spring-to-solon-skill`，本 skill 仅保留精简对照。
-10. 用户中文提问 → 中文回复与注释；默认版本 **4.1.0**。
+10. 用户中文提问 → 中文回复与注释；默认版本 **4.2.0**。
 11. **API 不确定时**查 reference 或源码；禁止用 Spring 习惯或臆造坐标补全（例如不存在 `solon-ai-rag` / `solon-ai-a2a`）。
 
 ## Scene Navigation（含阅读优先级）
@@ -91,15 +91,16 @@ description: "Solon Java framework expert (NOT Spring). Use ONLY for projects al
 |---|---|---|---|
 | 按需 | ChatModel / Tool / 基础 RAG / MCP / GenerateModel | `references/ai_chat_rag_mcp.md` | `ChatModel`, `ToolMapping`, `MCP`, `EmbeddingModel` |
 | 按需 | RAG Loader / 向量库 / 联网搜索插件 | `references/ai_rag_plugins.md` | `solon-ai-load`, `solon-ai-repo`, `PdfLoader` |
-| 按需 | Agent / Talent / Loop | `references/ai_agent.md` | `ReActAgent`, `Talent`, `solon-ai-loop` |
-| 按需 | HarnessEngine / 工具权限 / 子代理 / 命令 | `references/ai_harness.md` | `HarnessEngine`, `ToolPermission`, `AgentDefinition` |
+| 按需 | Agent / Talent / Loop / 历史策略 / 压缩 | `references/ai_agent.md` | `ReActAgent`, `Talent`, `HistoryPolicies`, `solon-ai-loop` |
+| 按需 | HarnessEngine / 工具权限 / 子代理 / 命令 / 宿主 | `references/ai_harness.md` | `HarnessEngine`, `HarnessInput`, `ToolName`, `AgentDefinition`, `HarnessHost` |
 | 按需 | AI UI / ACP / A2A | `references/ai_protocol_ui.md` | `AiSdkStreamWrapper`, `ACP`, `TeamProtocols.A2A` |
 
 ## 版本与变更
 
-- 默认稳定版：**4.0.3**；JDK **8 ~ 26**
-- AI / Nami 等增量细节以对应 reference 为准（AI 见 `references/ai_agent.md` 末尾「4.0.3 AI 增量要点」；Nami 默认 snack4）
-- 升级版本时：全局替换 **4.0.3** 标记，并复核 AI、Nami、快捷依赖章节
+- 默认稳定版：**4.2.0**；JDK **8 ~ 26**
+- AI / Nami 等增量细节以对应 reference 为准（AI 见 `references/ai_agent.md` 末尾「4.x AI 增量要点」，含 4.2.0 与下一版 4.2.1；Nami 默认 snack4）
+- 4.2.0 AI 不兼容变更较多（Harness 拆分与 `handle` 入口、`AgentSessionProvider` 签名、`solon-ai-talent-mount`→`solon-ai-mount`、`TodoTalent` 迁到 `solon-ai-talent-todo` 等），写 AI 代码前先读对应 reference
+- 升级版本时：全局替换 **4.2.0** 标记，并复核 AI、Nami、快捷依赖章节
 
 ## 最小模板
 

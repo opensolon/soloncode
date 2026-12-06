@@ -2,7 +2,7 @@
 
 > 适用场景：参数校验、实体校验、校验异常处理、自定义校验器。
 >
-> 目标版本：4.0.3。认证/CORS/Vault 见 `security.md`。
+> 目标版本：4.2.0。认证/CORS/Vault 见 `security.md`。
 
 Dependency: `solon-security-validation`
 

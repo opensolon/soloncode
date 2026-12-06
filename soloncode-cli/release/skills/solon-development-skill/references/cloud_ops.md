@@ -2,7 +2,7 @@
 
 > 适用场景：Cloud File、Breaker、Gateway、Trace、Metric、Id、Lock。
 >
-> 目标版本：4.0.3。Config / Discovery / Event / Job 见 `cloud_core.md`。统一入口仍是 `CloudClient`。
+> 目标版本：4.2.0。Config / Discovery / Event / Job 见 `cloud_core.md`。统一入口仍是 `CloudClient`。
 
 ## Cloud File — 分布式文件服务
 

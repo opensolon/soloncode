@@ -2,7 +2,7 @@
 
 > 适用场景：选择服务器实现、序列化方式、视图引擎、数据访问插件、调度与安全依赖。
 >
-> Solon 官方坐标 groupId 为 `org.noear`，**版本号 `4.0.3`**。部分第三方适配插件 groupId 不同，见各表标注。
+> Solon 官方坐标 groupId 为 `org.noear`，**版本号 `4.2.0`**。部分第三方适配插件 groupId 不同，见各表标注。
 >
 > **数据源 / SqlUtils / 事务 / MyBatis 用法** → 见 `data_access.md`（本文件只做依赖索引）。
 
@@ -16,7 +16,7 @@
 | `solon-lib` | 基础开发组合包（无 Web 服务器） | solon + solon-data + solon-proxy + yaml/config-plus；CLI / 后台 / 非 Web |
 | `solon-rpc` | RPC 客户端快捷包 | Nami 客户端所需通道与默认序列化；配合 `@NamiClient` |
 | `solon-job` | 任务调度快捷包 | 内置调度相关能力；细粒度见 Scheduling 表 |
-| `solon-ai` | AI 基础快捷包 | ChatModel / 方言等；Agent 另引 `solon-ai-agent`，Harness 另引 `solon-ai-harness` |
+| `solon-ai` | AI 基础快捷包 | ChatModel / 方言等；Agent 另引 `solon-ai-agent`，Harness 另引 `solon-ai-harness`（聚合）或 `solon-ai-harness-core` |
 | `solon-cloud-gateway` | 云网关快捷包 | 网关场景；细节见 `cloud_ops.md` |
 
 > **选择指南：** HTTP 服务 → `solon-web`；非 Web → `solon-lib`；RPC 消费端 → `solon-rpc`；AI 对话 → `solon-ai`；Agent/Harness 按需叠加。
@@ -154,7 +154,8 @@
 | `solon-ai` / `solon-ai-core` | Chat / RAG 核心 | `ai_chat_rag_mcp.md` |
 | `solon-ai-load-*` / `solon-ai-repo-*` / `solon-ai-search-*` | RAG 插件表 | `ai_rag_plugins.md` |
 | `solon-ai-agent` / `solon-ai-loop` | Agent / Loop | `ai_agent.md` |
-| `solon-ai-harness` | 马具框架 | `ai_harness.md` |
+| `solon-ai-harness` / `solon-ai-harness-core` / `solon-ai-harness-{goal,queue,steer,loop}` / `solon-ai-harness-host` | 马具框架（聚合 / 核心 / 会话插件 / 宿主骨架） | `ai_harness.md` |
+| `solon-ai-talent-*` / `solon-ai-mount` | 才能插件 / 挂载与 IO 抽象 | `ai_agent.md` |
 | `solon-ai-ui-aisdk` / `solon-ai-acp` | AI UI / ACP | `ai_protocol_ui.md` |
 | `*-solon-cloud-plugin` | 注册/配置/事件等 | `cloud_core.md` |
 | `solon-cloud-gateway` / File/Breaker/Trace 等 | 网关与运维能力 | `cloud_ops.md` |

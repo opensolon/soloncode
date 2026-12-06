@@ -2,7 +2,7 @@
 
 > 适用场景：Socket.D 双向通信（tcp/ws/udp）、消息应答/订阅、与 HTTP 共享端口。
 >
-> 目标版本：4.0.3。Nami RPC 见 `remoting.md`；过滤器/发现/负载均衡见 `remoting_filter_lb.md`。
+> 目标版本：4.2.0。Nami RPC 见 `remoting.md`；过滤器/发现/负载均衡见 `remoting_filter_lb.md`。
 
 Solon 特色通信协议，支持 tcp、ws、udp 传输。
 

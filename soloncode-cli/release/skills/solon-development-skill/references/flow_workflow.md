@@ -2,7 +2,7 @@
 
 > 适用场景：可中断可恢复流程、工作流审批、拦截器与流程内事件总线。
 >
-> 目标版本：4.0.3。基础 YAML/Graph/节点类型见 `flow_orchestration.md`。
+> 目标版本：4.2.0。基础 YAML/Graph/节点类型见 `flow_orchestration.md`。
 
 ## 1. 中断、持久化与恢复
 

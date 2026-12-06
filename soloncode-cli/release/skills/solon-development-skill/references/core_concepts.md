@@ -2,7 +2,7 @@
 
 > 适用场景：理解 Solon 的 IoC 容器、配置系统、表达式语言，以及与 Spring 的区别。
 >
-> 目标版本：4.0.3。注解速查表仅作精简对照；完整 Spring 迁移请用 `spring-to-solon-skill`。
+> 目标版本：4.2.0。注解速查表仅作精简对照；完整 Spring 迁移请用 `spring-to-solon-skill`。
 > EventBus 完整 API 见 `api_reference.md`；生态总览见 `quick_start.md`。
 > 插件 / E-SPI / H-SPI / 配置元数据见 **`plugin_spi.md`**（业务开发不必加载）。
 >
