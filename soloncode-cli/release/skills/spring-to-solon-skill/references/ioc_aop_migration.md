@@ -1,6 +1,6 @@
 # IoC / AOP / 组件 迁移参考
 
-> Spring Boot → Solon 核心概念迁移指南（目标版本：Solon 4.0.x）
+> Spring Boot → Solon 核心概念迁移指南（目标版本：跟随 SKILL，默认 4.2.0）
 >
 > 本文档聚焦 IoC 容器、AOP 机制与组件体系的迁移细节，提供完整的代码对照及差异陷阱标注。
 
@@ -139,20 +139,31 @@ public class DataSourceProperties {
 @Inject("${datasource.primary}")
 @Configuration
 public class DataSourceProperties {
-    public String url;       // 字段须为 public，无需 getter/setter
+    public String url;
     public String username;
     public int maxPoolSize = 10;
 }
 
-// After — Solon（方式二：@BindProps 绑定到组件字段）
+// After — Solon（方式二：@BindProps 标在配置类上，另可生成配置元信息）
+@BindProps(prefix = "datasource.primary")
+@Configuration
+public class DataSourceProperties {
+    public String url;
+    public String username;
+    public int maxPoolSize = 10;
+}
+
+// 使用：按类型注入
 @Component
 public class SomeService {
-    @BindProps(prefix = "datasource.primary")
-    private DataSourceProperties props;
+    @Inject
+    DataSourceProperties props;
 }
 ```
 
-> **差异说明**：Spring 的 `@ConfigurationProperties` 要求 getter/setter；Solon 的 `@Inject("${prefix}")` + `@Configuration` 要求字段为 **public**。
+> **差异说明**：`@BindProps` 的 `@Target` 只有类型与方法，**不能标在字段上**；类上用时配合 `@Configuration`，方法上用时配合 `@Bean`。官方示例均用 public 字段。
+>
+> **键名**：Solon 4.0.4 起读配置支持 kebab/camel 宽松映射，`max-pool-size` 与 `maxPoolSize` 都能绑定到 `maxPoolSize` 字段（仅直接按 `Map#get` 取值的第三方插件除外）。
 
 ### 2.5 构造器注入
 
@@ -197,13 +208,13 @@ public class OrderService {
 
 ```java
 // Before — Spring               // After — Solon
-@Scope("singleton")  →  @Singleton              // 单例（默认值，可省略）
+@Scope("singleton")  →  省略（默认单例）       // 显式写须带值：@Singleton(true)
 @Scope("prototype")  →  @Singleton(false)       // 多例
 @Scope("request")    →  无直接等价物              // 需 Context 手动管理
 @Scope("session")    →  无直接等价物              // 需 SessionState 手动管理
 ```
 
-> **陷阱**：Solon **没有** `@Scope("request")` 和 `@Scope("session")` 的直接等价物，需通过 `Context`（请求级）或 `SessionState`（会话级）手动实现。
+> **陷阱**：Solon **没有** `@Scope("request")` 和 `@Scope("session")` 的直接等价物，需通过 `Context`（请求级）或 `SessionState`（会话级）手动实现。`@Singleton` 的 `value` 没有默认值，裸写 `@Singleton` 编译不过。
 
 ### 3.3 条件装配
 
@@ -221,12 +232,21 @@ public class MyConfig {
 @Configuration
 public class MyConfig {
     @Bean
-    @Condition(onClass = "redis.clients.jedis.Jedis", onProperty = "feature.cache.enabled=true")
+    @Condition(onClassName = "redis.clients.jedis.Jedis",
+            onExpression = "${feature.cache.enabled:false} == 'true'")
     public CacheService cacheService() { return new CacheService(); }
 }
 ```
 
-> **差异说明**：Spring 四种条件注解在 Solon 中统一用 `@Condition`。`onProperty` 格式为 `"key=value"`（不同于 Spring 的 `name` + `havingValue` 分开声明）。四种参数对照：`onClass`、`onProperty`、`onExpr`、`onBean`。
+> **差异说明**：Spring 的各种 `@ConditionalOnXxx` 在 Solon 中统一用 `@Condition`，属性对照：
+>
+> | Spring | Solon `@Condition` 属性 |
+> |---|---|
+> | `@ConditionalOnClass(Foo.class)` / `(name="...")` | `onClass = Foo.class` / `onClassName = "..."`（`onClass` 是 `Class` 类型，传字符串编译不过） |
+> | `@ConditionalOnProperty(name, havingValue)` | `onExpression = "${key} == 'value'"`（SnEL 表达式；只写 `"${key}"` 表示有值即成立；可用 `&&` / `\|\|` 组合） |
+> | `@ConditionalOnBean` / `@ConditionalOnMissingBean` | `onBean` / `onBeanName` / `onMissingBean` / `onMissingBeanName` |
+>
+> `onProperty` 自 3.6 起已弃用，新代码用 `onExpression`；表达式里的配置键同样支持 kebab/camel 宽松匹配（4.2.0 修复）。
 
 ## 4. 生命周期迁移
 
@@ -251,17 +271,17 @@ public class UserService {
     public void cleanup() { /* 等价于 @PreDestroy */ }
 }
 
-// After — Solon（方式二：LifecycleBean 接口，推荐）
+// After — Solon（方式二：实现 LifecycleBean 接口）
 @Component
-public class UserService extends LifecycleBean {
+public class UserService implements LifecycleBean {
     @Override
-    protected void start() throws Throwable { /* 等价于 @PostConstruct + InitializingBean */ }
+    public void start() throws Throwable { /* 容器就绪后启动 */ }
     @Override
-    protected void stop() throws Throwable { /* 等价于 @PreDestroy + DisposableBean */ }
+    public void stop() throws Throwable { /* 应用停止时 */ }
 }
 ```
 
-> **差异说明**：`@Init` ≈ `@PostConstruct`，`@Destroy` ≈ `@PreDestroy`。`LifecycleBean` 是推荐统一方案，支持优先级排序控制启动/停止顺序。
+> **差异说明**：`@Init` ≈ `@PostConstruct`（可设 `index` 排序、`async`），`@Destroy` ≈ `@PreDestroy`。`LifecycleBean`（`org.noear.solon.core.bean.LifecycleBean`）是**接口**，`start()` / `stop()` 等都是 public default 方法，用 `implements`，不是 `extends`。
 
 ### 4.2 应用启动完成后执行
 
@@ -319,19 +339,12 @@ public class LoggingAspect {
     }
 }
 
-// After — Solon（自定义注解 + MethodInterceptor）
-// 1. 定义标记注解（可通过 @Around 绑定拦截器类）
-@Around(LoggingInterceptor.class)
-@Target({ElementType.METHOD})
-@Retention(RetentionPolicy.RUNTIME)
-public @interface Loggable {}
-
-// 2. 定义拦截器
-@Component
+// After — Solon（自定义注解 + 拦截器）
+// 1. 定义拦截器（org.noear.solon.core.aspect.MethodInterceptor，方法名是 doIntercept）
 public class LoggingInterceptor implements MethodInterceptor {
     @Override
-    public Object intercept(Invocation inv) throws Throwable {
-        String methodName = inv.method().getName();
+    public Object doIntercept(Invocation inv) throws Throwable {
+        String methodName = inv.method().getMethod().getName();
         System.out.println("方法调用前: " + methodName);
         try {
             return inv.invoke();      // 对应 joinPoint.proceed()
@@ -342,10 +355,16 @@ public class LoggingInterceptor implements MethodInterceptor {
     }
 }
 
-// 3. 注册拦截器（通常在 Plugin 或启动类中）
-Solon.context().beanInterceptorAdd(Loggable.class, new LoggingInterceptor());
+// 2. 定义标记注解，用 @Around 把拦截器绑到注解上（注解传导，无需再手动注册）
+@Around(LoggingInterceptor.class)
+@Target({ElementType.METHOD, ElementType.TYPE})
+@Retention(RetentionPolicy.RUNTIME)
+public @interface Loggable {}
 
-// 4. 使用
+// 2'. 或者：不加 @Around，改为启动时编程式注册（二选一，不要两种都用）
+// Solon.start(App.class, args, app -> app.context().beanInterceptorAdd(Loggable.class, new LoggingInterceptor()));
+
+// 3. 使用（方法须为 public，所在类须是容器管理的 Bean）
 @Component
 public class OrderService {
     @Loggable
@@ -354,9 +373,9 @@ public class OrderService {
 ```
 
 > **关键差异**：
-> - `ProceedingJoinPoint.proceed()` → `Invocation.invoke()`
-> - Spring 在 `@Aspect` 类中集中定义通知；Solon 通过 `beanInterceptorAdd` 分散注册
-> - 前置/后置/异常通知无独立注解，统一在 `MethodInterceptor.intercept()` 中用 try-catch-finally 实现
+> - `ProceedingJoinPoint.proceed()` → `Invocation.invoke()`；取方法用 `inv.method().getMethod()`，取注解用 `inv.getMethodAnnotation(X.class)`，参数 `inv.args()`，目标对象 `inv.target()`
+> - Spring 在 `@Aspect` 类中集中定义通知；Solon 通过注解上的 `@Around` 或 `beanInterceptorAdd` 绑定
+> - 前置/后置/异常通知无独立注解，统一在 `doIntercept()` 中用 try-catch-finally 实现
 
 ### 5.3 带参数的自定义拦截器
 
@@ -380,11 +399,10 @@ public @interface RateLimit {
     int value() default 100;
 }
 
-@Component
 public class RateLimitInterceptor implements MethodInterceptor {
     @Override
-    public Object intercept(Invocation inv) throws Throwable {
-        RateLimit anno = inv.method().getAnnotation(RateLimit.class);
+    public Object doIntercept(Invocation inv) throws Throwable {
+        RateLimit anno = inv.getMethodAnnotation(RateLimit.class);
         if (isOverLimit(anno.value())) throw new RuntimeException("请求过于频繁");
         return inv.invoke();
     }
@@ -401,6 +419,7 @@ public class RateLimitInterceptor implements MethodInterceptor {
 | 事件发布 | `ApplicationEventPublisher.publishEvent()` | `EventBus.publish()` |
 | 事件监听 | `@EventListener` 注解 | `EventListener<T>` 接口或 `EventBus.subscribe()` |
 | 异步事件 | `@Async` + `@EventListener` | `EventBus.publishAsync()` |
+| 异步方法 | `@EnableAsync` + `@Async` | 启动类 `@EnableAsync` + 方法 `@Async`（均在 `org.noear.solon.scheduling.annotation`，依赖 `solon-scheduling`）；线程池用 `solon.task.execution.pool.size`（4.0.4+） |
 
 ### 6.2 完整对照
 
@@ -481,7 +500,9 @@ public class App {
 | 2 | **Bean 默认不按名字注册** | 高 | Spring 自动以类名注册；Solon 需在 `@Component("name")` 或 `@Bean("name")` 上显式声明。 |
 | 3 | **构造器参数必须标注 @Inject** | 中 | Spring 单构造器可省略 `@Autowired`；Solon 必须显式标注。 |
 | 4 | **AOP 只代理 public 方法** | 高 | Solon 只代理 public 方法。protected 方法上的 `@Transaction` 等注解将失效。 |
-| 5 | **AOP 不支持 execution 表达式** | 高 | 需改用自定义注解 + `beanInterceptorAdd`。 |
+| 5 | **AOP 不支持 execution 表达式** | 高 | 需改用自定义注解 + `@Around` 或 `beanInterceptorAdd`；拦截器方法是 `doIntercept(Invocation)`。 |
+| 9 | **`@Condition` 属性类型** | 中 | `onClass` 收 `Class`，字符串类名用 `onClassName`；属性条件用 `onExpression`（`onProperty` 已弃用）。 |
+| 10 | **`LifecycleBean` 是接口** | 中 | `implements LifecycleBean`，`public void start()`。 |
 | 6 | **没有 @Scope("request")/@Scope("session")** | 中 | 需通过 `Context` 或 `SessionState` 手动管理。 |
 | 7 | **@Controller 默认返回 JSON** | 低 | 不需要 `@ResponseBody`，也不存在 `@RestController`。 |
 | 8 | **事件无需继承基类** | 低 | Solon 事件是普通 POJO。 |
@@ -499,7 +520,7 @@ public class App {
 - [ ] 生命周期：`@PostConstruct` → `@Init`，`@PreDestroy` → `@Destroy`，或改用 `LifecycleBean`
 - [ ] 条件装配：`@ConditionalOnXxx` → `@Condition(onXxx=...)`
 - [ ] 包扫描：`@ComponentScan` → `@Import(scanPackages=...)`
-- [ ] AOP 切面：AspectJ execution 表达式 → 自定义注解 + `beanInterceptorAdd`
+- [ ] AOP 切面：AspectJ execution 表达式 → 自定义注解 + `@Around`（或 `beanInterceptorAdd`），拦截器实现 `MethodInterceptor.doIntercept`
 - [ ] AOP 方法可见性：确认所有需要拦截的方法都是 public
 - [ ] 事件机制：`ApplicationEvent` → 普通 POJO，`@EventListener` → `EventListener` 接口
 - [ ] 启动回调：`ApplicationRunner`/`CommandLineRunner` → `AppLoadEndEvent`

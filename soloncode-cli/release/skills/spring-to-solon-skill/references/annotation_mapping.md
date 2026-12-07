@@ -1,6 +1,6 @@
 # Spring → Solon 注解对照表
 
-> 目标版本：跟随 SKILL（默认 **4.0.3**）| 官方：https://solon.noear.org/article/compare-springboot
+> 目标版本：跟随 SKILL（默认 **4.2.0**）| 官方：https://solon.noear.org/article/compare-springboot
 >
 > **本文件是速查权威表**（表 + 关键差异一行即可）。完整 Before/After、陷阱与 Checklist 见各 `*_migration.md`，避免两套长示例漂移。
 >
@@ -33,7 +33,7 @@
 | `@Autowired` | `@Inject` | 无 setter 注入；仅字段 / 构造器参数（参数须显式 `@Inject`）/ `@Bean` 方法参数 |
 | `@Qualifier` + `@Autowired` | `@Inject("name")` | Solon 需 Bean 有 name 才能按名取；与 Spring 默认类名注册行为不同 |
 | `@Value("${x}")` / 默认值 | `@Inject("${x}")` / `@Inject("${x:默认}")` | 同一注解兼类型注入与配置注入 |
-| `@ConfigurationProperties` | `@BindProps` 或 `@Inject("${prefix}")` 到类型 | 细节见 `config_system_migration.md` |
+| `@ConfigurationProperties` | 配置类上 `@BindProps(prefix=...)` 或 `@Inject("${prefix}")`，配合 `@Configuration` | `@BindProps` 不能标在字段上；细节见 `ioc_aop_migration.md` §2.4 |
 
 ---
 
@@ -42,9 +42,9 @@
 | Spring | Solon | 关键差异 |
 |--------|-------|----------|
 | `@Component` / `@Service` / `@Repository` | **`@Component`** | 统一组件注解，不要保留 `@Service`/`@Repository` 当托管语义 |
-| `@Scope("singleton")` | 默认单例 / `@Singleton` | 默认即单例 |
+| `@Scope("singleton")` | 省略（默认单例）/ `@Singleton(true)` | `@Singleton` 的 value 无默认值，裸写编译不过 |
 | `@Scope("prototype")` | `@Singleton(false)` | 无 Spring 式 `@Scope` 字符串一套 |
-| `@ConditionalOnXxx` | `@Condition(...)` | API 不同，按条件属性迁移 |
+| `@ConditionalOnXxx` | `@Condition(...)` | `onClass`(Class) / `onClassName` / `onExpression`（属性条件，`onProperty` 已弃用）/ `onBean` / `onMissingBean` |
 
 ---
 
@@ -55,7 +55,7 @@
 | `@Configuration` | `@Configuration` | 名称相同，包不同 |
 | `@Bean` | `@Bean` | 方法参数注入用 `@Inject` |
 | `@Primary` | `@Bean(..., typed = true)` 或数据源名 `!` 后缀 | 默认 Bean 标记方式不同；数据源见 `datasource_orm_migration.md` |
-| `@PropertySource` | `@Import`（属性/资源） | Solon `@Import` 职责更广 |
+| `@PropertySource` | `@Import(profiles = "classpath:x.yml")` | Solon `@Import` 职责更广 |
 
 ---
 
@@ -65,7 +65,7 @@
 |--------|-------|----------|
 | `@PostConstruct` | `@Init` | 或实现 `LifecycleBean` |
 | `@PreDestroy` | `@Destroy` | 同上 |
-| `InitializingBean` / `DisposableBean` | `LifecycleBean` | 统一生命周期接口 |
+| `InitializingBean` / `DisposableBean` | `implements LifecycleBean` | 是接口（`public void start()/stop()`），不是基类 |
 | `ApplicationRunner` / `CommandLineRunner` | 监听 `AppLoadEndEvent` 等 | 事件模型，见 ioc 文 |
 
 ---
@@ -95,7 +95,8 @@
 |----|--------|-------|
 | 代理 | 常全局代理 | **按需代理**（有拦截才代理） |
 | 可见性 | 因代理机制而异 | **主要代理 public 方法** |
-| 切面 | `@Aspect` + AspectJ 点切 | 拦截器 / 注解拦截等（见 `ioc_aop_migration.md`） |
+| 切面 | `@Aspect` + AspectJ 点切 | 自定义注解 + `@Around(XxxInterceptor.class)`，拦截器实现 `MethodInterceptor.doIntercept(Invocation)`（见 `ioc_aop_migration.md`） |
+| 异步 | `@EnableAsync` + `@Async` | 启动类 `@EnableAsync` + `@Async`（`org.noear.solon.scheduling.annotation`） |
 
 ---
 
@@ -103,10 +104,10 @@
 
 | Spring | Solon | 关键差异 |
 |--------|-------|----------|
-| `@Transactional` | `@Transaction` | 默认**所有 Exception 回滚**；常可去 `rollbackFor`；`noRollbackFor` 弱支持 |
-| `@Cacheable` | `@Cache(tags=...)` | **标签模型**，非 value+key |
-| `@CacheEvict` | `@CacheRemove` | 可用 `user_*` 类通配 |
-| `@CachePut` | 常拆成 Remove + 再缓存 | 无一对一 Put |
+| `@Transactional` | `@Transaction`（`org.noear.solon.data.annotation`） | 任何 Throwable 都回滚；传播/隔离用 `policy = TranPolicy.xxx` / `isolation = TranIsolation.xxx`；不支持 `noRollbackFor` |
+| `@Cacheable` | `@Cache(key=... / tags=...)` | key 可选，另有**标签**模型；占位符 `#{id}` |
+| `@CacheEvict` | `@CacheRemove(keys=... / tags=...)` | 标签按字面值匹配，**没有通配符** |
+| `@CachePut` | `@CachePut` | 同名注解，属性 `key` / `tags` / `seconds` |
 | 类级启用校验 | 类级 `@Valid` | 依赖 **`solon-security-validation`** |
 | 实体参数校验 | 参数/字段 **`@Validated`** | 包名 `org.noear.solon.validation.annotation`，与 javax/jakarta **不兼容** |
 | Mapper 注入 | **`@Db`** | 勿与普通 `@Inject` 混用习惯不核对 |
@@ -138,7 +139,7 @@
 
 | 场景 | Spring | Solon | 文档 |
 |------|--------|-------|------|
-| **单机** | `@EnableScheduling` + `@Scheduled` | `@Scheduled`（`org.noear.solon.scheduling.annotation`）+ `solon-scheduling-simple` / quartz | `scheduling_migration.md` |
+| **单机** | `@EnableScheduling` + `@Scheduled` | 启动类 `@EnableScheduling`（**必须**）+ `@Scheduled`（均在 `org.noear.solon.scheduling.annotation`）+ `solon-scheduling-simple` / quartz | `scheduling_migration.md` |
 | **分布式防重** | 集群 Job / XXL 等 | `@CloudJob` | `cloud_observability_migration.md` |
 
 **勿**把所有 Spring `@Scheduled` 一律改成 `@CloudJob`。
@@ -151,8 +152,9 @@
 |--------|-------|----------|
 | `@SpringBootApplication` | `@SolonMain` | 入口 `Solon.start(App.class, args)` |
 | `@SpringBootTest` | `@SolonTest` | **禁止**测试里混用 Spring 注解 |
-| `@TestPropertySource` | `@Import` 等 | 见 test 文 |
-| `@Rollback` / 测试回滚 | `@Rollback` / `@TestRollback`（以 test 插件为准） | 见 `test_basics_migration.md` |
+| `@TestPropertySource` | `@Import(profiles=...)` / `@SolonTest(env=..., properties=...)` | 见 test 文 |
+| `@Rollback` / 测试回滚 | `@Rollback`（`org.noear.solon.test.annotation`） | 见 `test_basics_migration.md` |
+| `@MockBean` | 无容器替换机制 | 手动组装 Mockito，见 test 文 |
 | `spring-boot-starter-test` | **`solon-test-junit5`** | 坐标见 `dependency_mapping.md` |
 
 ---
@@ -164,18 +166,19 @@
 | **DI** | `@Autowired` | `@Inject` | 按类型注入 |
 | **DI** | `@Qualifier`+`@Autowired` | `@Inject("name")` | 按名称注入 |
 | **DI** | `@Value("${x}")` | `@Inject("${x}")` | 注入配置值 |
-| **配置** | `@ConfigurationProperties` | `@BindProps` / `@Inject("${p}")` | 属性集绑定 |
+| **配置** | `@ConfigurationProperties` | 类上 `@BindProps` / `@Inject("${p}")` + `@Configuration` | 属性集绑定 |
 | **配置** | `@Configuration` | `@Configuration` | 配置类（同名异包） |
 | **配置** | `@Bean` | `@Bean` | 配置 Bean |
-| **配置** | `@PropertySource` | `@Import` | 导入属性源 |
-| **配置** | `@ConditionalOnXxx` | `@Condition` | 条件注册 |
+| **配置** | `@PropertySource` | `@Import(profiles=...)` | 导入属性源 |
+| **配置** | `@ConditionalOnXxx` | `@Condition(onClassName / onExpression / onBean ...)` | 条件注册 |
 | **组件** | `@Component`/`@Service`/`@Repository` | `@Component` | 托管组件统一 |
 | **组件** | `@Import`+`@ComponentScan` | `@Import` | 导入与扫描 |
-| **作用域** | `@Scope("singleton")` | 默认 / `@Singleton` | 单例默认 |
+| **作用域** | `@Scope("singleton")` | 默认 / `@Singleton(true)` | 单例默认 |
 | **作用域** | `@Scope("prototype")` | `@Singleton(false)` | 多例 |
 | **生命周期** | `@PostConstruct` | `@Init` / `LifecycleBean` | 初始化 |
 | **生命周期** | `@PreDestroy` | `@Destroy` / `LifecycleBean` | 销毁 |
 | **生命周期** | `ApplicationRunner` | `AppLoadEndEvent` 等 | 启动完成后 |
+| **异步** | `@EnableAsync` + `@Async` | `@EnableAsync` + `@Async` | 同名异包（solon-scheduling） |
 | **Web** | `@RestController` | `@Controller` | 默认 JSON |
 | **Web** | `@RequestMapping`/`@GetMapping`... | `@Mapping` + 方法注解 | 单路径映射 |
 | **Web** | `@RequestParam` | `@Param` | 请求参数 |
@@ -189,18 +192,19 @@
 | **Web** | `MultipartFile` | `UploadedFile` | 上传 |
 | **Web** | — | `DownloadedFile` | 下载 |
 | **Web** | — | `@Remoting` | RPC 服务端 |
-| **事务** | `@Transactional` | `@Transaction` | 默认全异常回滚 |
-| **缓存** | `@Cacheable` | `@Cache` | tags 标签 |
-| **缓存** | `@CacheEvict` | `@CacheRemove` | 标签清除 |
+| **事务** | `@Transactional` | `@Transaction` | 默认全异常回滚；`policy` / `isolation` / `readOnly` |
+| **缓存** | `@Cacheable` | `@Cache` | key / tags |
+| **缓存** | `@CachePut` | `@CachePut` | key / tags |
+| **缓存** | `@CacheEvict` | `@CacheRemove` | keys / tags（无通配符） |
 | **校验** | 类级 `@Validated` | 类级 `@Valid` | `solon-security-validation` |
 | **校验** | 实体 `@Valid`/`@Validated` | 参数/字段 `@Validated` | 换包名 |
 | **数据** | `@Autowired` Mapper | `@Db` | Mapper 专用 |
-| **定时（单机）** | `@Scheduled` | `scheduling.annotation.Scheduled` | 见 scheduling 文 |
+| **定时（单机）** | `@EnableScheduling` + `@Scheduled` | 同名异包（`scheduling.annotation`），`@EnableScheduling` 必须保留 | 见 scheduling 文 |
 | **定时（分布式）** | 集群 Job | `@CloudJob` | 见 observability |
 | **RPC** | `@FeignClient` | `@NamiClient` | Nami |
 | **启动** | `@SpringBootApplication` | `@SolonMain` | + `Solon.start` |
 | **测试** | `@SpringBootTest` | `@SolonTest` | 禁混 Spring |
-| **测试** | `@TestPropertySource` | `@Import` 等 | 见 test 文 |
+| **测试** | `@TestPropertySource` | `@Import(profiles=...)` / `@SolonTest(env=...)` | 见 test 文 |
 
 ---
 
@@ -213,6 +217,7 @@
 5. **`@Controller` 默认 JSON**；无 `@RestController`。
 6. **`@Mapping` 单路径**。
 7. **Bean 命名**：按名注入前确认已注册 name。
-8. **AOP 按需、偏 public**。
+8. **AOP 按需、只拦 public**；拦截器方法名 `doIntercept`。
 9. **校验坐标**仅 **`solon-security-validation`**。
 10. **长示例与陷阱**以各 `*_migration.md` 为准；本表冲突时以 migration 文 + SKILL Critical Rules 为准。
+11. **配置键名**：4.0.4 起 kebab/camel 宽松映射（`driver-class-name` 与 `driverClassName` 都能读到），但插件自己的**键路径**仍与 Spring 不同，按各 migration 文改。
