@@ -451,20 +451,20 @@ public class WebStreamBuilder {
             if (targetModel != null && targetModel.getConfig() != null) {
                 String key = targetModel.getConfig().getNameOrModel();
                 if (Assert.isNotEmpty(key)) {
-                    fullConfig = engine.getModelOrNil(key);
+                    fullConfig = engine.getModelOrNull(key);
                     if (fullConfig == null) {
                         fullConfig = ReasoningSupportUtil.findEngineConfig(engine.getModels(), key);
                     }
                 }
                 if (fullConfig == null && Assert.isNotEmpty(targetModel.getConfig().getModel())) {
-                    fullConfig = engine.getModelOrNil(targetModel.getConfig().getModel());
+                    fullConfig = engine.getModelOrNull(targetModel.getConfig().getModel());
                     if (fullConfig == null) {
                         fullConfig = ReasoningSupportUtil.findEngineConfig(
                                 engine.getModels(), targetModel.getConfig().getModel());
                     }
                 }
                 if (fullConfig == null && Assert.isNotEmpty(targetModel.getConfig().getName())) {
-                    fullConfig = engine.getModelOrNil(targetModel.getConfig().getName());
+                    fullConfig = engine.getModelOrNull(targetModel.getConfig().getName());
                 }
             }
             if (fullConfig != null) {

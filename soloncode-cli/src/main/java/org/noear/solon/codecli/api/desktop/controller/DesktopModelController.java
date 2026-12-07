@@ -227,7 +227,7 @@ public class DesktopModelController extends AbstractDesktopController {
             return Result.failure("modelName is required");
         }
 
-        if (engine.getModelOrNil(modelName) == null) {
+        if (engine.getModelOrNull(modelName) == null) {
             return Result.failure("Model not found: " + modelName);
         }
 

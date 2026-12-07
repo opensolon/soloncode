@@ -120,9 +120,9 @@ public class ChatWebController extends AbstractWebController {
                 selected = currentEngine.getSessionModel(session);
 
                 if (selected != null) {
-                    selected = currentEngine.getModelOrDef(selected).getNameOrModel();
+                    selected = currentEngine.getModelOrDefault(selected).getNameOrModel();
                 } else {
-                    selected = currentEngine.getModelOrDef(null).getNameOrModel();
+                    selected = currentEngine.getModelOrDefault(null).getNameOrModel();
                 }
 
                 reasoningEffort = ReasoningSupportUtil.hasExplicitEffort(session)
@@ -132,7 +132,7 @@ public class ChatWebController extends AbstractWebController {
                         ? ReasoningSupportUtil.getSessionThinkingMode(session)
                         : ReasoningSupportUtil.normalizeThinkingMode(globalThinking);
             } else {
-                selected = currentEngine.getModelOrDef(null).getNameOrModel();
+                selected = currentEngine.getModelOrDefault(null).getNameOrModel();
                 reasoningEffort = ReasoningSupportUtil.normalizeEffort(globalEffort);
                 thinkingMode = ReasoningSupportUtil.normalizeThinkingMode(globalThinking);
             }

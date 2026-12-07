@@ -242,13 +242,13 @@ final class AcpSessionConfig {
 
         String selected = engine.getSessionModel(session);
         if (Assert.isNotEmpty(selected)) {
-            ChatConfig config = engine.getModelOrDef(selected);
+            ChatConfig config = engine.getModelOrDefault(selected);
             if (config != null && config.isEnabled()) {
                 return config;
             }
         }
 
-        ChatConfig def = engine.getModelOrDef(null);
+        ChatConfig def = engine.getModelOrDefault(null);
         if (def != null && def.isEnabled()) {
             return def;
         }

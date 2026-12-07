@@ -45,8 +45,8 @@ public class AcpSessionConfigTest {
         o3 = model("o3");
         List<ChatConfig> models = new ArrayList<>(Arrays.asList(gpt, o3));
         when(engine.getModels()).thenReturn(models);
-        when(engine.getModelOrDef(null)).thenReturn(gpt);
-        when(engine.getModelOrDef(anyString())).thenAnswer(inv -> {
+        when(engine.getModelOrDefault(null)).thenReturn(gpt);
+        when(engine.getModelOrDefault(anyString())).thenAnswer(inv -> {
             String name = inv.getArgument(0);
             for (ChatConfig m : models) {
                 if (name.equals(m.getNameOrModel())) {
@@ -106,7 +106,7 @@ public class AcpSessionConfigTest {
         assertNotNull(model);
         assertEquals("model", model.category());
         assertEquals(Arrays.asList("gpt-5", "o3"), optionValues(model));
-        // 未选择 → 生效默认模型（gpt-5 是 getModelOrDef(null) 的返回）
+        // 未选择 → 生效默认模型（gpt-5 是 getModelOrDefault(null) 的返回）
         assertEquals("gpt-5", model.currentValue());
 
         AcpSchema.SessionConfigSelect effort = findSelect(options, AcpSessionConfig.EFFORT);
@@ -135,7 +135,7 @@ public class AcpSessionConfigTest {
     @DisplayName("options: 无启用模型时省略 model/thinking/effort，mode 仍在")
     void options_noEnabledModels() {
         when(engine.getModels()).thenReturn(Collections.emptyList());
-        when(engine.getModelOrDef(null)).thenReturn(null);
+        when(engine.getModelOrDefault(null)).thenReturn(null);
 
         List<AcpSchema.SessionConfigOption> options = config.options(session);
 

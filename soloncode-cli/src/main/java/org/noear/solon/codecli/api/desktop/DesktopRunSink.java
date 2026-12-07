@@ -133,7 +133,7 @@ final class DesktopRunSink implements RunSink {
         // 模型用引擎生效值（命令声明 → 会话选择 → 默认）；取不到时用本次输入的选择或会话选择
         String selected = Assert.isNotEmpty(prep.modelName()) ? prep.modelName()
                 : (run.getInput().getSelectedModel() != null ? run.getInput().getSelectedModel() : engine.getSessionModel(session));
-        ChatModel chatModel = engine.getModelOrDefInstance(selected);
+        ChatModel chatModel = engine.getChatModelOrDefault(selected);
         modelName = chatModel.getConfig().getNameOrModel();
         prep.request().options(o -> {
             o.chatModel(chatModel);

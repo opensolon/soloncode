@@ -2,7 +2,7 @@
 
 > 适用场景：Agent（Simple/ReAct/Team）、Talent 才能、Loop。
 >
-> 目标版本：4.2.0（标注「4.2.1」的为下一版变更）。本文保留历史版本迁移提示；Harness 见 `ai_harness.md`；ChatModel / RAG / MCP 见 `ai_chat_rag_mcp.md`；AI UI / ACP / A2A 见 `ai_protocol_ui.md`。
+> 目标版本：4.2.0（标注「4.3.0」的为下一版变更）。本文保留历史版本迁移提示；Harness 见 `ai_harness.md`；ChatModel / RAG / MCP 见 `ai_chat_rag_mcp.md`；AI UI / ACP / A2A 见 `ai_protocol_ui.md`。
 
 ## Agent — 智能体
 
@@ -61,10 +61,10 @@ String answer = agent.prompt("搜索并总结...").call().getContent();
 
 // 请求级覆盖（4.2.0）：role / instruction / systemPrompt / locale / maxTurns / historyPolicy / attrPut
 agent.prompt("...").session(session).options(o -> o.maxTurns(10).locale(Locale.ENGLISH)).call();
-boolean exhausted = agent.getTrace(session).isMaxTurnsReached();   // 4.2.1：是否用尽回合
+boolean exhausted = agent.getTrace(session).isMaxTurnsReached();   // 4.3.0：是否用尽回合
 ```
 
-> 4.2.1 移除 `autoRethink`（`Builder.autoRethink(...)` 保留为空操作并标弃用）；`maxTurns` 缺省改为不限，到上限后再给一个收尾回合：工具定义照带但 `tool_choice=none`，让模型用文字总结。
+> 4.3.0 移除 `autoRethink`（`Builder.autoRethink(...)` 保留为空操作并标弃用）；`maxTurns` 缺省改为不限，到上限后再给一个收尾回合：工具定义照带但 `tool_choice=none`，让模型用文字总结。
 >
 > 4.2.0 起 `role` / `instruction` / `systemPrompt` / 语言由 `XxxAgentConfig` 移到 `XxxOptions`（如 `trace.getOptions().getRole()`）；`ReActSystemPromptCn/En`、`TeamSystemPromptCn/En` 已移除，语言只由 `locale` 决定。
 
@@ -212,7 +212,7 @@ ReActAgent agent = ReActAgent.of(chatModel)
 ```java
 ReActAgent agent = ReActAgent.of(chatModel)
     .defaultInterceptorAdd(new StopLoopInterceptor(3, 8)        // 重复 3 次即判定，窗口 8
-            .excludeTools("task_wait", "bash_wait"))            // 4.2.1：合法的长轮询不参与检测
+            .excludeTools("task_wait", "bash_wait"))            // 4.3.0：合法的长轮询不参与检测
     .build();
 ```
 
@@ -221,14 +221,14 @@ ReActAgent agent = ReActAgent.of(chatModel)
 ```java
 ContextCompressionInterceptor compression = new ContextCompressionInterceptor(new HierarchicalCompressionStrategy());
 compression.setMaxContextLengthRatio(0.8);   // 触发阈值 = 模型上下文长度 × 比例（默认 0.8）
-compression.setTokenTargetRatio(0.3);        // 压缩后总量目标 = 阈值 × 比例（4.2.1，默认 0.3）
+compression.setTokenTargetRatio(0.3);        // 压缩后总量目标 = 阈值 × 比例（4.3.0，默认 0.3）
 
 ReActAgent agent = ReActAgent.of(chatModel)
     .defaultInterceptorAdd(compression)
     .build();
 ```
 
-4.2.1 变化：只按 Token 触发（带 `maxMessages` 的构造器、`copyWith(int)`、`setMaxMessages` / `setMessageTriggerFactor` 已弃用且不再生效）；单条消息自动上限封顶 32K Token，最新一组超大工具结果只头尾截短不丢弃；`CompressionStrategy#compress(...)` 增加 `CompressionContext` 参数（`ContextualCompressionStrategy` 已删除）；`HierarchicalCompressionStrategy` 默认摘要上限 2500 Token、交接式模板，`conversationMode(true)` 可复用推理请求前缀提高缓存命中；`ContextSizeEvent` 新增 `getTrigger()`（`NONE` / `TOKENS` / `FORCE`）、`getCompressionCount()` 等，`ReActTrace#getCompressionCount()` 为本次任务累计压缩次数。
+4.3.0 变化：只按 Token 触发（带 `maxMessages` 的构造器、`copyWith(int)`、`setMaxMessages` / `setMessageTriggerFactor` 已弃用且不再生效）；单条消息自动上限封顶 32K Token，最新一组超大工具结果只头尾截短不丢弃；`CompressionStrategy#compress(...)` 增加 `CompressionContext` 参数（`ContextualCompressionStrategy` 已删除）；`HierarchicalCompressionStrategy` 默认摘要上限 2500 Token、交接式模板，`conversationMode(true)` 可复用推理请求前缀提高缓存命中；`ContextSizeEvent` 新增 `getTrigger()`（`NONE` / `TOKENS` / `FORCE`）、`getCompressionCount()` 等，`ReActTrace#getCompressionCount()` 为本次任务累计压缩次数。
 
 ### 会话历史策略（HistoryPolicy，4.2.0）
 
@@ -508,7 +508,7 @@ LoopResult result = session.getResult();
 | MCP | 客户端服务描述（`McpServerParameters.description`、`getServerInfo()`）；服务端 `ServerHttpHeaderValidator`；mcp-java-sdk 2.1.0 |
 | 向量库 | 新增 `solon-ai-repo-zvec`（阿里 Zvec） |
 
-## 4.2.1 AI 增量要点（下一版）
+## 4.3.0 AI 增量要点（下一版）
 
 | 能力 | 说明 |
 |---|---|
@@ -517,3 +517,5 @@ LoopResult result = session.getResult();
 | `StopLoopInterceptor.excludeTools` | 排除工具不参与循环检测（Harness 默认排除 `task_wait` / `bash_wait`） |
 | 后台子任务 | `task_wait` 不带 id 等全部；完成自动通知（`TaskNoticeEvent`）；宿主认领后跨轮存活（`TaskTalent#addWakeHandler`）；`META_TASK_REPORT`；`<result_note>` |
 | talent-cli | `read` / `grep` 单次返回上限由 128KB 降为 50KB |
+| Harness 更名（旧名标弃用） | `getModelOrNil/OrDef/OrNilInstance/OrDefInstance`→`getModelOrNull/OrDefault`、`getChatModelOrNull/OrDefault`；`AgentManager.getAgentOrNil`→`getAgentOrNull`；`getHarnessSkills()` 等→`getHarnessSkillsDir()` 等；`getMcpServer/getApiServer`→`getMcpClient/getApiClient`；`getUserDir()` 弃用（用 `getWorkspace()` / `getSessionCwd(session)`）；`Builder.apiServerAdd(name, source)`→`apiServerAdd(source)`（键改为 docUrl） |
+| 技能自动发现开关 | `HarnessEngine.Builder.skillDiscoveryEnabled` / `setSkillDiscoveryEnabled`（缺省 true）；关闭后未选择技能时不提供技能 |

@@ -64,7 +64,7 @@ public class GeneralGroupDo implements Serializable {
     //是否启用子代理模式
     private boolean subagentEnabled = true; // true
     //技能自动发现（关闭后只提供会话选中或智能体声明的技能；未选择时不加载技能清单）
-    private boolean skillAutoDiscovery = true; // true
+    private boolean skillDiscoveryEnabled = true; // true
     //后台任务完成后连续自动唤醒（自动开任务通知轮）的上限（0 = 不限；用户输入后重新计数；旧配置没有该键时为 3）
     private int taskMaxConsecutiveWakes = 3;
     //是否启用 Manage 工具（ManagerTalent：AI 动态添加模型/MCP/OpenAPI/定时任务）

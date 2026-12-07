@@ -870,7 +870,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .bashAsyncEnabled(wsSettings.getGeneral().isBashAsyncEnabled())
                 .subagentEnabled(wsSettings.getGeneral().isSubagentEnabled())
                 // 技能自动发现：对本引擎的所有入口生效（网页、终端、ACP、IM）
-                .skillAutoDiscovery(wsSettings.getGeneral().isSkillAutoDiscovery())
+                .skillDiscoveryEnabled(wsSettings.getGeneral().isSkillDiscoveryEnabled())
                 .subagentDefaultConcurrency(wsSettings.getGeneral().getModelDefaultConcurrency())
                 // 后台任务完成后连续自动唤醒上限（0 = 不限；手改配置写了负数按不限处理，避免构建期抛错起不来）
                 .taskMaxConsecutiveWakes(Math.max(0, wsSettings.getGeneral().getTaskMaxConsecutiveWakes()))
@@ -920,11 +920,11 @@ public class WorkspaceManager implements WorkspaceRegistry {
         // 真正的越界（".." 与绝对路径）在 FileMountSource.normalize 中照常拒绝。
         addMountSafely(engine, Mount.builder().alias("@agent-skills").type(MountType.SKILLS).source(FileMountSource.of(MountPathUtil.resolve("~/.agents/skills/", workspacePath), true)).primary(true).build());
 
-        addMountSafely(engine, Mount.builder().alias("@user-skills").type(MountType.SKILLS).source(FileMountSource.of(MountPathUtil.resolve("~/" + engine.getHarnessSkills(), workspacePath), true)).primary(true).build());
-        addMountSafely(engine, Mount.builder().alias("@workspace-skills").type(MountType.SKILLS).source(FileMountSource.of(MountPathUtil.resolve("./" + engine.getHarnessSkills(), workspacePath), true)).primary(true).build());
+        addMountSafely(engine, Mount.builder().alias("@user-skills").type(MountType.SKILLS).source(FileMountSource.of(MountPathUtil.resolve("~/" + engine.getHarnessSkillsDir(), workspacePath), true)).primary(true).build());
+        addMountSafely(engine, Mount.builder().alias("@workspace-skills").type(MountType.SKILLS).source(FileMountSource.of(MountPathUtil.resolve("./" + engine.getHarnessSkillsDir(), workspacePath), true)).primary(true).build());
 
-        addMountSafely(engine, Mount.builder().alias("@user-agents").type(MountType.AGENTS).source(FileMountSource.of(MountPathUtil.resolve("~/" + engine.getHarnessAgents(), workspacePath), true)).primary(true).build());
-        addMountSafely(engine, Mount.builder().alias("@workspace-agents").type(MountType.AGENTS).source(FileMountSource.of(MountPathUtil.resolve("./" + engine.getHarnessAgents(), workspacePath), true)).primary(true).build());
+        addMountSafely(engine, Mount.builder().alias("@user-agents").type(MountType.AGENTS).source(FileMountSource.of(MountPathUtil.resolve("~/" + engine.getHarnessAgentsDir(), workspacePath), true)).primary(true).build());
+        addMountSafely(engine, Mount.builder().alias("@workspace-agents").type(MountType.AGENTS).source(FileMountSource.of(MountPathUtil.resolve("./" + engine.getHarnessAgentsDir(), workspacePath), true)).primary(true).build());
 
         // 灌入技能禁用清单
         engine.disallowSkillReset(wsSettings.getPermission().getDisallowedSkills());
@@ -932,8 +932,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
         // 自定义命令统一经挂载来源加载：用户级命令是本机配置，按命令目录建本地来源（与技能/子代理挂载一致，
         // 允许跟随指到根外的链接）；工作区命令跟随引擎的工作区来源，工作区换成远程来源时无需再改这里。
         // 先用户级、后工作区，注册为 putIfAbsent，同名时用户级优先（与旧行为一致）。
-        engine.getCommandRegistry().load(FileMountSource.of(Paths.get(AgentFlags.getUserHome(), engine.getHarnessCommands()), true), "");
-        engine.getCommandRegistry().load(engine.getWorkspaceSource(), engine.getHarnessCommands());
+        engine.getCommandRegistry().load(FileMountSource.of(Paths.get(AgentFlags.getUserHome(), engine.getHarnessCommandsDir()), true), "");
+        engine.getCommandRegistry().load(engine.getWorkspaceSource(), engine.getHarnessCommandsDir());
 
         engine.getCommandRegistry().register(new ExitCommand());
         engine.getCommandRegistry().register(new HelpCommand());

@@ -432,9 +432,9 @@
                 $('#generalOpenApiEnabled').prop('checked', d.openApiEnabled !== false);
                 $('#generalBashAsyncEnabled').prop('checked', !!d.bashAsyncEnabled);
                 $('#generalSubagentEnabled').prop('checked', d.subagentEnabled !== false);
-                $('#generalSkillAutoDiscovery').prop('checked', d.skillAutoDiscovery !== false);
+                $('#generalSkillDiscoveryEnabled').prop('checked', d.skillDiscoveryEnabled !== false);
                 // 供输入框技能选择器判断「未选择」的含义（不限制 / 不提供技能）
-                window.skillAutoDiscovery = d.skillAutoDiscovery !== false;
+                window.skillDiscoveryEnabled = d.skillDiscoveryEnabled !== false;
                 document.dispatchEvent(new Event('soloncode:skill-auto-discovery'));
                 // 后台任务连续自动唤醒上限：0（不限）照实显示 0，避免与「留空显示占位符 3（默认）」混淆
                 $('#generalTaskMaxConsecutiveWakes').val(d.taskMaxConsecutiveWakes != null ? String(d.taskMaxConsecutiveWakes) : '');
@@ -543,7 +543,7 @@
             openApiEnabled: $('#generalOpenApiEnabled').is(':checked'),
             bashAsyncEnabled: $('#generalBashAsyncEnabled').is(':checked'),
             subagentEnabled: $('#generalSubagentEnabled').is(':checked'),
-            skillAutoDiscovery: $('#generalSkillAutoDiscovery').is(':checked'),
+            skillDiscoveryEnabled: $('#generalSkillDiscoveryEnabled').is(':checked'),
             taskMaxConsecutiveWakes: wakesRaw ? parseInt(wakesRaw, 10) : 0,
             managerEnabled: $('#generalManagerEnabled').is(':checked'),
             loopsEnabled: $('#generalLoopEnabled').is(':checked'),
@@ -580,7 +580,7 @@
                         return $.Deferred().reject(resp.message || I18n.t('toast.unknownError')).promise();
                     }
                     window.cliPrintSimplified = bodyObj.cliPrintSimplified;
-                    window.skillAutoDiscovery = bodyObj.skillAutoDiscovery;
+                    window.skillDiscoveryEnabled = bodyObj.skillDiscoveryEnabled;
                     document.dispatchEvent(new Event('soloncode:skill-auto-discovery'));
                     setFontBaseline(readFontForm());
                     // 新建对话默认改了：重拉 _default 槽位，让输入框的思考/推理 pill 无需刷页就跟上

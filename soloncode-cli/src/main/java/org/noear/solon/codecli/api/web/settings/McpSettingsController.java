@@ -879,7 +879,7 @@ public class McpSettingsController extends BaseSettingsController{
         }
 
         final Collection<FunctionTool> allTools;
-        McpClientProvider provider = engine().getMcpServer(name);
+        McpClientProvider provider = engine().getMcpClient(name);
         if (provider == null) {
             // 后台连接未完成/已失败时不再现场重试（那是又一次冷启动，会把请求线程一起堵住）
             McpConnectService.Status status = connectService.statusOf(currentContext(), name);
@@ -938,7 +938,7 @@ public class McpSettingsController extends BaseSettingsController{
                 : Arrays.asList(disallowedTools));
 
         // 同步到引擎 provider 并热重载
-        McpClientProvider provider = engine().getMcpServer(serverName);
+        McpClientProvider provider = engine().getMcpClient(serverName);
         if (provider != null) {
             provider.setDisallowedTools(serverParameters.getDisallowedTools());
             engine().refreshMcpServer(serverName);

@@ -372,7 +372,7 @@ public class OpenapiSettingsController extends BaseSettingsController{
             return Result.failure("Server not found: " + name);
         }
 
-        ApiSourceClient client = engine().getApiServer(source.getDocUrl());
+        ApiSourceClient client = engine().getApiClient(source.getDocUrl());
         if (client == null) {
             // 服务器未启用或未加载
             Map<String, Object> data = new LinkedHashMap<>();
@@ -420,7 +420,7 @@ public class OpenapiSettingsController extends BaseSettingsController{
                 : Arrays.asList(disallowedTools));
 
         // 同步到引擎 client 并热重载
-        ApiSourceClient client = engine().getApiServer(source.getDocUrl());
+        ApiSourceClient client = engine().getApiClient(source.getDocUrl());
         if (client != null) {
             client.setDisallowedTools(source.getDisallowedTools());
             engine().refreshApiServer(source.getDocUrl());

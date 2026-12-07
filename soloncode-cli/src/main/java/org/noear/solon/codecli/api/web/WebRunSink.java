@@ -103,7 +103,7 @@ final class WebRunSink implements RunSink {
             engine.setSessionModel(session, prep.modelName());
         }
         // 展示用模型句柄（trace 事件的 model 标签）：由生效名现取，取不到时用默认实例
-        ChatModel chatModel = engine.getModelOrDefInstance(prep.modelName());
+        ChatModel chatModel = engine.getChatModelOrDefault(prep.modelName());
         String cwd = run.getInput().getAttr(WebInputAttrs.SESSION_CWD);
         pipeline = gate.getStreamBuilder().openPipeline(ctx, session, prep.request(), prep.prompt(),
                 prep.agentName(), chatModel, cwd);

@@ -2,7 +2,7 @@
 
 > 适用场景：HarnessEngine、统一受理入口 `handle`、工具权限、子代理与后台任务、扩展、命令、会话插件（goal/queue/steer/loop）、宿主骨架 HarnessHost。
 >
-> 目标版本：4.2.0（标注「4.2.1」的为下一版变更）。Agent / Talent / Loop 见 `ai_agent.md`；AI UI / ACP / A2A 见 `ai_protocol_ui.md`。
+> 目标版本：4.2.0（标注「4.3.0」的为下一版变更）。Agent / Talent / Loop 见 `ai_agent.md`；AI UI / ACP / A2A 见 `ai_protocol_ui.md`。
 
 包名：`org.noear.solon.ai.harness`。通过 `solon-ai-talent-*` 才能组合而成的智能体执行框架（默认能力面向编码场景），可嵌入任意 Java 8+ 项目。
 
@@ -139,7 +139,7 @@ HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
         .sessionProvider(sessionProvider)
         .systemPrompt("你是一个 AI 助手")
         .sessionWindowSize(12)
-        .compressionThreshold(0.8)      // 只按 Token 比例触发压缩（4.2.1 去掉了消息条数参数）
+        .compressionThreshold(0.8)      // 只按 Token 比例触发压缩（4.3.0 去掉了消息条数参数）
         .maxTurns(0)                    // 0（缺省）不限；超出后停用工具，让模型用文字收尾
         .toolsAdd(ToolName.TOOL_ALL_FULL)
         .build();
@@ -157,7 +157,7 @@ engine.setSandboxEnabled(true);
 engine.addModel(new ChatConfig());
 engine.setDefaultModel("deepseek");
 engine.removeModel("model-name");
-engine.getModelOrDefInstance("model-name");
+engine.getChatModelOrDefault("model-name");     // 4.3.0：原 getModelOrDefInstance（已弃用）
 engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择（随快照持久化）
 ```
 
@@ -167,7 +167,7 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 | `projectRulesEnabled` | `true` | 给主代理与所有子代理注入工作区各层 `AGENTS.md`（4.2.0） |
 | `toolsAdd` / `disallowedToolsAdd` | 空 | 主代理工具权限（见下节） |
 | `modelAdd` / `defaultModel` | / | 模型（`models` 为 Map，按名字）；不指定默认取第一个 |
-| `maxTurns` | `0` | 最大推理回合（0 不限；4.2.1 起缺省改为 0，`autoRethink` 已删除） |
+| `maxTurns` | `0` | 最大推理回合（0 不限；4.3.0 起缺省改为 0，`autoRethink` 已删除） |
 | `sessionWindowSize` | `12` | 历史条数（只对 `simple` 历史策略有效；0=不带历史） |
 | `historyPolicy` | `simple` | 会话历史策略（`HistoryPolicies.simple/digest/tiered/full`，4.2.0） |
 | `compressionThreshold(ratio)` | `0.8` | 触发压缩的上下文占比 (0, 1] |
@@ -189,11 +189,11 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 | `stateSource(MountSource)` | `<workspace>/<harnessHome>` | harness 自身状态存储（模型不可见） |
 | `deployMode(DeployMode)` | `STANDALONE` | `SERVER` 为多租户：构建期强校验、运行期不可变、记忆按会话隔离 |
 | `scopeResolver` / `sessionOwnership` / `cwdPolicy` / `protectedStatePaths` | / | 服务端边界：输入作用域、多节点归属、工作目录策略、受保护状态路径 |
-| `mountAdd` / `mcpServerAdd` / `apiServerAdd` / `lspServerAdd` | 空 | 挂载与外部服务 |
+| `mountAdd` / `mcpServerAdd` / `apiServerAdd` / `lspServerAdd` | 空 | 挂载与外部服务（4.3.0：`apiServerAdd(ApiSource)` 以 docUrl 为键） |
 | `extensionAdd(HarnessExtension)` | 空 | 扩展（含会话插件） |
 | `commandAdd` / `commandLoad(source, dir)` | 空 | 构建期注册命令 |
 
-> v4 更名与移除：`maxSteps`→`maxTurns`；`autoRethink`（原 `maxStepsAutoExtensible`）4.2.1 删除；`compressionMaxMessages`（原 `summaryWindowSize`）4.2.1 删除，`compressionThreshold` 只剩比例参数；`compressionModel` 4.2.0 移除；`sandboxMode`→`sandboxEnabled`；`mountPools`→`mounts`/`mountAdd`；`getModelOrMain`→`getModelOrDefInstance`；`multitaskMaxTasks`→`subagentDefaultConcurrency`；`ToolPermission` 4.2.0 移除（用 `ToolName`）。
+> v4 更名与移除：`maxSteps`→`maxTurns`；`autoRethink`（原 `maxStepsAutoExtensible`）4.3.0 删除；`compressionMaxMessages`（原 `summaryWindowSize`）4.3.0 删除，`compressionThreshold` 只剩比例参数；`compressionModel` 4.2.0 移除；`sandboxMode`→`sandboxEnabled`；`mountPools`→`mounts`/`mountAdd`；`getModelOrMain`→`getModelOrDefInstance`→`getChatModelOrDefault`（4.3.0，另有 `getModelOrNull` / `getModelOrDefault` / `getChatModelOrNull`，旧 `OrNil` / `OrDef` 名标弃用）；`getHarnessSkills()` 等目录方法→`getHarnessSkillsDir()` 等（4.3.0）；`getMcpServer` / `getApiServer`→`getMcpClient` / `getApiClient`（4.3.0）；`multitaskMaxTasks`→`subagentDefaultConcurrency`；`ToolPermission` 4.2.0 移除（用 `ToolName`）。
 
 ## 工具权限（ToolName）
 
@@ -278,7 +278,7 @@ enabled: true
 你是一位严格的代码审查专家。只列出真实缺陷，按严重程度排序。
 ```
 
-字段：`name` / `description` 必需；`tools`（可写 `pi` / `*` / `**`）、`disallowedTools`、`model`、`maxTurns`（4.2.1，正数生效）、`hidden`（不展示但可调）、`enabled`（false 时完全不可用，4.2.0 起生效）、`primary`（只有主代理能用 `hitl`）、`skills` / `mcpServers`（4.2.0 起生效）、`permissionRules`（子代理执行前按规则判定，DENY/ASK 都拒绝）。
+字段：`name` / `description` 必需；`tools`（可写 `pi` / `*` / `**`）、`disallowedTools`、`model`、`maxTurns`（4.3.0，正数生效）、`hidden`（不展示但可调）、`enabled`（false 时完全不可用，4.2.0 起生效）、`primary`（只有主代理能用 `hitl`）、`skills` / `mcpServers`（4.2.0 起生效）、`permissionRules`（子代理执行前按规则判定，DENY/ASK 都拒绝）。
 
 ### 主代理委派：`task` / `task_start` / `task_wait` / `task_stop`（4.2.0）
 
@@ -286,13 +286,13 @@ enabled: true
 |---|---|
 | `task` | 前台同步委派，跑完返回结果 |
 | `task_start` | 后台启动（参数同 `task`），立即返回 `task_id`；并行就在同一条回复里多次调用 |
-| `task_wait` | 取回结果；不带 `task_id` 时等本轮全部未取回的任务结束并一次返回（4.2.1） |
+| `task_wait` | 取回结果；不带 `task_id` 时等本轮全部未取回的任务结束并一次返回（4.3.0） |
 | `task_stop` | 停一个后台任务（可凭 `task_id` 接着做） |
 
 - 原 `multitask` 工具 4.2.0 下线；子任务可带 `task_id` 接着做，子会话挂在父会话之下（`parentSessionId`）。
-- 结果包在 `<task_result>` 里（单条 20000 字符上限，超出落盘），失败带 `<failure_kind>`（如 `max_turns` / `cancelled`）；4.2.1 增 `<result_note>`（子代理的话不代表用户）。
-- 4.2.1 完成通知：父代理每次推理前自动把已结束、未取回的结果作为一条 user 通知（metadata `source=task_notification`，`TaskTalent.SOURCE_TASK_NOTICE`）追加，并推 `TaskNoticeEvent`。
-- 4.2.1 跨轮存活：宿主经 `engine.getTaskTalent().addWakeHandler(channel, claim, handler)` 认领会话后，后台任务在本轮结束后继续运行，完成时开一轮唤醒父代理；未认领（无头、SDK）则本轮结束即取消。`HarnessHost` 开了 `programRuns` 时自动注册。
+- 结果包在 `<task_result>` 里（单条 20000 字符上限，超出落盘），失败带 `<failure_kind>`（如 `max_turns` / `cancelled`）；4.3.0 增 `<result_note>`（子代理的话不代表用户）。
+- 4.3.0 完成通知：父代理每次推理前自动把已结束、未取回的结果作为一条 user 通知（metadata `source=task_notification`，`TaskTalent.SOURCE_TASK_NOTICE`）追加，并推 `TaskNoticeEvent`。
+- 4.3.0 跨轮存活：宿主经 `engine.getTaskTalent().addWakeHandler(channel, claim, handler)` 认领会话后，后台任务在本轮结束后继续运行，完成时开一轮唤醒父代理；未认领（无头、SDK）则本轮结束即取消。`HarnessHost` 开了 `programRuns` 时自动注册。
 - 宿主按工具名分流用 `TaskTalent.isTaskTool(name)` / `isTaskStartTool(name)`；子会话判断用 `TaskTalent.isTaskId(id)`。
 - 子代理事件经 `TaskWrapEvent` 包装转给父流（`getParentCallId()` / `getTaskId()` / `isBackground()` / `getRealEvent()`）。
 
@@ -354,8 +354,8 @@ engine.shutdown();   // 幂等：回调各扩展 onDetach，关闭 LSP / MCP / �
 
 | 拦截器 | 默认实现 |
 |---|---|
-| 上下文压缩 | `ContextCompressionInterceptor`：单一 `HierarchicalCompressionStrategy`（4.2.1 前为 KeyInfo+Hierarchical 组合），只按 Token 比例触发，压缩后目标 = 阈值 × `tokenTargetRatio`（默认 0.3），单条消息上限封顶 32K |
-| 循环刹车 | `StopLoopInterceptor(3, 8).excludeTools("task_wait", "bash_wait")`（4.2.1） |
+| 上下文压缩 | `ContextCompressionInterceptor`：单一 `HierarchicalCompressionStrategy`（4.3.0 前为 KeyInfo+Hierarchical 组合），只按 Token 比例触发，压缩后目标 = 阈值 × `tokenTargetRatio`（默认 0.3），单条消息上限封顶 32K |
+| 循环刹车 | `StopLoopInterceptor(3, 8).excludeTools("task_wait", "bash_wait")`（4.3.0） |
 | HITL | `HITLInterceptor`，默认只把 `BashToolStrategy` 绑到 `bash` 与 `bash_start` |
 
 ```java
@@ -365,7 +365,7 @@ compression.setTokenTargetRatio(0.3);
 
 HarnessEngine engine = HarnessEngine.of("work", ".soloncode/")
         .sessionProvider(sessionProvider)
-        .compressionInterceptor(compression)        // 带 maxMessages 的旧构造器 4.2.1 起弃用且条数不再生效
+        .compressionInterceptor(compression)        // 带 maxMessages 的旧构造器 4.3.0 起弃用且条数不再生效
         .stopLoopInterceptor(new StopLoopInterceptor(3, 8).excludeTools("task_wait", "bash_wait"))
         .build();
 
@@ -391,7 +391,7 @@ HarnessEngine engine = HarnessEngine.of(ws, ".solon/")
 
 CommandRegistry registry = engine.getCommandRegistry();    // 运行期（仅 runtimeMutable）
 registry.register(new ClearCommand());
-registry.load(engine.getWorkspaceSource(), engine.getHarnessCommands());   // 4.2.0：load(MountSource, dir)
+registry.load(engine.getWorkspaceSource(), engine.getHarnessCommandsDir());   // 4.2.0：load(MountSource, dir)；4.3.0 目录方法加 Dir 后缀
 ```
 
 自定义命令（4.2.0 接口：`CommandContext` 拆为 `CommandInput` + `CommandOutput`）：
@@ -490,7 +490,7 @@ switch (r.getDisposition()) {
 }
 ```
 
-SSE 用 `host.stream(...)`（客户端断开自动停本轮）；推送型宿主实现 `HostSink` / `RunSink`；管理态用 `host.admin(tenant).call(...)`；`programRuns(predicate)` 接管 goal / loop 后台轮次（及 4.2.1 后台子任务唤醒）。
+SSE 用 `host.stream(...)`（客户端断开自动停本轮）；推送型宿主实现 `HostSink` / `RunSink`；管理态用 `host.admin(tenant).call(...)`；`programRuns(predicate)` 接管 goal / loop 后台轮次（及 4.3.0 后台子任务唤醒）。
 
 ## 常见坑
 

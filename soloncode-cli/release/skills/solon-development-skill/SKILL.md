@@ -98,7 +98,7 @@ description: "Solon Java framework expert (NOT Spring). Use ONLY for projects al
 ## 版本与变更
 
 - 默认稳定版：**4.2.0**；JDK **8 ~ 26**
-- AI / Nami 等增量细节以对应 reference 为准（AI 见 `references/ai_agent.md` 末尾「4.x AI 增量要点」，含 4.2.0 与下一版 4.2.1；Nami 默认 snack4）
+- AI / Nami 等增量细节以对应 reference 为准（AI 见 `references/ai_agent.md` 末尾「4.x AI 增量要点」，含 4.2.0 与下一版 4.3.0；Nami 默认 snack4）
 - 4.2.0 AI 不兼容变更较多（Harness 拆分与 `handle` 入口、`AgentSessionProvider` 签名、`solon-ai-talent-mount`→`solon-ai-mount`、`TodoTalent` 迁到 `solon-ai-talent-todo` 等），写 AI 代码前先读对应 reference
 - 升级版本时：全局替换 **4.2.0** 标记，并复核 AI、Nami、快捷依赖章节
 

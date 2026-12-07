@@ -405,7 +405,7 @@ public class AgentSettings implements Serializable {
         target.setUserAgent(source.getUserAgent());
         target.setHitlEnabled(source.isHitlEnabled());
         target.setSubagentEnabled(source.isSubagentEnabled());
-        target.setSkillAutoDiscovery(source.isSkillAutoDiscovery());
+        target.setSkillDiscoveryEnabled(source.isSkillDiscoveryEnabled());
         target.setTaskMaxConsecutiveWakes(source.getTaskMaxConsecutiveWakes());
         target.setManagerEnabled(source.isManagerEnabled());
         target.setCliThinkPrinted(source.isCliThinkPrinted());

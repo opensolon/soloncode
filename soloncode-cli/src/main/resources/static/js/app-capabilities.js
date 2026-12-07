@@ -119,10 +119,10 @@
 
     /**
      * 「清空」按钮文案：技能在关闭自动发现时，未选择 = 不提供技能，不能再叫「不限制」
-     * （window.skillAutoDiscovery 由通用设置写入，未知时按开启处理）
+     * （window.skillDiscoveryEnabled 由通用设置写入，未知时按开启处理）
      */
     function clearText(field) {
-        return field === 'skills' && window.skillAutoDiscovery === false
+        return field === 'skills' && window.skillDiscoveryEnabled === false
             ? t('chatcap.clearSelection')
             : t('chatcap.unrestricted');
     }

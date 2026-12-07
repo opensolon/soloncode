@@ -164,7 +164,7 @@ public class AcpStdioTest {
         model.setModel("gpt-5");
         model.setStandard("openai");
         when(engine.getModels()).thenReturn(Collections.singletonList(model));
-        when(engine.getModelOrDef(any())).thenReturn(model);
+        when(engine.getModelOrDefault(any())).thenReturn(model);
 
         // 默认受理行为：非决策输入一律落成「仍有挂起卡」的 HITL 结局；
         // 决策输入真实写入 HITL 决策后按剩余未决数回报
@@ -1202,7 +1202,7 @@ public class AcpStdioTest {
         alt.setModel("alt-model");
         alt.setStandard("openai");
         when(engine.getModels()).thenReturn(Arrays.asList(gpt5, alt));
-        when(engine.getModelOrDef("alt-model")).thenReturn(alt);
+        when(engine.getModelOrDefault("alt-model")).thenReturn(alt);
 
         // /model ls：列出启用模型（不夹带 ANSI 控制符）
         int start = client.received.size();

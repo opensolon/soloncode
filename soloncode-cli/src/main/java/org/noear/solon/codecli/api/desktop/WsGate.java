@@ -164,7 +164,7 @@ public class WsGate extends SimpleWebSocketListener {
         AgentSession session = engine.getSession(sessionId);
 
         if (Assert.isNotEmpty(modelName)) {
-            if (modelName.length() > 256 || engine.getModelOrNil(modelName) == null) {
+            if (modelName.length() > 256 || engine.getModelOrNull(modelName) == null) {
                 throw new IllegalArgumentException("Goal model is unavailable");
             }
             engine.setSessionModel(session, modelName);

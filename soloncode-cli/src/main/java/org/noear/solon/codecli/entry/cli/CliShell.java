@@ -347,7 +347,7 @@ public class CliShell implements Runnable {
                 modelName = engine.getMainModel().getNameOrModel();
             } else {
                 String modelSelected = engine.getSessionModel(session);
-                modelName = engine.getModelOrDef(modelSelected).getNameOrModel();
+                modelName = engine.getModelOrDefault(modelSelected).getNameOrModel();
             }
         }
 

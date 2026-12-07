@@ -140,7 +140,7 @@ final class DesktopHostSink implements HostSink {
             send(input, new ONode().set("type", "command").set("sessionId", sid)
                     .set("text", text != null ? text : "命令执行完成"));
         }
-        String model = gate.engine.getModelOrDefInstance(input.getSelectedModel()).getConfig().getNameOrModel();
+        String model = gate.engine.getModelOrDefault(input.getSelectedModel()).getNameOrModel();
         send(input, new ONode().set("type", "done")
                 .set("sessionId", sid)
                 .set("modelName", model)
