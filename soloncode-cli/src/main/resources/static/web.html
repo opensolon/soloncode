@@ -937,6 +937,16 @@
                                     <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.features.taskMaxWakesDesc">后台子任务完成后，自动开新一轮通知模型的连续次数上限；达到上限后，结果留到你下次发消息时送达；你发消息后重新计数</div>
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
+                                            <span class="general-toggle-name" data-i18n="general.features.skillAutoName">技能自动发现</span>
+                                             <span class="general-toggle-desc" data-i18n="general.features.skillAutoDesc">关闭后，只有在输入框技能选择器中选中或智能体声明的技能才会提供给模型；未选择时不加载技能清单，可节省上下文。对所有入口生效：终端、IM 等没有技能选择器的入口只能使用智能体声明的技能</span>
+                                        </div>
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="generalSkillAutoDiscovery"/>
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="general-toggle-row settings-gap-top-md">
+                                        <div class="general-toggle-info">
                                             <span class="general-toggle-name" data-i18n="general.features.managerName">Manage 配置管理支持</span>
                                              <span class="general-toggle-desc" data-i18n="general.features.managerDesc">开启后允许 AI 动态添加/管理 LLM 模型、MCP 服务与 OpenAPI 源；关闭可减少上下文消耗</span>
                                         </div>
@@ -2394,6 +2404,9 @@
     fetch('/web/settings/general').then(function (r) { return r.json(); }).then(function (resp) {
         if (resp && resp.code === 200 && resp.data) {
             window.cliPrintSimplified = resp.data.cliPrintSimplified !== false;
+            // 技能自动发现：关闭时输入框技能选择器的「不限制」改为「清空选择」
+            window.skillAutoDiscovery = resp.data.skillAutoDiscovery !== false;
+            document.dispatchEvent(new Event('soloncode:skill-auto-discovery'));
         }
     }).catch(function () { /* ignore */ });
 </script>

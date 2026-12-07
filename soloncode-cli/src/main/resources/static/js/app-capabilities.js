@@ -117,6 +117,16 @@
         return name + (count ? ' ' + count : '');
     }
 
+    /**
+     * 「清空」按钮文案：技能在关闭自动发现时，未选择 = 不提供技能，不能再叫「不限制」
+     * （window.skillAutoDiscovery 由通用设置写入，未知时按开启处理）
+     */
+    function clearText(field) {
+        return field === 'skills' && window.skillAutoDiscovery === false
+            ? t('chatcap.clearSelection')
+            : t('chatcap.unrestricted');
+    }
+
     function searchPlaceholder(field) {
         return t(field === 'skills' ? 'chatcap.searchSkills' : 'chatcap.searchMcp');
     }
@@ -245,7 +255,7 @@
 
         // 文案每次重绘时同步：语言包是异步加载的，不能在构建期就把 t() 结果烧进 DOM
         widget.$search.attr('placeholder', searchPlaceholder(field));
-        widget.$dd.find('.cap-clear').text(t('chatcap.unrestricted')).prop('disabled', selected.length === 0);
+        widget.$dd.find('.cap-clear').text(clearText(field)).prop('disabled', selected.length === 0);
         widget.$dd.find('.cap-add').text(t('chatcap.add'));
     }
 
@@ -448,6 +458,8 @@
         // 语言包异步到位（或切换语言）后重绘，否则首屏可能停在裸 key 上
         document.addEventListener('i18n:loaded', renderAll);
         document.addEventListener('i18n:switched', renderAll);
+        // 通用设置里切换了「技能自动发现」：清空按钮文案跟着变
+        document.addEventListener('soloncode:skill-auto-discovery', renderAll);
 
         $(document).on('keydown', function (e) {
             if (e.key === 'Escape') $('.model-selector.cap-selector').removeClass('open');
@@ -470,7 +482,7 @@
         icon: icon,
         label: label,
         searchPlaceholder: searchPlaceholder,
-        clearText: function () { return t('chatcap.unrestricted'); },
+        clearText: clearText,
         addText: function () { return t('chatcap.add'); },
         footerHtml: footerHtml,
         addTarget: addTarget,

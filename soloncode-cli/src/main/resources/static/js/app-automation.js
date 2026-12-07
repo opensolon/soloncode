@@ -493,7 +493,7 @@
             itemsEl.innerHTML = capItemsHtml(items, values, query);
             if (clearBtn) {
                 // 文案与输入面板同源：共享 footer 只产出空按钮，文字每次重绘时同步（语言包是异步到的）
-                clearBtn.textContent = window.Capabilities ? window.Capabilities.clearText() : I18n.t('chatcap.unrestricted');
+                clearBtn.textContent = window.Capabilities ? window.Capabilities.clearText(kind) : I18n.t('chatcap.unrestricted');
                 clearBtn.disabled = values.length === 0;
             }
             if (addBtn) addBtn.textContent = window.Capabilities ? window.Capabilities.addText() : I18n.t('chatcap.add');

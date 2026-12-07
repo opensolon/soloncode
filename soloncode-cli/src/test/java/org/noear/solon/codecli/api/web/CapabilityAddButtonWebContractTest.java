@@ -42,10 +42,13 @@ public class CapabilityAddButtonWebContractTest {
         assertFalse(automation.contains("model-dropdown-footer cap-footer\"><button type=\"button\" class=\"cap-clear\""),
                 "自动任务页不许再手拼 cap-footer（少了「添加」，两处会再次长得不一样）");
         // 共享 footer 只产出空按钮，两处都必须在重绘时回填文案——漏一边就会出现空按钮（实测踩过）
-        assertTrue(automation.contains("clearBtn.textContent = window.Capabilities ? window.Capabilities.clearText()"),
-                "自动任务页必须在重绘时回填「不限制」文案，否则按钮是空的");
-        assertTrue(capabilities.contains("widget.$dd.find('.cap-clear').text(t('chatcap.unrestricted'))"),
-                "输入面板必须在重绘时回填「不限制」文案");
+        // 文案按字段取：技能在关闭「技能自动发现」时显示「清空选择」，其余显示「不限制」
+        assertTrue(automation.contains("clearBtn.textContent = window.Capabilities ? window.Capabilities.clearText(kind)"),
+                "自动任务页必须在重绘时按字段回填清空按钮文案，否则按钮是空的");
+        assertTrue(capabilities.contains("widget.$dd.find('.cap-clear').text(clearText(field))"),
+                "输入面板必须在重绘时按字段回填清空按钮文案");
+        assertTrue(capabilities.contains("clearText: clearText,"),
+                "清空按钮文案只能有一份来源，自动任务页复用它");
     }
 
     @Test

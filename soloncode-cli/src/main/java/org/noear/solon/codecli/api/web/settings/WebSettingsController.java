@@ -276,6 +276,8 @@ public class WebSettingsController extends BaseSettingsController {
             engine.setMemoryPriorityCount(g.getMemoryPriorityCount());
             engine.setMemorySummaryLength(g.getMemorySummaryLength());
             engine.setSubagentEnabled(g.isSubagentEnabled());
+            // 技能自动发现：下一轮生效（关闭时只提供会话选中或智能体声明的技能）
+            engine.setSkillAutoDiscovery(g.isSkillAutoDiscovery());
             engine.setHitlEnabled(g.isHitlEnabled());
 
             // ── 模型默认（上下文长度 / 子代理并发数）──
