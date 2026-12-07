@@ -280,6 +280,20 @@ function appendSystemNotice(sess, text) {
     row.innerHTML = '<div class="system-notice-bubble">' + escapeHtml(text) + '</div>';
     $(sess.container).append(row);
     if (sess.sessionId === activeSessionId) scrollToBottom(true);
+    return row;
+}
+
+/**
+ * 后台任务已完成、但连续自动唤醒已达上限（task.held）：结算对应任务组，并提示结果留到用户下次发消息。
+ * 同一批结果会随新完成的任务重复通知：提示行仍在末尾时复用，不堆叠。
+ */
+function showTaskHeldNotice(sess, report) {
+    if (!sess || !sess.container) return;
+    settleNoticedTaskGroups(sess, report);
+    var row = sess._taskHeldNoticeEl;
+    if (row && row.parentNode === sess.container && sess.container.lastElementChild === row) return;
+    sess._taskHeldNoticeEl = appendSystemNotice(sess, I18n.t('msg.taskHeld'));
+    sess._taskHeldNoticeEl.classList.add('task-held-notice');
 }
 
 function ensureAssistantBubble(sess) {
@@ -540,6 +554,32 @@ function isTaskGroupTerminal(status) {
     return status === 'done' || status === 'error' || status === 'interrupted' || status === 'background';
 }
 
+/**
+ * 按 segment.status 刷新任务组上所有随状态变化的外观：状态 class、悬停说明（title）、状态图标、
+ * 标题按钮的无障碍名称（aria-label，读屏读到的「…后台运行中 / 已完成…」）。
+ * setTaskGroupStatus 与只改外观的结算（settleNoticedTaskGroups）共用，避免哪条路径漏改某一项。
+ * aria-label 同步写，不等 meta 的 RAF：只改外观的路径不排 meta 更新。
+ */
+function applyTaskGroupStatusView(segment) {
+    if (!segment || !segment.groupEl) return;
+    var status = segment.status || 'running';
+    var group = segment.groupEl;
+    $(group).removeClass('is-running is-done is-error is-interrupted is-background');
+    $(group).addClass('is-' + status);
+    if (status === 'interrupted' && window.I18n) {
+        group.setAttribute('title', I18n.t('msg.taskInterruptedHint'));
+    } else if (status === 'background' && window.I18n) {
+        group.setAttribute('title', I18n.t('msg.taskBackgroundHint'));
+    } else {
+        group.removeAttribute('title');
+    }
+    updateTaskGroupStatusIcon(segment);
+    var header = $(group).find('.task-group-header')[0];
+    if (header) {
+        header.setAttribute('aria-label', buildTaskGroupAriaLabel(segment, $(group).hasClass('expanded')));
+    }
+}
+
 function setTaskGroupStatus(segment, status) {
     if (!segment || !segment.groupEl || !status) return;
     // error 优先；done 不覆盖 error；interrupted 同样是终态，只有 error 能盖过它（续跑走 reopenTaskGroup）
@@ -554,16 +594,7 @@ function setTaskGroupStatus(segment, status) {
     if (status === 'done' || status === 'error' || status === 'interrupted') {
         segment.finishedAt = segment.finishedAt || Date.now();
     }
-    $(segment.groupEl).removeClass('is-running is-done is-error is-interrupted is-background');
-    $(segment.groupEl).addClass('is-' + status);
-    if (status === 'interrupted' && window.I18n) {
-        segment.groupEl.setAttribute('title', I18n.t('msg.taskInterruptedHint'));
-    } else if (status === 'background' && window.I18n) {
-        segment.groupEl.setAttribute('title', I18n.t('msg.taskBackgroundHint'));
-    } else {
-        segment.groupEl.removeAttribute('title');
-    }
-    updateTaskGroupStatusIcon(segment);
+    applyTaskGroupStatusView(segment);
     scheduleTaskGroupMetaUpdate(segment);
 }
 
@@ -672,11 +703,15 @@ function settleNoticedTaskGroups(sess, report) {
                 setTaskGroupStatus(seg, status);
                 continue;
             }
-            // 本轮索引已清（流已收尾）：只改外观，不动 L2 最近动作（它在已销毁的 segment 上）
-            $(els[i]).removeClass('is-background').addClass('is-' + status);
-            if (status === 'interrupted' && window.I18n) els[i].setAttribute('title', I18n.t('msg.taskInterruptedHint'));
-            else els[i].removeAttribute('title');
-            updateTaskGroupStatusIcon({ groupEl: els[i], status: status });
+            // 本轮索引已清（流已收尾）：只改外观，不动 L2 最近动作（它在已销毁的 segment 上）。
+            // 状态记回组上绑定的 segment：展开 / 收起时按它重算无障碍名称，不记的话一点开又读成「后台运行中」
+            var view = els[i]._taskSegment || {
+                groupEl: els[i],
+                taskDescription: $(els[i]).find('.task-group-title-text').text() || null
+            };
+            view.status = status;
+            view.finishedAt = view.finishedAt || Date.now();
+            applyTaskGroupStatusView(view);
         }
     }
 }
@@ -773,6 +808,8 @@ function updateTaskGroupTitle(segment) {
 function createTaskGroupElement(sess, segment) {
     var group = $('<div>').addClass('task-group is-running')[0];
     group.setAttribute('data-task-id', segment.taskId);
+    // 组当前对应的 segment（迟到事件从 DOM 重建索引时换成新的）：展开 / 收起与只改外观的结算都读它，状态口径一致
+    group._taskSegment = segment;
     // 发起本次调用的父 task / task_start 调用：同一 taskId 续跑多次时，每次调用一个组（组键 parentCallId + taskId）
     if (segment.parentCallId) group.setAttribute('data-parent-call-id', segment.parentCallId);
     group.setAttribute('data-stream-segment-id', segment.id);
@@ -834,7 +871,7 @@ function createTaskGroupElement(sess, segment) {
                 }
             });
         }
-        header.setAttribute('aria-label', buildTaskGroupAriaLabel(segment, expanded));
+        header.setAttribute('aria-label', buildTaskGroupAriaLabel(group._taskSegment || segment, expanded));
         rail.setAttribute('title', expanded ? I18n.t('msg.collapse') : I18n.t('msg.expand'));
     }
     $(header).on('click', function(e) { e.stopPropagation(); toggle(); }).on('keydown', function(e) {
@@ -935,6 +972,7 @@ function ensureStreamSegment(sess, taskId, taskDescription, agentName, fresh, pa
                 hasPendingTools: 0,
                 _metaRafId: null
             };
+            existingGroup._taskSegment = taskSegment;
             sess.taskGroups[taskId] = existingGroup;
             sess.taskSegments[taskId] = taskSegment;
             sess.streamSegments.push(taskSegment);

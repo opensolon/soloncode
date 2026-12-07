@@ -1899,7 +1899,18 @@ export function ChatView({ currentConversation, plugins, workspacePath, projectN
       // 后台子任务完成通知开的一轮（不是用户发的）：开一条新的助手消息接收本轮输出，开头放一行提示；
       // 之后的过程事件与 done 走常规路径（没有待保存的用户消息，只保存助手消息）
       if (data.type === 'task_notice') {
-        const segments: AccSegment[] = [{ type: 'TEXT', text: TASK_NOTICE_MARK }];
+        const taskReport = Array.isArray(data.report) ? data.report as Array<Record<string, unknown>> : [];
+        const reportLines = taskReport.slice(0, 12).map(item => {
+          const label = String(item.description || item.taskId || '后台任务');
+          const status = String(item.status || 'unknown');
+          const failureKind = item.failureKind ? ` (${String(item.failureKind)})` : '';
+          return `- ${label}: ${status}${failureKind}`;
+        });
+        if (taskReport.length > reportLines.length) {
+          reportLines.push(`- 还有 ${taskReport.length - reportLines.length} 项任务结果`);
+        }
+        const reportText = reportLines.length ? `\n\n任务结果：\n${reportLines.join('\n')}` : '';
+        const segments: AccSegment[] = [{ type: 'TEXT', text: TASK_NOTICE_MARK + reportText }];
         backgroundContentBySessionRef.current.set(msgSessionId, segments);
         if (isCurrentSession) {
           clearStreamQueue(msgSessionId);

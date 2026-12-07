@@ -1,10 +1,14 @@
 package org.noear.solon.codecli.config;
 
 import org.junit.jupiter.api.*;
+import org.noear.solon.codecli.config.entity.GeneralGroupDo;
 import org.noear.solon.codecli.config.entity.ModelDo;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -113,6 +117,24 @@ public class AgentSettingsReloadTest {
     }
 
     @Test
+    @DisplayName("reloadInPlace 带上后台任务连续自动唤醒上限（0 = 不限能保留；删掉键后回到默认 3）")
+    void reloadInPlace_copiesTaskMaxConsecutiveWakes() throws Exception {
+        Path settingsDir = tempHome.resolve(".soloncode");
+        Files.createDirectories(settingsDir);
+        Path file = settingsDir.resolve("settings.json");
+        Files.write(file, "{ \"general\": { \"taskMaxConsecutiveWakes\": 0 } }".getBytes(StandardCharsets.UTF_8));
+
+        AgentSettings settings = new AgentSettings();
+        assertEquals(3, settings.getGeneral().getTaskMaxConsecutiveWakes(), "新装默认 3");
+        assertTrue(settings.reloadInPlace());
+        assertEquals(0, settings.getGeneral().getTaskMaxConsecutiveWakes(), "copyGeneral 漏字段时其它工作区拿不到新值");
+
+        Files.write(file, "{ \"general\": { } }".getBytes(StandardCharsets.UTF_8));
+        settings.reloadInPlace();
+        assertEquals(3, settings.getGeneral().getTaskMaxConsecutiveWakes(), "旧配置没有该键时为 3");
+    }
+
+    @Test
     @DisplayName("reloadInPlace 保持 final 字段对象引用不变")
     void reloadInPlace_keepsFinalGroupIdentity() throws Exception {
         Path settingsDir = tempHome.resolve(".soloncode");
@@ -179,6 +201,55 @@ public class AgentSettingsReloadTest {
         assertEquals(Boolean.TRUE, settings.getGeneral().isSandboxMode());
         assertTrue(settings.getModels().containsKey("alive"));
         assertEquals(1, settings.getModels().size());
+    }
+
+    @Test
+    @DisplayName("copyFrom 复制 general 的全部字段（新增字段忘了复制会失败）")
+    void copyFrom_copiesEveryGeneralField() throws Exception {
+        AgentSettings source = new AgentSettings();
+        GeneralGroupDo general = source.getGeneral();
+        List<Field> fields = new ArrayList<>();
+        for (Field f : GeneralGroupDo.class.getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
+            f.setAccessible(true);
+            f.set(general, nonDefaultValue(f, f.get(general)));
+            fields.add(f);
+        }
+        assertFalse(fields.isEmpty());
+
+        AgentSettings target = new AgentSettings();
+        target.copyFrom(source);
+
+        for (Field f : fields) {
+            assertEquals(f.get(general), f.get(target.getGeneral()), "copyGeneral 漏了字段: " + f.getName());
+        }
+    }
+
+    private static Object nonDefaultValue(Field f, Object current) {
+        Class<?> t = f.getType();
+        if (t == boolean.class || t == Boolean.class) {
+            return current == null || !((Boolean) current);
+        }
+        if (t == int.class || t == Integer.class) {
+            return current == null ? 7 : ((Integer) current) + 7;
+        }
+        if (t == long.class || t == Long.class) {
+            return current == null ? 7L : ((Long) current) + 7L;
+        }
+        if (t == double.class || t == Double.class) {
+            return current == null ? 1.25d : ((Double) current) + 0.25d;
+        }
+        if (t == String.class) {
+            return "x-" + f.getName();
+        }
+        if (List.class.isAssignableFrom(t)) {
+            List<String> list = new ArrayList<>();
+            list.add("x-" + f.getName());
+            return list;
+        }
+        throw new AssertionError("请为新类型字段补充测试取值: " + f.getName() + " " + t);
     }
 
     @Test

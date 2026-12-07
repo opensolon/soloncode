@@ -18,6 +18,7 @@ package org.noear.solon.codecli.api.web;
 import org.noear.snack4.ONode;
 import org.noear.solon.Solon;
 import org.noear.solon.ai.agent.AgentSession;
+import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.agent.react.intercept.HITLAction;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.HarnessResult;
@@ -108,9 +109,9 @@ public class WebGate extends SimpleWebSocketListener implements WorkspaceRuntime
                     // 命令内部触发的任务只记录意图（分发器交给引擎二段装配），流由骨架统一发起
                     in.commandOutputFactory(BufferedCommandOutputFactory.INSTANCE);
                     if (in.isProgram()) {
-                        // 用户写的定时提示词可指定 @子代理；以 / 开头也不当命令（程序轮次本身不识别命令）
-                        in.agentAware(true);
-                        // 来源写进用户消息元数据（历史回放原样展示）：与实时上屏同一标签（Goal / Loop）
+                        // 只有 goal / loop 的用户配置提示词允许 @子代理；框架生成的 task_notification 文本不解析提及。
+                        in.agentAware(!TaskTalent.SOURCE_TASK_NOTICE.equals(in.getOrigin().getChannel()));
+                        // 来源写进用户消息元数据（历史回放原样展示）：与实时上屏同一标签（Goal / Loop / task_notification）
                         in.origin(InputOrigin.channel(WebRunSink.programLabel(in.getOrigin().getChannel())));
                     }
                 })

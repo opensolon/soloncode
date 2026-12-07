@@ -2395,6 +2395,14 @@ function handleWebGateChunk(raw) {
         return;
     }
 
+    // 后台任务已完成但达到连续自动唤醒上限：结算任务组，并提示结果留到下次发消息（不开流、不动流式态）
+    if (event === 'task.held') {
+        var heldSess = getOrCreateSession(sid);
+        if (heldSess._loadingHistory) bufferPendingStreamChunk(heldSess, webEvt);
+        else showTaskHeldNotice(heldSess, p.taskReport);
+        return;
+    }
+
     // 后台任务结果在本轮推理前送达：按任务报告结算上一轮「后台运行中」的任务组（不上屏、不开流）
     if (event === 'task.notice') {
         var noticeSess = getOrCreateSession(sid);

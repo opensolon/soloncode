@@ -834,8 +834,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .build();
 
         // loop（会话定时任务）：宿主只提供存储位置、孤儿判定、阈值（实时读，支持热更新）与
-        // 调度线程日志归属；调度/持久化/命令/工具全部在插件内。执行通道在挂接后注册（与 goal、CLI 同形）。
-        // 没人认领时只记日志跳过（关闭插件缺省执行器，桌面会话等保持既有行为）。
+        // 调度线程日志归属；调度/持久化/命令/工具全部在插件内。后台轮次统一由各入口 HarnessHost 通过 ProgramInbox 派发。
         // 任务存储跟随引擎的数据来源（与 TODO 清单同一来源）：按会话分存在 <dataDir>/loop/，
         // 首次加载时把上方迁移器产出的 tasks.json 拆开迁移；数据来源换成 db / http 时 loop 一并跟随
         // （上方两个迁移器只处理本地旧数据，届时应改为一次性导入）。
@@ -845,7 +844,6 @@ public class WorkspaceManager implements WorkspaceRegistry {
                         || Files.isDirectory(sessionsRoot.resolve(id)))
                 .maxErrors(() -> wsSettings.getLoop().getMaxConsecutiveErrorsOrDefault())
                 .triggerWrapper(r -> WorkspaceLogRouter.withWorkspaceLogKey(workspacePath, r))
-                .defaultExecutor(false)
                 .build();
 
         HarnessEngine.Builder engineBuilder = HarnessEngine.of(workspacePath, AgentFlags.getHarnessHome())
@@ -872,6 +870,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .bashAsyncEnabled(wsSettings.getGeneral().isBashAsyncEnabled())
                 .subagentEnabled(wsSettings.getGeneral().isSubagentEnabled())
                 .subagentDefaultConcurrency(wsSettings.getGeneral().getModelDefaultConcurrency())
+                // 后台任务完成后连续自动唤醒上限（0 = 不限；手改配置写了负数按不限处理，避免构建期抛错起不来）
+                .taskMaxConsecutiveWakes(Math.max(0, wsSettings.getGeneral().getTaskMaxConsecutiveWakes()))
                 .hitlEnabled(wsSettings.getGeneral().isHitlEnabled())
                 .apiRetries(wsSettings.getGeneral().getApiRetries())
                 .modelRetries(wsSettings.getGeneral().getModelRetries())
@@ -893,8 +893,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
         }
 
         HarnessEngine engine = engineBuilder.build();
-        // web / 自动化会话的 goal / loop 后台轮次由入口的宿主骨架（WebGate 内的 HarnessHost）在
-        // onWorkspaceReady 预热时登记执行器（认领谓词 SessionIdOwnership::isWeb），与用户轮次同一条链
+        // web / 自动化会话的 goal / loop 后台轮次由入口的 HarnessHost 通过 ProgramInbox 派发，
+        // 认领谓词为 SessionIdOwnership::isWeb，与用户轮次走同一 handle 链
 
         //清理 web 端遗留的僵尸会话目录（新建对话未发消息即切走产生的空壳）与过期的子任务会话（task- 前缀）
         SessionJanitor.cleanSessions(sessionsRoot);

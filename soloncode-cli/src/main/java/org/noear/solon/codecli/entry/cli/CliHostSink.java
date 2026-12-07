@@ -25,6 +25,7 @@ import org.noear.solon.ai.agent.react.RunEndEvent;
 import org.noear.solon.ai.agent.react.task.ReasonDeltaEvent;
 import org.noear.solon.ai.agent.react.task.ToolCallEndEvent;
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.harness.agent.TaskNoticeEvent;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.hitl.HitlCard;
 import org.noear.solon.ai.harness.host.Disposition;
@@ -143,6 +144,21 @@ class CliHostSink implements HostSink {
         println(DIM + "[审批未生效：无挂起任务或续流未生成请求]" + RESET);
     }
 
+    @Override
+    public void taskHeld(String tenant, String sessionId, List<Map<String, Object>> report) {
+        for (String line : taskHeldLines(report)) {
+            println(DIM + line + RESET);
+        }
+    }
+
+    /** 达到连续自动唤醒上限时的提示：结果不自动开轮，留到用户下次发消息 */
+    static List<String> taskHeldLines(List<Map<String, Object>> report) {
+        List<String> lines = new java.util.ArrayList<>();
+        lines.add("[后台任务已完成，已达到连续自动唤醒上限，结果将在你下次发送消息时交给模型]");
+        lines.addAll(taskReportLines(report));
+        return lines;
+    }
+
     // ==================== 轮次级 ====================
 
     @Override
@@ -154,6 +170,27 @@ class CliHostSink implements HostSink {
     private void println(String text) {
         terminal.writer().println(text);
         terminal.flush();
+    }
+
+    static List<String> taskNoticeLines(TaskNoticeEvent event) {
+        return taskReportLines(event == null ? null : event.getReport());
+    }
+
+    static List<String> taskReportLines(List<Map<String, Object>> report) {
+        if (report == null || report.isEmpty()) return java.util.Collections.emptyList();
+        List<String> lines = new java.util.ArrayList<>();
+        lines.add("后台任务状态：");
+        for (int i = 0; i < report.size() && i < 12; i++) {
+            Map<String, Object> item = report.get(i);
+            String label = String.valueOf(item.getOrDefault("description", item.getOrDefault("taskId", "后台任务")));
+            String status = String.valueOf(item.getOrDefault("status", "unknown"));
+            Object failure = item.get("failureKind");
+            lines.add("  - " + label + ": " + status + (failure == null ? "" : " (" + failure + ")"));
+        }
+        if (report.size() > lines.size() - 1) {
+            lines.add("  - 另有 " + (report.size() - (lines.size() - 1)) + " 项任务");
+        }
+        return lines;
     }
 
     /** 一轮的终端输出（回调串行，按轮保存缩进状态） */
@@ -179,7 +216,11 @@ class CliHostSink implements HostSink {
 
         @Override
         public void event(AgentEvent chunk) {
-            if (chunk instanceof ReasonDeltaEvent) {
+            if (chunk instanceof TaskNoticeEvent) {
+                for (String line : taskNoticeLines((TaskNoticeEvent) chunk)) {
+                    println(DIM + line + RESET);
+                }
+            } else if (chunk instanceof ReasonDeltaEvent) {
                 onReasonDelta((ReasonDeltaEvent) chunk);
             } else if (chunk instanceof ToolCallEndEvent) {
                 onToolCallEnd((ToolCallEndEvent) chunk);

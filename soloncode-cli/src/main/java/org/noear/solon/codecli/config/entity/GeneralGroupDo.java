@@ -63,6 +63,8 @@ public class GeneralGroupDo implements Serializable {
     private boolean hitlEnabled = false; //false
     //是否启用子代理模式
     private boolean subagentEnabled = true; // true
+    //后台任务完成后连续自动唤醒（自动开任务通知轮）的上限（0 = 不限；用户输入后重新计数；旧配置没有该键时为 3）
+    private int taskMaxConsecutiveWakes = 3;
     //是否启用 Manage 工具（ManagerTalent：AI 动态添加模型/MCP/OpenAPI/定时任务）
     private boolean managerEnabled = false; // false
 

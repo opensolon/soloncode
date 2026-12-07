@@ -928,6 +928,13 @@
                                             <span class="toggle-slider"></span>
                                         </label>
                                     </div>
+                                    <div class="general-field-row settings-gap-top-sm">
+                                        <div class="general-field">
+                                            <label class="general-field-label" data-i18n="general.features.taskMaxWakes">后台任务连续自动唤醒上限</label>
+                                            <input type="text" inputmode="numeric" class="general-input" id="generalTaskMaxConsecutiveWakes" placeholder="3（默认），0 或留空为不限制" data-i18n-placeholder="general.features.taskMaxWakesPlaceholder" autocomplete="off"/>
+                                        </div>
+                                    </div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.features.taskMaxWakesDesc">后台子任务完成后，自动开新一轮通知模型的连续次数上限；达到上限后，结果留到你下次发消息时送达；你发消息后重新计数</div>
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
                                             <span class="general-toggle-name" data-i18n="general.features.managerName">Manage 配置管理支持</span>

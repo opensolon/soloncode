@@ -432,6 +432,8 @@
                 $('#generalOpenApiEnabled').prop('checked', d.openApiEnabled !== false);
                 $('#generalBashAsyncEnabled').prop('checked', !!d.bashAsyncEnabled);
                 $('#generalSubagentEnabled').prop('checked', d.subagentEnabled !== false);
+                // 后台任务连续自动唤醒上限：0（不限）照实显示 0，避免与「留空显示占位符 3（默认）」混淆
+                $('#generalTaskMaxConsecutiveWakes').val(d.taskMaxConsecutiveWakes != null ? String(d.taskMaxConsecutiveWakes) : '');
                 $('#generalManagerEnabled').prop('checked', d.managerEnabled !== false);
                 $('#generalLoopEnabled').prop('checked', d.loopsEnabled !== false);
                 $('#generalCliPrintSimplified').prop('checked', d.cliPrintSimplified !== false);
@@ -514,6 +516,12 @@
             showToast(I18n.t('general.modelDefaults.concurrencyInvalid'), 'error');
             return;
         }
+        // 后台任务连续自动唤醒上限：只接受非负整数（同并发数的校验风格：非法即拒绝保存）；留空 = 0 = 不限
+        var wakesRaw = $('#generalTaskMaxConsecutiveWakes').val().trim();
+        if (wakesRaw && !/^\d+$/.test(wakesRaw)) {
+            showToast(I18n.t('general.features.taskMaxWakesInvalid'), 'error');
+            return;
+        }
         var bodyObj = {
             sessionWindowSize: parseNumStr($('#generalSessionWindowSize').val().trim()),
             historyMode: $('#generalHistoryMode').val() || null,
@@ -531,6 +539,7 @@
             openApiEnabled: $('#generalOpenApiEnabled').is(':checked'),
             bashAsyncEnabled: $('#generalBashAsyncEnabled').is(':checked'),
             subagentEnabled: $('#generalSubagentEnabled').is(':checked'),
+            taskMaxConsecutiveWakes: wakesRaw ? parseInt(wakesRaw, 10) : 0,
             managerEnabled: $('#generalManagerEnabled').is(':checked'),
             loopsEnabled: $('#generalLoopEnabled').is(':checked'),
             cliPrintSimplified: $('#generalCliPrintSimplified').is(':checked'),

@@ -1,5 +1,6 @@
 package org.noear.solon.codecli.api.web.controller;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -7,7 +8,6 @@ import org.noear.solon.ai.agent.AgentSession;
 import org.noear.solon.ai.agent.session.InMemoryAgentSession;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.extension.goal.GoalExtension;
-import org.noear.solon.ai.harness.extension.goal.GoalOutcome;
 import org.noear.solon.ai.harness.extension.goal.GoalProjection;
 import org.noear.solon.ai.harness.extension.goal.GoalStatus;
 import org.noear.solon.ai.harness.extension.goal.GoalSnapshot;
@@ -41,23 +41,27 @@ class GoalLoopEndpointTest {
 
     private final Map<String, AgentSession> sessions = new ConcurrentHashMap<>();
     private GoalExtension goal;
+    private HarnessEngine engine;
     private LoopWebController controller;
 
     @BeforeEach
     void setUp() {
         goal = GoalExtension.builder().jobManager(null).build();
-        HarnessEngine.of(workspace.toString(), workspace.resolve("home").toString())
+        engine = HarnessEngine.of(workspace.toString(), workspace.resolve("home").toString())
                 .sessionProvider((id, parentId, create) -> create ? sessions.computeIfAbsent(id, InMemoryAgentSession::of) : sessions.get(id))
                 .extensionAdd(goal)
                 .build();
-        // 触发轮次时不调用模型：本通道认领并 skip
-        goal.addExecutor("web", null, (sid, prompt, locale) -> GoalOutcome.skip("test"));
 
         WorkspaceManager manager = mock(WorkspaceManager.class);
         WorkspaceContext context = mock(WorkspaceContext.class);
         when(manager.currentContext()).thenReturn(context);
         when(context.getGoalExtension()).thenReturn(goal);
         controller = new LoopWebController(manager);
+    }
+
+    @AfterEach
+    void shutdown() {
+        if (engine != null) engine.shutdown();
     }
 
     /** 预置一条指定状态的 goal（经快照投影，首次访问时 hydrate）。 */

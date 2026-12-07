@@ -7,6 +7,9 @@ import org.noear.solon.ai.agent.AgentSession;
 import org.noear.solon.ai.agent.session.InMemoryAgentSession;
 import org.noear.solon.ai.chat.ChatConfig;
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.harness.agent.TaskTalent;
+import org.noear.solon.ai.harness.host.HarnessHost;
+import org.noear.solon.ai.harness.input.HarnessInput;
 import org.noear.solon.ai.harness.extension.queue.QueueExtension;
 import org.noear.solon.ai.harness.extension.steer.SteerExtension;
 import org.noear.solon.codecli.api.web.event.WebEvent;
@@ -121,6 +124,30 @@ class WebHostFlowContractTest {
             }
         }
         return keep;
+    }
+
+    @Test
+    void taskNotificationProgramRunIsEchoedOnceAndGetsOneTerminal() throws Exception {
+        WorkspaceContext ctx = workspace();
+        WebGate gate = gate(ctx);
+        AgentSession session = engine.getSession("web-task-notice");
+        HarnessHost host = hostOf(gate);
+
+        host.submit("ws-flow", session.getSessionId(),
+                HarnessInput.ofProgram(session, "notice text", TaskTalent.SOURCE_TASK_NOTICE));
+
+        await(() -> count(WebEventNames.SYSTEM_DONE) >= 1, "任务通知程序轮应发终态");
+        await(() -> engine.isIdle(session), "通知程序轮结束后会话应空闲");
+        assertEquals(1, count(WebEventNames.SYSTEM_USER_INPUT), "程序通知只应上屏一次：" + events);
+        assertEquals(1, count(WebEventNames.SYSTEM_DONE), "程序通知只应发一个 done：" + events);
+        assertTrue(events.indexOf(WebEventNames.SYSTEM_RESET) < events.indexOf(WebEventNames.SYSTEM_USER_INPUT),
+                "应先开流再上屏通知：" + events);
+    }
+
+    private static HarnessHost hostOf(WebGate gate) throws Exception {
+        java.lang.reflect.Field field = WebGate.class.getDeclaredField("host");
+        field.setAccessible(true);
+        return (HarnessHost) field.get(gate);
     }
 
     @Test

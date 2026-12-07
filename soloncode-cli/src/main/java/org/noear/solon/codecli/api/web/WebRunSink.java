@@ -73,13 +73,15 @@ final class WebRunSink implements RunSink {
         }
         begun = true;
         if (run.isProgram()) {
-            // goal / loop 的提示词是「已受理的文本」：受理后才改写路由与回放用户消息。
-            // 后台轮次不是 IM 来源：清掉上一轮残留的 IM 定向路由（过程消息不外发，终态仍广播到绑定渠道）
+            // goal / loop / task_notification 的提示词是「已受理的文本」：后台轮次不是 IM 来源，清掉旧路由。
             String label = programLabel(run.getProgramChannel());
             WebHostSink.setReplyRoute(session, InputOrigin.channel(label));
-            gate.emitToClient(ctx, sessionId, WebEvent.ofUserInput(run.getInput().getText(), label));
         }
         gate.beginStreamTurn(ctx, session);
+        if (run.isProgram()) {
+            // 后台输入由本轮 sink 单点上屏；不能在 HostSink.admitted 与此处各发一次。
+            gate.emitToClient(ctx, sessionId, WebEvent.ofUserInput(run.getInput().getText(), programLabel(run.getProgramChannel())));
+        }
     }
 
     @Override

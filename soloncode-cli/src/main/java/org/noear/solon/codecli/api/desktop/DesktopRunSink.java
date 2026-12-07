@@ -25,6 +25,7 @@ import org.noear.solon.ai.agent.react.task.ToolCallStartEvent;
 import org.noear.solon.ai.chat.ChatModel;
 import org.noear.solon.ai.chat.prompt.Prompt;
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.harness.agent.TaskNoticeEvent;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.hitl.HitlCard;
 import org.noear.solon.ai.harness.host.HostInput;
@@ -157,7 +158,11 @@ final class DesktopRunSink implements RunSink {
     public void event(AgentEvent event) {
         DesktopEventConverter converter = gate.eventConverter;
         String msg = null;
-        if (event instanceof ReasonDeltaEvent) {
+        if (event instanceof TaskNoticeEvent) {
+            // 同一轮开始事件供前端创建助手消息，结构化报告供宿主结算后台任务状态。
+            gate.streamHub.emit(sessionId, taskNoticeEvent(sessionId, (TaskNoticeEvent) event).toJson());
+            return;
+        } else if (event instanceof ReasonDeltaEvent) {
             msg = converter.onReasonDeltaEvent((ReasonDeltaEvent) event, sessionId);
         } else if (event instanceof ToolCallStartEvent) {
             msg = converter.onToolCallStartEvent((ToolCallStartEvent) event, sessionId);
@@ -198,6 +203,10 @@ final class DesktopRunSink implements RunSink {
 
     private void emit(ONode node) {
         gate.streamHub.emit(sessionId, node.toJson());
+    }
+
+    static ONode taskNoticeEvent(String sessionId, TaskNoticeEvent event) {
+        return new ONode().set("type", "task_notice").set("sessionId", sessionId).set("report", event.getReport());
     }
 
     /** 是否后台子任务完成通知（来源通道 {@link TaskTalent#SOURCE_TASK_NOTICE}） */

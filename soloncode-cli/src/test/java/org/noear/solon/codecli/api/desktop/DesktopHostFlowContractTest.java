@@ -13,7 +13,10 @@ import org.noear.solon.ai.agent.session.InMemoryAgentSession;
 import org.noear.solon.ai.chat.ChatConfig;
 import org.noear.solon.ai.chat.message.AssistantMessage;
 import org.noear.solon.ai.chat.message.ChatMessage;
+import org.noear.solon.ai.harness.agent.TaskNoticeEvent;
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.harness.agent.TaskTalent;
+import org.noear.solon.ai.harness.input.HarnessInput;
 import org.noear.solon.ai.harness.extension.goal.GoalExtension;
 import org.noear.solon.ai.harness.extension.goal.GoalSpec;
 import org.noear.solon.ai.harness.extension.goal.GoalStatus;
@@ -131,6 +134,47 @@ class DesktopHostFlowContractTest {
             Thread.sleep(20);
         }
         fail(message);
+    }
+
+    @Test
+    void taskNotificationProgramRunStreamsAndEndsOnceWhileLoopStaysHidden() throws Exception {
+        WsGate gate = gate();
+        WebSocket socket = socket("task-notice-session");
+        gate.hostSink.bind("task-notice-session", socket);
+        AgentSession session = engine.getSession("task-notice-session");
+
+        gate.host.submit(WsGate.TENANT, session.getSessionId(),
+                HarnessInput.ofProgram(session, "notice text", TaskTalent.SOURCE_TASK_NOTICE));
+
+        await(() -> count("done") + count("error") >= 1, "任务通知程序轮应给桌面终态：" + types());
+        await(() -> engine.isIdle(session), "通知程序轮收尾后会话应空闲");
+        assertEquals(1, count("task_notice"), "任务通知程序轮须打开助手消息接收本轮输出：" + types());
+        assertEquals(1, count("done") + count("error"), "恰好一个终态：" + types());
+        assertEquals(1, sent.stream().filter(n -> "task_notice".equals(n.get("type").getString())).count());
+
+
+        sent.clear();
+        gate.host.submit(WsGate.TENANT, session.getSessionId(),
+                HarnessInput.ofProgram(session, "loop text", "loop"));
+        await(() -> engine.isIdle(session), "桌面隐藏 loop 程序轮仍应执行完成");
+        assertEquals(0, count("task_notice"), "loop 不应冒充任务通知上屏");
+    }
+
+    @Test
+    void desktopTaskNoticeProtocolCarriesStructuredReport() {
+        AgentSession session = InMemoryAgentSession.of("notice-report");
+        ReActTrace trace = mock(ReActTrace.class);
+        when(trace.getRunId()).thenReturn("run-notice");
+        when(trace.getAgentName()).thenReturn("main");
+        when(trace.getSession()).thenReturn(session);
+        Map<String, Object> item = new ConcurrentHashMap<>();
+        item.put("taskId", "task-1");
+        item.put("status", "success");
+        ONode event = DesktopRunSink.taskNoticeEvent(session.getSessionId(),
+                new TaskNoticeEvent(trace, java.util.Collections.singletonList(item)));
+        assertEquals("task_notice", event.get("type").getString());
+        assertEquals("task-1", event.get("report").get(0).get("taskId").getString());
+        assertEquals("success", event.get("report").get(0).get("status").getString());
     }
 
     @Test

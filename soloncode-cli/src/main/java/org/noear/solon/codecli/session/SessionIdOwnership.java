@@ -20,9 +20,8 @@ import org.noear.solon.ai.harness.agent.TaskTalent;
 /**
  * 会话归属判定 —— 三种运行时入口（CLI / Web / 桌面）的 ID 形态守门人。
  *
- * <p>背景：goal 与 loop 的执行通道都是「认领式」的（{@code GoalExecutor} 返回 null 表示
- * 本入口不认领，引擎按注册顺序取首个认领者），而会话 ID 的归属约定只存在于宿主。
- * 此前三个入口各自在注册点内联写谓词（{@code equals("cli")} / {@code startsWith("web-")} /
+ * <p>背景：goal、loop 和后台任务完成通知均通过 ProgramInbox 交给各入口的 HarnessHost；入口以 {@code programRuns(claim)} 认领
+ * 自己负责的会话 ID，而会话归属约定只存在于宿主。此前各入口曾在注册点内联写谓词（{@code equals("cli")} / {@code startsWith("web-")} /
  * {@code matches("[0-9]{1,18}")}），彼此看不到对方，一旦有人改宽边界就会静默抢跑别人的会话
  * ——表现为「桌面端点了触发，结果 Web 侧跑了一轮」，且没有任何报错。</p>
  *
@@ -42,7 +41,7 @@ import org.noear.solon.ai.harness.agent.TaskTalent;
  * @author bai
  */
 public final class SessionIdOwnership {
-    /** CLI 会话 ID（进程内单会话）。 */
+    /** CLI 会话 ID（进程内单会话），由 CLI HarnessHost 的 programRuns 认领。 */
     public static final String CLI_SESSION_ID = "cli";
     private static final String WEB_PREFIX = "web-";
     private static final String AUTO_PREFIX = "auto-";

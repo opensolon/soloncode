@@ -15,12 +15,9 @@
  */
 package org.noear.solon.codecli.api.web;
 
-import org.noear.snack4.ONode;
 import org.noear.solon.ai.agent.AgentSession;
-import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.command.ParsedCommand;
 import org.noear.solon.ai.harness.hitl.HitlCard;
-import org.noear.solon.ai.harness.host.HarnessHost;
 import org.noear.solon.ai.harness.host.HostRun;
 import org.noear.solon.ai.harness.host.HostSink;
 import org.noear.solon.ai.harness.host.HostInput;
@@ -29,7 +26,8 @@ import org.noear.solon.ai.harness.host.Disposition;
 import org.noear.solon.ai.harness.input.InputOrigin;
 import org.noear.solon.ai.harness.input.RejectReason;
 import org.noear.solon.codecli.api.web.event.WebEvent;
-import org.noear.solon.codecli.api.web.event.payload.SystemUserInputPayload;
+import org.noear.solon.codecli.api.web.event.WebEventNames;
+import org.noear.solon.codecli.api.web.event.payload.TaskNoticePayload;
 import org.noear.solon.codecli.channel.ImMessages;
 import org.noear.solon.codecli.channel.ImStatus;
 import org.noear.solon.codecli.session.HostAttrs;
@@ -38,11 +36,11 @@ import org.noear.solon.codecli.util.ReasoningSupportUtil;
 import org.noear.solon.ai.harness.util.TraceUtil;
 import org.noear.solon.codecli.workspace.WorkspaceContext;
 import org.noear.solon.core.util.Assert;
-import org.noear.solon.lang.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Web / IM 的会话级输出（HarnessHost 的 {@link HostSink}）：把「发生了什么」渲染成 SAEP 事件与 IM 状态信号。
@@ -88,15 +86,8 @@ final class WebHostSink implements HostSink {
         // 回放：IM / 外部入口与队列续发的消息前端没有本地上屏，这里补一条用户消息
         if (input.isDispatched()) {
             InputOrigin o = input.getQueueItem().getOrigin();
-            gate.emitToClient(ctx, input.getSessionId(), withTaskReport(
-                    WebEvent.ofUserInput(input.getQueueItem().getId(), input.getText(), o == null ? null : o.getChannel()),
-                    input.getAttr(HarnessHost.ATTR_TASK_REPORT)));
-        } else if (input.getDisposition() == Disposition.STARTED
-                && TaskTalent.SOURCE_TASK_NOTICE.equals(input.getOrigin().getChannel())) {
-            // 后台子任务完成通知开的一轮：前端没有本地上屏，补一条（前端按来源折叠成提示行，并据此接收本轮的流）
-            gate.emitToClient(ctx, input.getSessionId(), withTaskReport(
-                    WebEvent.ofUserInput(input.getText(), input.getOrigin().getChannel()),
-                    input.getAttr(HarnessHost.ATTR_TASK_REPORT)));
+            gate.emitToClient(ctx, input.getSessionId(),
+                    WebEvent.ofUserInput(input.getQueueItem().getId(), input.getText(), o == null ? null : o.getChannel()));
         } else if (WebInputAttrs.isEcho(input)) {
             gate.emitToClient(ctx, input.getSessionId(), WebEvent.ofUserInput(input.getText(), input.getOrigin().getChannel()));
             // IM 侧感知补齐：受理后给来源端一条「已收到」；斜杠命令自带回执，不重复提示
@@ -126,26 +117,6 @@ final class WebHostSink implements HostSink {
         if (input.getDisposition() == Disposition.REPLY && input.hasReply() == false) {
             renderReply(ctx, input, COMMAND_DONE_TEXT);
         }
-    }
-
-    /**
-     * 后台子任务完成通知：把宿主随输入带来的任务报告（{@link HarnessHost#ATTR_TASK_REPORT}，JSON 数组）一并下发，
-     * 前端据此结算上一轮的任务组，不解析通知正文。其它输入没有该属性，原样返回。
-     */
-    static WebEvent<SystemUserInputPayload> withTaskReport(WebEvent<SystemUserInputPayload> event, @Nullable String json) {
-        if (Assert.isEmpty(json)) {
-            return event;
-        }
-        try {
-            ONode node = ONode.ofJson(json);
-            if (node.isArray()) {
-                event.getPayload().setTaskReport((List<?>) node.toBean(List.class));
-            }
-        } catch (Throwable e) {
-            // 只影响卡片结算，不能拖垮通知上屏
-            LOG.debug("bad task report attr: {}", json, e);
-        }
-        return event;
     }
 
     @Override
@@ -262,6 +233,15 @@ final class WebHostSink implements HostSink {
         if (ctx != null) {
             gate.emitToClient(ctx, input.getSessionId(), WebEvent.ofError("hitl_stale", "审批卡已失效（任务已结束）"));
             doneGuarded(ctx, input);
+        }
+    }
+
+    @Override
+    public void taskHeld(String tenant, String sessionId, List<Map<String, Object>> report) {
+        // 达到连续自动唤醒上限：不开轮，只让前端结算任务组并提示「结果待送达」（不动流式态，不发 done）
+        WorkspaceContext ctx = gate.contextOf(tenant);
+        if (ctx != null) {
+            gate.emitToClient(ctx, sessionId, WebEvent.of(WebEventNames.TASK_HELD, new TaskNoticePayload(report)));
         }
     }
 

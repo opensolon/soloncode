@@ -17,6 +17,7 @@ package org.noear.solon.codecli.api.desktop;
 
 import org.noear.snack4.ONode;
 import org.noear.solon.ai.agent.AgentSession;
+import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.agent.AgentDefinition;
 import org.noear.solon.ai.harness.command.ParsedCommand;
@@ -191,8 +192,9 @@ final class DesktopHostSink implements HostSink {
 
     @Override
     public RunSink open(HostRun run) {
-        if (run.isProgram() && "goal".equals(run.getProgramChannel()) == false) {
-            // 桌面端没有 loop 的界面：照常执行（可停止、结束后续发），不推流（与迁移前插件缺省执行器一致）
+        if (run.isProgram() && "goal".equals(run.getProgramChannel()) == false
+                && TaskTalent.SOURCE_TASK_NOTICE.equals(run.getProgramChannel()) == false) {
+            // 桌面端没有 loop 的界面：照常执行（可停止、结束后续发），不推流；任务通知则须开流供 UI 展示。
             return RunSink.NONE;
         }
         return new DesktopRunSink(gate, run, sockets.get(run.getSessionId()));

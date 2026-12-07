@@ -292,6 +292,9 @@ public class WebSettingsController extends BaseSettingsController {
                 engine.setSubagentDefaultConcurrency(g.getModelDefaultConcurrency());
             }
 
+            // 后台任务连续自动唤醒上限：无条件下发（0 = 不限），与并发数同样受引擎可变性约束
+            applyTaskMaxConsecutiveWakes(engine, g);
+
             // MCP / LSP 的开关已并入工具权限（见 applyPermissionToEngine）
             if (engine.getOpenApiGatewayTalent() != null) {
                 engine.getOpenApiGatewayTalent().setEnabled(g.isOpenApiEnabled());
@@ -576,6 +579,12 @@ public class WebSettingsController extends BaseSettingsController {
             g.setModelDefaultContextLength(Math.max(0L, g.getModelDefaultContextLength()));
             g.setModelDefaultConcurrency(Math.max(0, g.getModelDefaultConcurrency()));
 
+            // 后台任务连续自动唤醒上限：传 null（不填）与 0 同义 = 不限；负数归 0
+            if (tmp.hasKey("taskMaxConsecutiveWakes") && tmp.get("taskMaxConsecutiveWakes").isNull()) {
+                g.setTaskMaxConsecutiveWakes(0);
+            }
+            g.setTaskMaxConsecutiveWakes(normalizeTaskMaxConsecutiveWakes(g.getTaskMaxConsecutiveWakes()));
+
             // 文件树展示规则：只承载「名字」，去空白、去空串、去重（不合法的名字上面已拒绝）
             g.setFilerAllowDirs(new ArrayList<>(IgnoreRules.normalize(g.getFilerAllowDirs())));
             g.setFilerExtraDirs(new ArrayList<>(IgnoreRules.normalize(g.getFilerExtraDirs())));
@@ -652,6 +661,20 @@ public class WebSettingsController extends BaseSettingsController {
     /** 历史模式归一：存 simple|digest|full|tiered 小写模式名（无法识别的按 simple）；空 → null（未设置） */
     static String normalizeHistoryMode(String v) {
         return v == null || v.trim().isEmpty() ? null : HistoryMode.of(v).code();
+    }
+
+    /** 后台任务连续自动唤醒上限归一：0 = 不限，负数归 0（引擎对负数会抛错） */
+    static int normalizeTaskMaxConsecutiveWakes(int v) {
+        return Math.max(0, v);
+    }
+
+    /**
+     * 把「后台任务连续自动唤醒上限」热下发到引擎（下一次判断是否自动开通知轮时生效）。
+     * <p>与子代理并发数一样走引擎 setter；不可变引擎会抛 IllegalStateException，
+     * 由调用方（applyGeneralToEngine）统一记入 warnings。</p>
+     */
+    static void applyTaskMaxConsecutiveWakes(HarnessEngine engine, GeneralGroupDo g) {
+        engine.setTaskMaxConsecutiveWakes(normalizeTaskMaxConsecutiveWakes(g.getTaskMaxConsecutiveWakes()));
     }
 
     // ==================== 设置：皮肤 Skin ====================
