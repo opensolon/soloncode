@@ -572,9 +572,9 @@ function recordTaskGroupToolStart(segment, toolName, toolTitle, args) {
     segment.toolCount = (segment.toolCount || 0) + 1;
     segment.hasPendingTools = (segment.hasPendingTools || 0) + 1;
     segment.lastToolName = toolTitle || toolName || null;
-    // L2 文案对齐 tool-card：name + formatToolArgsStr；宽度不够由 CSS ellipsis 处理
+    // L2 文案与 tool-card 头部同源：name + formatToolSummary；宽度不够由 CSS ellipsis 处理
     var name = toolTitle || toolName || 'tool';
-    var argsStr = formatToolArgsStr(args);
+    var argsStr = formatToolSummary(toolName, args);
     segment.lastActionLabel = argsStr ? (name + ' ' + argsStr) : name;
     segment.updatedAt = Date.now();
     // 已 task_done 的终态不因迟到 action_start 打回 running
@@ -1605,6 +1605,73 @@ function renderTodoMarkdown(bodyEl, text, args) {
 window._toolRenderers.todowrite = renderTodoMarkdown;
 window._toolRenderers.todoread = renderTodoMarkdown;
 
+/* ===== 计划工具（create_plan / update_plan_progress / revise_plan）=====
+   参数来自 solon-ai-agent PlanTalent：create_plan(steps)、update_plan_progress(next_plan_index)、
+   revise_plan(new_steps, from_index)。返回文本是写给模型的（「请开始执行第一步」等），
+   展开后改为展示步骤本身；头部只放计数与步号，固定词用英文，不走 i18n、不用符号字符。 */
+
+/* 步骤清洗：与后端 PlanTalent.cleanPlans 一致（去序号前缀、** 与 `、末尾标点，丢空行），
+   保证头部计数与后端实际采用的步数相同。文本协议下 steps 可能是 JSON 字符串，先解析一次。 */
+function cleanPlanSteps(steps) {
+    if (typeof steps === 'string') {
+        try { steps = JSON.parse(steps); } catch (e) { return []; }
+    }
+    if (!Array.isArray(steps)) return [];
+    var out = [];
+    steps.forEach(function(s) {
+        var t = String(s == null ? '' : s)
+            .replace(/^[\d.\-\s*]+/, '')
+            .replace(/\*\*/g, '')
+            .replace(/`/g, '')
+            .trim()
+            .replace(/[.。,，]$/, '');
+        if (t) out.push(t);
+    });
+    return out;
+}
+
+function formatPlanStepCount(n) {
+    return n + (n === 1 ? ' step' : ' steps');
+}
+
+/* 步号参数：缺失或非法按 1（后端缺失按 0 再收敛到不小于 1） */
+function planStepIndexOf(v) {
+    var n = parseInt(v, 10);
+    return (isNaN(n) || n < 1) ? 1 : n;
+}
+
+/* 编号步骤列表；start 为首项编号（revise_plan 从 from_index 起） */
+function renderPlanStepList(bodyEl, steps, start) {
+    var ol = document.createElement('ol');
+    ol.className = 'plan-step-list';
+    if (start > 1) ol.setAttribute('start', String(start));
+    steps.forEach(function(s) {
+        var li = document.createElement('li');
+        li.textContent = s;
+        ol.appendChild(li);
+    });
+    bodyEl.innerHTML = '';
+    bodyEl.appendChild(ol);
+}
+
+/* create_plan：清洗后不足 2 步时后端会忽略计划模式，此时照原文显示，不冒充一个计划 */
+window._toolRenderers.create_plan = function(bodyEl, text, args, meta) {
+    if (meta && meta.isError) return false;
+    var steps = cleanPlanSteps(args && args.steps);
+    if (steps.length < 2) return false;
+    renderPlanStepList(bodyEl, steps, 1);
+    return true;
+};
+
+/* revise_plan：展示替换进来的新步骤，编号从 from_index 起；没有有效步骤（计划不变）时照原文显示 */
+window._toolRenderers.revise_plan = function(bodyEl, text, args, meta) {
+    if (meta && meta.isError) return false;
+    var steps = cleanPlanSteps(args && args.new_steps);
+    if (!steps.length) return false;
+    renderPlanStepList(bodyEl, steps, planStepIndexOf(args.from_index));
+    return true;
+};
+
 /* task_wait / task_stop 的结果：按任务报告（meta.taskReport）每个任务一行「状态词 + 代理名 + 描述」。
    纯文字，样式沿用卡片正文：不用彩色文字、图标字体或符号字符。
    点一行滚到对应的任务卡片（跨轮任务的卡片可能在很靠上的旧消息里）。
@@ -1768,7 +1835,8 @@ function formatToolArgsStr(args) {
         if (v === undefined) return 'undefined';
         if (typeof v === 'string') return v.replace(/\n/g, ' ');
         if (typeof v === 'number' || typeof v === 'boolean') return String(v);
-        if (Array.isArray(v)) return '[' + v.length + I18n.t('msg.items') + ']';
+        // 只给条数，不带本地化量词（头部固定词不走 i18n）
+        if (Array.isArray(v)) return '[' + v.length + ']';
         if (typeof v === 'object') {
             var keys = Object.keys(v);
             if (keys.length === 0) return '{}';
@@ -1804,10 +1872,11 @@ function formatToolSummary(toolName, args) {
     }
     if ((name === 'read' || name === 'write' || name === 'edit') && args.file_path) {
         var fileSummary = String(args.file_path);
-        if (name === 'read' && args.offset) {
-            fileSummary += ' · ' + args.offset;
-            if (args.limit) fileSummary += '–' + (Number(args.offset) + Number(args.limit) - 1);
-            fileSummary += ' ' + I18n.t('msg.lines');
+        // read 的行范围：L100–199；只传 offset 为 L100+；只传 limit 从第 1 行起（后端 offset 缺省为 1）
+        if (name === 'read' && (args.offset || args.limit)) {
+            var readFrom = Number(args.offset) > 0 ? Number(args.offset) : 1;
+            fileSummary += ' · L' + readFrom
+                + (Number(args.limit) > 0 ? '–' + (readFrom + Number(args.limit) - 1) : '+');
         }
         return fileSummary;
     }
@@ -1821,7 +1890,28 @@ function formatToolSummary(toolName, args) {
         if (args.path) globSummary += (globSummary ? ' · ' : '') + args.path;
         return globSummary;
     }
-    if (name === 'ls') return (args.path || '') + (args.recursive ? ' · ' + I18n.t('msg.recursive') : '');
+    if (name === 'ls') return (args.path || '') + (args.recursive ? ' · -R' : '');
+    if (name === 'create_plan') {
+        var planCount = cleanPlanSteps(args.steps).length;
+        return planCount ? formatPlanStepCount(planCount) : '';
+    }
+    if (name === 'update_plan_progress') {
+        return args.next_plan_index != null ? 'next step ' + planStepIndexOf(args.next_plan_index) : '';
+    }
+    if (name === 'revise_plan') {
+        var reviseSummary = 'from step ' + planStepIndexOf(args.from_index);
+        var reviseCount = cleanPlanSteps(args.new_steps).length;
+        if (reviseCount) reviseSummary += ' · ' + formatPlanStepCount(reviseCount);
+        return reviseSummary;
+    }
+    // task_wait / task_stop：显示完整 task_id（任务描述在展开后的任务报告里，头部不重复）
+    if (name === 'task_wait') {
+        var waitSummary = args.task_id ? String(args.task_id) : 'all tasks';
+        var waitTimeout = formatBashMillis(args.timeout_ms);
+        if (waitTimeout) waitSummary += ' · timeout ' + waitTimeout;
+        return waitSummary;
+    }
+    if (name === 'task_stop') return args.task_id ? String(args.task_id) : '';
     return formatToolArgsStr(args);
 }
 

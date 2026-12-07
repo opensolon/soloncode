@@ -667,6 +667,8 @@ body {
 .task-report-item[role="link"]:hover { background: var(--bg-hover); }
 .task-report-status, .task-report-agent { flex: none; }
 .task-report-desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* create_plan / revise_plan 展开后的步骤列表：编号用浏览器自带的 <ol> 序号，字体字号颜色沿用卡片正文 */
+.plan-step-list { margin: 0; padding-left: 2em; white-space: normal; line-height: 1.6; }
 
 .tool-lsp-panel { margin: 8px 0 0; border-top: 1px solid var(--border-color); padding-top: 8px; white-space: normal; }
 .tool-card-body.tool-body-diff .tool-lsp-panel,
