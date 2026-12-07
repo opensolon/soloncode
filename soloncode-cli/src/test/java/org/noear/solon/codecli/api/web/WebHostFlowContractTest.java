@@ -10,6 +10,8 @@ import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.host.HarnessHost;
 import org.noear.solon.ai.harness.input.HarnessInput;
+import org.noear.solon.ai.harness.extension.goal.GoalExtension;
+import org.noear.solon.ai.harness.extension.loop.LoopExtension;
 import org.noear.solon.ai.harness.extension.queue.QueueExtension;
 import org.noear.solon.ai.harness.extension.steer.SteerExtension;
 import org.noear.solon.codecli.api.web.event.WebEvent;
@@ -237,7 +239,8 @@ class WebHostFlowContractTest {
 
     @Test
     void programLabelsKeepLegacySourceNames() {
-        assertEquals("Goal", WebRunSink.programLabel("goal"));
-        assertEquals("Loop", WebRunSink.programLabel("loop"));
+        assertEquals("Goal", WebRunSink.programLabel(GoalExtension.SOURCE_GOAL));
+        assertEquals("Loop", WebRunSink.programLabel(LoopExtension.SOURCE_LOOP));
+        assertEquals(TaskTalent.SOURCE_TASK_NOTICE, WebRunSink.programLabel(TaskTalent.SOURCE_TASK_NOTICE));
     }
 }

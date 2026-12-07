@@ -55,6 +55,24 @@ class WebEventUserInputTest {
         assertEquals("MyBot", WebEvent.toSourceLabel("MyBot"));
     }
 
+    /**
+     * 后台轮次通道是程序名（goal / loop），展示为 Goal / Loop；早期写进历史的展示名直通，新旧历史显示一致。
+     * 实时事件与历史接口都经本方法，所以两条路的形态一致：source 原始通道、sourceLabel 展示名。
+     */
+    @Test
+    void programChannelsMapToLegacyLabelsForNewAndOldHistory() {
+        assertEquals(WebEvent.SOURCE_LABEL_GOAL, WebEvent.toSourceLabel("goal"));
+        assertEquals(WebEvent.SOURCE_LABEL_LOOP, WebEvent.toSourceLabel("loop"));
+        assertEquals("Goal", WebEvent.toSourceLabel("Goal"));
+        assertEquals("Loop", WebEvent.toSourceLabel("Loop"));
+        assertEquals("task_notification", WebEvent.toSourceLabel("task_notification"),
+                "任务通知仍直通：前端以此为键折叠成提示行");
+
+        WebEvent<SystemUserInputPayload> event = WebEvent.ofUserInput("执行目标", "goal");
+        assertEquals("goal", event.getPayload().getSource());
+        assertEquals("Goal", event.getPayload().getSourceLabel());
+    }
+
     /** 直通意味着不再归一大小写：传什么就显示什么，故渠道侧必须传展示态名称。 */
     @Test
     void sourceLabelPreservesCaseVerbatim() {

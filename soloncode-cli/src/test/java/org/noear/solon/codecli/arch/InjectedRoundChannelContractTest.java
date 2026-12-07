@@ -58,6 +58,35 @@ class InjectedRoundChannelContractTest {
         assertTrue(violations.isEmpty(), "下游生产代码仍依赖已删除的后台 Executor 协议：" + violations);
     }
 
+    /**
+     * 后台轮次通道只用模块常量比较（GoalExtension.SOURCE_GOAL / LoopExtension.SOURCE_LOOP / TaskTalent.SOURCE_TASK_NOTICE），
+     * 且入口不得把程序轮来源改写成展示名——否则 getProgramChannel() 在各入口取值不同，按常量比较会静默失效。
+     */
+    @Test
+    void programChannelsAreComparedByConstantsAndNotRewritten() throws IOException {
+        List<String> literals = java.util.Arrays.asList("\"goal\"", "\"loop\"", "\"task_notification\"", "\"Goal\"", "\"Loop\"");
+        List<String> violations = new ArrayList<>();
+        try (java.util.stream.Stream<Path> files = Files.walk(SRC)) {
+            for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+                for (int i = 0; i < lines.size(); i++) {
+                    String trimmed = lines.get(i).trim();
+                    if (trimmed.startsWith("*") || trimmed.startsWith("//") || trimmed.startsWith("/*")) continue;
+                    boolean channelRead = trimmed.contains("getProgramChannel()") || trimmed.contains("getOrigin().getChannel()");
+                    if (channelRead) {
+                        for (String literal : literals) {
+                            if (trimmed.contains(literal)) violations.add(file + ":" + (i + 1) + ": " + trimmed);
+                        }
+                    }
+                    if (trimmed.contains("in.origin(") && trimmed.contains("programLabel(")) {
+                        violations.add(file + ":" + (i + 1) + ": " + trimmed);
+                    }
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(), "后台轮次通道应按模块常量比较、且不得改写来源：" + violations);
+    }
+
     @Test
     void workspaceLoopConfigurationDoesNotToggleAHostExecutorFallback() throws IOException {
         String manager = new String(Files.readAllBytes(SRC.resolve("workspace/WorkspaceManager.java")), StandardCharsets.UTF_8);

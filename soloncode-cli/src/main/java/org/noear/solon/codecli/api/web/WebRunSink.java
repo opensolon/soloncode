@@ -80,7 +80,8 @@ final class WebRunSink implements RunSink {
         gate.beginStreamTurn(ctx, session);
         if (run.isProgram()) {
             // 后台输入由本轮 sink 单点上屏；不能在 HostSink.admitted 与此处各发一次。
-            gate.emitToClient(ctx, sessionId, WebEvent.ofUserInput(run.getInput().getText(), programLabel(run.getProgramChannel())));
+            // source 传原始通道、sourceLabel 由 WebEvent 转换：与历史接口下发的字段形态一致
+            gate.emitToClient(ctx, sessionId, WebEvent.ofUserInput(run.getInput().getText(), run.getProgramChannel()));
         }
     }
 
@@ -188,10 +189,8 @@ final class WebRunSink implements RunSink {
                 outcome.getUsage().getElapsedMs() / 1000, cancelText));
     }
 
-    /** 后台轮次的展示来源名（与旧版保持一致：Goal / Loop） */
+    /** 后台轮次的展示来源名（Goal / Loop；与历史接口同一处转换） */
     static String programLabel(String channel) {
-        if ("goal".equals(channel)) return "Goal";
-        if ("loop".equals(channel)) return "Loop";
-        return channel;
+        return channel == null ? null : WebEvent.toSourceLabel(channel);
     }
 }

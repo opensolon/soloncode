@@ -18,7 +18,6 @@ package org.noear.solon.codecli.api.web;
 import org.noear.snack4.ONode;
 import org.noear.solon.Solon;
 import org.noear.solon.ai.agent.AgentSession;
-import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.agent.react.intercept.HITLAction;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.HarnessResult;
@@ -105,16 +104,9 @@ public class WebGate extends SimpleWebSocketListener implements WorkspaceRuntime
                     WorkspaceContext ctx = contextOf(tenant);
                     return ctx == null ? r : WorkspaceLogRouter.withWorkspaceLogKey(ctx.getMeta().getPath(), r);
                 })
-                .input((tenant, in) -> {
-                    // 命令内部触发的任务只记录意图（分发器交给引擎二段装配），流由骨架统一发起
-                    in.commandOutputFactory(BufferedCommandOutputFactory.INSTANCE);
-                    if (in.isProgram()) {
-                        // 只有 goal / loop 的用户配置提示词允许 @子代理；框架生成的 task_notification 文本不解析提及。
-                        in.agentAware(!TaskTalent.SOURCE_TASK_NOTICE.equals(in.getOrigin().getChannel()));
-                        // 来源写进用户消息元数据（历史回放原样展示）：与实时上屏同一标签（Goal / Loop / task_notification）
-                        in.origin(InputOrigin.channel(WebRunSink.programLabel(in.getOrigin().getChannel())));
-                    }
-                })
+                // 命令内部触发的任务只记录意图（分发器交给引擎二段装配），流由骨架统一发起。
+                // 后台轮次的 @子代理 解析由产出方决定，来源保持原始通道（展示名由 WebEvent.toSourceLabel 统一转换）。
+                .input((tenant, in) -> in.commandOutputFactory(BufferedCommandOutputFactory.INSTANCE))
                 // 只接管 web / 自动化会话的后台轮次（桌面会话由桌面端执行器认领）
                 .programRuns(SessionIdOwnership::isWeb)
                 .build();

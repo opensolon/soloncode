@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.noear.solon.ai.harness.extension.goal.GoalExtension;
+import org.noear.solon.ai.harness.extension.loop.LoopExtension;
 import org.noear.solon.ai.harness.extension.steer.SteerMessage;
 import org.noear.solon.codecli.api.web.event.payload.*;
 import org.noear.solon.codecli.api.web.event.payload.UiPatchPayload;
@@ -31,6 +33,12 @@ public class WebEvent<T> implements Serializable {
      * Web 端直接输入的来源标签：前端据此隐藏来源徽标（自家输入无需标注）
      */
     public static final String SOURCE_LABEL_WEB = "Web";
+
+    /** goal 后台轮次的来源展示名 */
+    public static final String SOURCE_LABEL_GOAL = "Goal";
+
+    /** loop 后台轮次的来源展示名 */
+    public static final String SOURCE_LABEL_LOOP = "Loop";
 
     /**
      * 点分命名空间事件名，例如 "message.delta", "tool.start"
@@ -264,7 +272,11 @@ public class WebEvent<T> implements Serializable {
      * <p>直通：来源标识本身就是展示标签，仅空值归一为 {@link #SOURCE_LABEL_WEB}。该标签同时下发给
      * 实时事件（system.user_input）与历史消息接口，前端一律原样展示、不做映射也不走 i18n，
      * 因此展示文案只由调用方传入的 source 决定（渠道侧传官方英文名 "WeChat" / "Feishu" /
-     * "DingTalk" / "Loop"）。新增通道免改此处即可上屏。</p>
+     * "DingTalk"）。新增通道免改此处即可上屏。</p>
+     *
+     * <p>唯一例外是框架后台轮次：goal / loop 的来源是程序通道名（{@link GoalExtension#SOURCE_GOAL}、
+     * {@link LoopExtension#SOURCE_LOOP}），展示为 "Goal" / "Loop"。早期 Web 把展示名直接写进了历史，
+     * 已是展示名的值直通，新旧历史显示一致。</p>
      *
      * @param source 来源标识；null 或空视为 Web
      * @return 展示标签
@@ -274,16 +286,14 @@ public class WebEvent<T> implements Serializable {
             return SOURCE_LABEL_WEB;
         }
 
-        return source;
+        if (GoalExtension.SOURCE_GOAL.equals(source)) {
+            return SOURCE_LABEL_GOAL;
+        }
 
-//        switch (source.toLowerCase(Locale.ROOT)) {
-//            case "wechat": return "WeChat";
-//            case "feishu": return "Feishu";
-//            case "dingtalk": return "DingTalk";
-//            case "web": return SOURCE_LABEL_WEB;
-//            case "steer": return "Steer";
-//            case "loop": return "Loop";
-//            default: return source;
-//        }
+        if (LoopExtension.SOURCE_LOOP.equals(source)) {
+            return SOURCE_LABEL_LOOP;
+        }
+
+        return source;
     }
 }

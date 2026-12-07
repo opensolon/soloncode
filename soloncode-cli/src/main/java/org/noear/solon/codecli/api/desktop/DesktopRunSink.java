@@ -27,6 +27,7 @@ import org.noear.solon.ai.chat.prompt.Prompt;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.agent.TaskNoticeEvent;
 import org.noear.solon.ai.harness.agent.TaskTalent;
+import org.noear.solon.ai.harness.extension.goal.GoalExtension;
 import org.noear.solon.ai.harness.hitl.HitlCard;
 import org.noear.solon.ai.harness.host.HostInput;
 import org.noear.solon.ai.harness.host.HostRun;
@@ -75,7 +76,7 @@ final class DesktopRunSink implements RunSink {
         this.session = run.getSession();
         this.sessionId = run.getSessionId();
         this.socket = socket;
-        this.goal = "goal".equals(run.getProgramChannel());
+        this.goal = GoalExtension.SOURCE_GOAL.equals(run.getProgramChannel());
     }
 
     /** 本轮开始（第一次输出时，幂等） */
