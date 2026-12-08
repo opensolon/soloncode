@@ -59,13 +59,43 @@ public class MemoryPanelWebContractTest {
     }
 
     @Test
+    void keepsOriginalListStyleWithSearchAndIndexNotice() throws IOException {
+        String memory = resourceText("/static/js/app-memory.js");
+        // 原有的单栏手风琴列表：行 = 箭头 + 名称 + 作用域徽标 + 时间（不显示描述、不分组）
+        assertTrue(memory.contains("<span class=\"mem-scope-badge ' + scopeCls + '\">"));
+        assertTrue(memory.contains("it.scope === 'user' ? '' : I18n.t('memory.scopeWorkspace')"));
+        assertFalse(memory.contains("mem-row-desc") || memory.contains("mem-group"));
+        // 新建、清空在面板头部
+        assertTrue(memory.contains("if (_memNewBtn) _memNewBtn.style.display = '';"));
+        assertTrue(memory.contains("if (_memClearBtn) _memClearBtn.style.display = '';"));
+        // 搜索（文件名、名字、描述）与刷新
+        assertTrue(memory.contains("id=\"memorySearch\"") && memory.contains("id=\"memoryRefresh\""));
+        assertTrue(memory.contains("[it.path, it.name, it.description]"));
+        // 索引由模型维护：不作为条目显示；对不上时在列表上方提示并可「同步索引」
+        assertTrue(memory.contains("'/web/chat/memory/reindex'"));
+        assertTrue(memory.contains("class=\"mem-index-notice\""));
+        // 清空逐个作用域调用（接口要求 scope）
+        assertTrue(memory.contains("post('/web/chat/memory/clear', { scope: scope })"));
+        // 整理记忆填 /memory（Java 命令，后面的文字会当作补充要求）
+        String loop = resourceText("/static/js/app-loop.js");
+        assertFalse(memory.contains("/memory clean") || loop.contains("/memory clean"));
+        assertTrue(loop.contains("input.value = '/memory';"));
+    }
+
+    @Test
     void emptyStateCopy_isAvailableInEverySupportedLocale() throws IOException {
         String[] locales = {"ar", "bn", "br", "bs", "da", "de", "en", "es", "fr", "gr", "it",
                 "ja", "ko", "no", "pl", "ru", "th", "tr", "uk", "vi", "zh-CN", "zh-TW"};
         for (String locale : locales) {
             String json = resourceText("/static/i18n/" + locale + ".json");
             for (String key : new String[]{"memory.empty.title", "memory.empty.desc",
-                    "automation.empty.title", "automation.empty.desc"}) {
+                    "automation.empty.title", "automation.empty.desc",
+                    "memory.subtitle", "memory.searchPlaceholder", "memory.refresh",
+                    "memory.disabled.title", "memory.disabled.desc", "memory.noMatch",
+                    "memory.index.orphans", "memory.index.missing", "memory.index.notice",
+                    "memory.index.truncated", "memory.index.tip", "memory.index.sync", "memory.index.synced",
+                    "memory.fileName", "memory.fileNameRequired", "memory.confirmClear", "memory.cleared",
+                    "memory.scope", "memory.scopeGlobal", "memory.scopeWorkspace"}) {
                 assertTrue(json.matches("(?s).*\"" + java.util.regex.Pattern.quote(key)
                         + "\"\\s*:\\s*\"[^\"]+\".*"), locale + " missing " + key);
             }

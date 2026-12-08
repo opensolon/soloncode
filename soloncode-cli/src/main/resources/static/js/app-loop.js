@@ -228,11 +228,11 @@
         closeMoreMenus();
         var input = (typeof inChatMode !== 'undefined' && inChatMode) ? chatInput : newChatInput;
         if (!input) return;
-        input.value = '/memory clean';
+        input.value = '/memory';
         if (typeof autoResize === 'function') autoResize(input);
         input.focus();
     }
-    // 供记忆面板等模块调用（填入 /memory clean 命令，交由 Agent 整理记忆）
+    // 供记忆面板等模块调用（填入 /memory 命令，交由 Agent 整理记忆）
     window.fillMemoryText = fillMemoryText;
     $('#newChatMemoryBtn').on('click', function(e) {
         e.stopPropagation();

@@ -3814,8 +3814,7 @@ pre:hover .code-copy-btn { opacity: 1; }
     .mem-row.open .mem-caret svg { transform: rotate(90deg); }
     .mem-row-star { color: var(--accent); font-size: var(--fs-sm); font-weight: 600; flex-shrink: 0; min-width: 34px; display: inline-flex; align-items: center; gap: 2px; }
     .mem-row-star svg { display: block; flex-shrink: 0; }
-    .mem-row-key { flex: 0 1 auto; font-weight: 400; color: var(--text-primary); word-break: break-all; }
-    .mem-row-desc { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mem-row-key { flex: 1; font-weight: 400; color: var(--text-primary); word-break: break-all; }
     .mem-row-time { font-size: var(--fs-xs); color: var(--text-secondary); flex-shrink: 0; }
     /* 展开体：靠留白与 head 分区，不再画分隔线 */
     .mem-row-body { padding: 2px 14px 14px; }
@@ -3847,6 +3846,20 @@ pre:hover .code-copy-btn { opacity: 1; }
     .mem-scope-btn:not(:last-child) { border-right: 1px solid var(--border-color); }
  .mem-scope-btn.active { background: var(--accent-fill, var(--accent)); color: #fff; }
     .mem-scope-btn.active + .mem-scope-btn { border-left-color: transparent; }
+
+    /* ---- 工具栏：搜索 + 刷新 ---- */
+    .mem-toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px 4px; }
+    .mem-search { flex: 1; min-width: 0; height: 32px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: 8px; background: transparent; color: var(--text-primary); font-size: var(--fs-base); }
+    .mem-search:focus { outline: none; border-color: var(--accent); }
+    .mem-icon-btn { width: 28px; height: 28px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; transition: background 0.15s, color 0.15s; }
+    .mem-icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    /* ---- 索引提示（索引与文件对不上时才出现在列表上方） ---- */
+    .mem-index-notice { display: flex; align-items: center; gap: 6px; margin: 4px 16px 0; padding: 6px 10px; border-radius: 8px; background: rgba(245,158,11,0.08); color: #f59e0b; font-size: var(--fs-xs); }
+    .mem-index-notice > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help; }
+    .mem-index-notice svg { flex-shrink: 0; }
+    .mem-link-btn { border: none; background: transparent; color: var(--accent); font-size: var(--fs-xs); cursor: pointer; padding: 0 4px; flex-shrink: 0; }
+    .mem-link-btn:hover { text-decoration: underline; }
 
 /* ===== sidebar workspace open (全屏 Home 样式见 css/ws-home.css) ===== */
 

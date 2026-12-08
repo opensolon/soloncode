@@ -1,8 +1,10 @@
 /**
  * 心智记忆管理面板
- * 复用 centerViewer 容器在中间大面板展示：左侧条目列表 + 右侧编辑区。
- * 后端接口：/web/chat/memory/{list,get,save,remove,clear}
+ * 复用 centerViewer 容器在中间大面板展示：单栏手风琴列表（展开即编辑），顶部搜索 + 刷新。
+ * 后端接口：/web/chat/memory/{list,get,save,remove,clear,reindex}
  * 记忆是 md 文件（每条一个文件 + MEMORY.md 索引）；条目标识为 <scope>:<path>，scope 为 workspace（本项目）或 user（跨项目）。
+ * 索引 MEMORY.md 由模型维护，不作为条目显示、不在面板里编辑：增删改记忆时后端跟着改对应那一行；
+ * 索引与文件对不上时，列表上方出现一行提示，可「同步索引」增量修复。
  */
 (function () {
     'use strict';
@@ -18,20 +20,25 @@
 
     // 当前展开的 key（null 表示无展开；'__new__' 表示新建态）
     var expandedKey = null;
+    // 全部记忆条目（各作用域合并，按修改时间倒序）
     var memoryList = [];
-    // 已加载的详情缓存：key -> {content, scope}
+    // 各作用域的索引状态（来自列表接口的 groups[].index）
+    var indexGroups = [];
+    var memoryEnabled = true;
+    // 已加载的详情缓存：key -> content
     var detailCache = {};
     var NEW_KEY = '__new__';
-    // 新建时预填的文件模板（与模型写入的格式一致）
-    var NEW_TEMPLATE = '---\nname: \ndescription: \nmetadata:\n  type: user\n---\n\n';
+    // 搜索词（文件名、名字、描述）
+    var filterText = '';
+
+    var SVG_REFRESH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>';
+    var SVG_WARN = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
     function escapeHtml(s) {
         if (s == null) return '';
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-
-    var sidebar = document.querySelector('.sidebar');
 
     // ---- 中间面板显隐（参与 flex 布局：占据左侧边栏之后的整个区域，随边栏收起响应式变宽）----
     function showViewer() {
@@ -43,7 +50,7 @@
         centerViewer.style.display = 'flex';
 
         if (centerViewerLabel) centerViewerLabel.textContent = I18n.t('memory.title');
-        if (centerViewerFile) centerViewerFile.textContent = '记下重要信息，便于后续对话使用';
+        if (centerViewerFile) centerViewerFile.textContent = I18n.t('memory.subtitle');
 
         // 记忆面板 header 保留「新建」「全屏」「关闭」：显式复位 header 按钮，
         // 避免看过审查/文件详情后 MD 切换、复制按钮的显隐状态残留过来
@@ -92,44 +99,106 @@
     function openMemoryViewer() {
         showViewer();
         expandedKey = null;
+        filterText = '';
         renderShell();
         loadMemoryList();
     }
 
-    // ---- 注入面板骨架 ----
+    // ---- 注入面板骨架：搜索 + 刷新、索引提示、列表 ----
     function renderShell() {
         if (!centerViewerContent) return;
         centerViewerContent.innerHTML =
             '<div class="memory-panel">' +
+            '  <div class="mem-toolbar">' +
+            '    <input type="text" class="mem-search" id="memorySearch" placeholder="' + escapeHtml(I18n.t('memory.searchPlaceholder')) + '" />' +
+            '    <button type="button" class="mem-icon-btn" id="memoryRefresh" title="' + escapeHtml(I18n.t('memory.refresh')) + '">' + SVG_REFRESH + '</button>' +
+            '  </div>' +
+            '  <div id="memoryIndexNotice"></div>' +
             '  <div class="memory-list" id="memoryList"></div>' +
             '</div>';
+        var search = document.getElementById('memorySearch');
+        if (search) {
+            search.addEventListener('input', function () {
+                filterText = (search.value || '').trim().toLowerCase();
+                renderList(currentFilter());
+            });
+        }
+        var refresh = document.getElementById('memoryRefresh');
+        if (refresh) refresh.addEventListener('click', function () { detailCache = {}; loadMemoryList(); });
     }
 
-    // ---- 加载列表 ----
+    // ---- 加载列表（各作用域合并，按修改时间倒序）----
     function loadMemoryList() {
         fetch('/web/chat/memory/list')
             .then(function (r) { return r.json(); })
             .then(function (res) {
-                // 后端已排序：索引文件在前，其余按修改时间倒序
-                memoryList = (res && res.code === 200 && Array.isArray(res.data)) ? res.data : [];
-                renderList('');
+                var data = (res && res.code === 200 && res.data) ? res.data : null;
+                var groups = (data && Array.isArray(data.groups)) ? data.groups : [];
+                memoryEnabled = !!(data && data.enabled);
+                memoryList = [];
+                indexGroups = [];
+                groups.forEach(function (g) {
+                    (g.items || []).forEach(function (it) { memoryList.push(it); });
+                    if (g.index) indexGroups.push({ scope: g.scope, index: g.index });
+                });
+                memoryList.sort(function (a, b) {
+                    return String(b.time || '').localeCompare(String(a.time || ''));
+                });
+                renderList(currentFilter());
+                renderIndexNotice();
                 updateBadge();
             })
             .catch(function () {
                 memoryList = [];
-                renderList('');
+                indexGroups = [];
+                renderList(currentFilter());
+                renderIndexNotice();
             });
     }
 
     function updateBadge() {
         if (!memoryBadge) return;
-        var count = memoryList.filter(function (it) { return it.type !== 'index'; }).length;
-        if (count > 0) {
-            memoryBadge.textContent = count;
+        if (memoryList.length > 0) {
+            memoryBadge.textContent = memoryList.length;
             memoryBadge.style.display = '';
         } else {
             memoryBadge.style.display = 'none';
         }
+    }
+
+    function scopeName(scope) {
+        return scope === 'user' ? I18n.t('memory.scopeGlobal') : I18n.t('memory.scopeWorkspace');
+    }
+
+    // ---- 索引提示：只在索引与文件对不上时出现（每个作用域一行），可「同步索引」----
+    function renderIndexNotice() {
+        var el = document.getElementById('memoryIndexNotice');
+        if (!el) return;
+        var html = '';
+        indexGroups.forEach(function (g) {
+            var idx = g.index;
+            var parts = [];
+            if (idx.orphanTotal > 0) parts.push(I18n.t('memory.index.orphans', { n: idx.orphanTotal }));
+            if (idx.missing && idx.missing.length > 0) parts.push(I18n.t('memory.index.missing', { n: idx.missing.length }));
+            if (idx.truncated) parts.push(I18n.t('memory.index.truncated', { lines: idx.maxLines, chars: idx.maxChars }));
+            if (!parts.length) return;
+
+            var detail = [];
+            (idx.orphans || []).forEach(function (o) { detail.push('+ ' + o.path); });
+            if (idx.orphanTotal > (idx.orphans || []).length) detail.push('+ ...');
+            (idx.missing || []).forEach(function (p) { detail.push('- ' + p); });
+            var tip = I18n.t('memory.index.tip') + (detail.length ? '\n\n' + detail.join('\n') : '');
+            var fixable = idx.orphanTotal > 0 || (idx.missing && idx.missing.length > 0);
+
+            html += '<div class="mem-index-notice">' + SVG_WARN +
+                '<span title="' + escapeHtml(tip) + '">' + escapeHtml(I18n.t('memory.index.notice', { scope: scopeName(g.scope), issues: parts.join(' · ') })) + '</span>' +
+                (fixable ? '<button type="button" class="mem-link-btn mem-index-sync" data-scope="' + escapeHtml(g.scope) + '">' + escapeHtml(I18n.t('memory.index.sync')) + '</button>' : '') +
+                '</div>';
+        });
+        el.innerHTML = html;
+        Array.prototype.forEach.call(el.querySelectorAll('.mem-index-sync'), function (btn) {
+            btn.addEventListener('click', function () { syncIndex(btn.getAttribute('data-scope')); });
+        });
     }
 
     // ---- 渲染列表（手风琴，单栏全宽）----
@@ -137,12 +206,19 @@
         var listEl = document.getElementById('memoryList');
         if (!listEl) return;
 
+        if (!memoryEnabled) {
+            listEl.innerHTML = '<div class="panel-list-empty">' +
+                '<div class="panel-list-empty-title">' + escapeHtml(I18n.t('memory.disabled.title')) + '</div>' +
+                '<div class="panel-list-empty-desc">' + escapeHtml(I18n.t('memory.disabled.desc')) + '</div></div>';
+            return;
+        }
+
         var items = memoryList;
         if (filter) {
-            var f = filter.toLowerCase();
             items = memoryList.filter(function (it) {
-                return String(it.name || '').toLowerCase().indexOf(f) >= 0
-                    || String(it.description || '').toLowerCase().indexOf(f) >= 0;
+                return [it.path, it.name, it.description].some(function (v) {
+                    return String(v || '').toLowerCase().indexOf(filter) >= 0;
+                });
             });
         }
 
@@ -155,8 +231,8 @@
 
         if (items.length === 0 && expandedKey !== NEW_KEY) {
             listEl.innerHTML = '<div class="panel-list-empty">' +
-                '<div class="panel-list-empty-title">' + escapeHtml(I18n.t('memory.empty.title')) + '</div>' +
-                '<div class="panel-list-empty-desc">' + escapeHtml(I18n.t('memory.empty.desc')) + '</div></div>';
+                '<div class="panel-list-empty-title">' + escapeHtml(I18n.t(filter ? 'memory.noMatch' : 'memory.empty.title')) + '</div>' +
+                (filter ? '' : '<div class="panel-list-empty-desc">' + escapeHtml(I18n.t('memory.empty.desc')) + '</div>') + '</div>';
             return;
         }
 
@@ -169,46 +245,44 @@
         bindRows(listEl);
     }
 
+    function displayName(path) {
+        return path && path.slice(-3) === '.md' ? path.slice(0, -3) : (path || '');
+    }
+
     // ---- 单行 HTML（收起头 + 可选展开体）----
     function rowHtml(it, isOpen, isNew) {
-        var keyText = isNew ? I18n.t('memory.newMemory') : escapeHtml(it.name || it.path || it.key);
-        var typeText = isNew ? '' : escapeHtml(it.type || '');
+        var keyText = isNew ? I18n.t('memory.newMemory') : escapeHtml(displayName(it.path));
         var caret = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 4 10 8 6 12"></polyline></svg>';
         var openCls = isOpen ? ' open' : '';
         var dataKey = isNew ? NEW_KEY : escapeHtml(it.key);
 
-        var scopeLabel = isNew ? '' : (it.scope === 'user' ? I18n.t('memory.scopeGlobal') : I18n.t('memory.scopeWorkspace'));
+        var scopeLabel = it.scope === 'user' ? '' : I18n.t('memory.scopeWorkspace');
         var scopeCls = it.scope === 'user' ? '' : 'mem-scope-workspace';
-        var desc = (!isNew && it.description) ? '<span class="mem-row-desc">' + escapeHtml(it.description) + '</span>' : '';
 
         var head =
             '<div class="mem-row-head" data-key="' + dataKey + '">' +
             '  <span class="mem-caret">' + caret + '</span>' +
-            (typeText ? '  <span class="mem-row-star">' + typeText + '</span>' : '') +
-            '  <span class="mem-row-key">' + keyText + '</span>' + desc +
-            '  <span class="mem-scope-badge ' + scopeCls + '">' + scopeLabel + '</span>' +
+            '  <span class="mem-row-key"' + (isNew ? '' : ' title="' + escapeHtml(it.path) + '"') + '>' + keyText + '</span>' +
+            '  <span class="mem-scope-badge ' + scopeCls + '">' + (isNew ? '' : scopeLabel) + '</span>' +
             '  <span class="mem-row-time">' + escapeHtml(it.time || '') + '</span>' +
             '</div>';
 
         var body = '';
         if (isOpen) {
-            body = editorHtml(dataKey, isNew);
+            body = editorHtml(it, isNew);
         }
 
         return '<div class="mem-row' + openCls + '" data-key="' + dataKey + '">' + head + body + '</div>';
     }
 
-    // ---- 展开体：编辑表单 ----
-    function editorHtml(dataKey, isNew) {
-        // 内容从缓存取（loadDetail 已异步填充），未命中先留空占位
-        var cached = detailCache[dataKey] || {};
-        var content = isNew ? NEW_TEMPLATE : (cached.content != null ? cached.content : '');
-        var item = isNew ? null : findItem(dataKey);
-        var keyVal = isNew ? '' : (item ? item.path : dataKey);
+    // ---- 展开体：编辑表单（文件名 + 作用域 + 正文；frontmatter 元信息不显示，由后端保留或生成）----
+    function editorHtml(it, isNew) {
+        var content = isNew ? '' : (detailCache[it.key] != null ? detailCache[it.key] : '');
+        var keyVal = isNew ? '' : (it.path || '');
         var keyReadonly = isNew ? '' : 'readonly';
 
-        // scope：新建时可选（默认本项目），已有条目所在目录固定
-        var currentScope = isNew ? 'workspace' : ((item && item.scope) || cached.scope || 'workspace');
+        // scope：新建时可选（默认工作区），已有条目所在目录固定
+        var currentScope = isNew ? 'workspace' : (it.scope || 'workspace');
         var userActive = currentScope === 'user' ? ' active' : '';
         var wsActive = currentScope !== 'user' ? ' active' : '';
         var scopeDisabled = isNew ? '' : ' disabled';
@@ -222,7 +296,7 @@
         return '<div class="mem-row-body">' +
             '  <div class="mem-form">' +
             '    <div class="mem-form-row">' +
-            '      <label class="mem-field mem-field-key"><span>Key</span>' +
+            '      <label class="mem-field mem-field-key"><span>' + I18n.t('memory.fileName') + '</span>' +
             '        <input type="text" class="mem-key" value="' + escapeHtml(keyVal) + '" ' + keyReadonly + ' placeholder="' + I18n.t('memory.keyPlaceholder') + '" /></label>' +
             scopeField +
             '    </div>' +
@@ -231,7 +305,6 @@
             '    <div class="mem-actions">' +
             '      <button class="memory-btn memory-btn-primary memory-save">' + I18n.t('common.save') + '</button>' +
             (isNew ? '      <button class="memory-btn memory-cancel">' + I18n.t('common.cancel') + '</button>' : '      <button class="memory-btn memory-btn-danger memory-del">' + SVG_TRASH + ' ' + I18n.t('common.delete') + '</button>') +
-            '' +
             '    </div>' +
             '  </div>' +
             '</div>';
@@ -251,9 +324,9 @@
             Array.prototype.forEach.call(scopeBtns, function (btn) {
                 btn.addEventListener('click', function (e) {
                     e.stopPropagation();
+                    if (btn.disabled) return;
                     var parent = btn.parentElement;
                     parent.querySelectorAll('.mem-scope-btn').forEach(function (b) { b.classList.remove('active'); });
-                    if (btn.disabled) return;
                     btn.classList.add('active');
                 });
             });
@@ -292,10 +365,7 @@
             .then(function (r) { return r.json(); })
             .then(function (res) {
                 if (res && res.code === 200 && res.data) {
-                    detailCache[key] = {
-                        content: res.data.content,
-                        scope: res.data.scope || 'workspace'
-                    };
+                    detailCache[key] = res.data.content;
                     // 若仍处于展开态，回填内容
                     if (expandedKey === key) fillOpenRow(key);
                 }
@@ -308,16 +378,8 @@
         if (!listEl) return;
         var row = listEl.querySelector('.mem-row.open[data-key="' + cssEscape(key) + '"]');
         if (!row) return;
-        var d = detailCache[key] || {};
         var ta = row.querySelector('.mem-content');
-        if (ta && d.content != null) ta.value = d.content;
-        // 异步回填 scope 按钮状态（后端返回后修正默认显示）
-        if (d.scope) {
-            var scopeBtns = row.querySelectorAll('.mem-scope-btn');
-            Array.prototype.forEach.call(scopeBtns, function (b) {
-                b.classList.toggle('active', b.getAttribute('data-scope') === d.scope);
-            });
-        }
+        if (ta && detailCache[key] != null) ta.value = detailCache[key];
     }
 
     function findItem(key) {
@@ -332,7 +394,7 @@
     }
 
     function currentFilter() {
-        return '';
+        return filterText;
     }
 
     function memToast(msg, isError) {
@@ -344,6 +406,27 @@
         }
     }
 
+    function confirmThen(message, title, action) {
+        if (typeof layer !== 'undefined' && layer.confirm) {
+            layer.confirm(message, { title: title, btn: [I18n.t('common.delete'), I18n.t('common.cancel')], icon: 3, offset: '120px' }, function (index) {
+                layer.close(index);
+                action();
+            });
+        } else if (window.confirm(message)) {
+            action();
+        }
+    }
+
+    function post(url, params) {
+        var form = new URLSearchParams();
+        Object.keys(params).forEach(function (k) { form.append(k, params[k]); });
+        return fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: form.toString()
+        }).then(function (r) { return r.json(); });
+    }
+
     // ---- 保存 ----
     function saveMemory(row) {
         var rowKey = row.getAttribute('data-key');
@@ -351,32 +434,20 @@
         var name = (row.querySelector('.mem-key').value || '').trim();
         var content = (row.querySelector('.mem-content').value || '').trim();
         var scopeBtn = row.querySelector('.mem-scope-btn.active');
-        var scope = scopeBtn ? scopeBtn.getAttribute('data-scope') : null;
+        var scope = scopeBtn ? scopeBtn.getAttribute('data-scope') : 'workspace';
 
-        if (!name) { memToast(I18n.t('memory.keyRequired'), true); return; }
+        if (isNew && !name) { memToast(I18n.t('memory.fileNameRequired'), true); return; }
         if (!content) { memToast(I18n.t('memory.contentRequired'), true); return; }
 
-        var form = new URLSearchParams();
-        if (isNew) {
-            form.append('name', name);
-            if (scope) form.append('scope', scope);
-        } else {
-            form.append('key', rowKey);
-        }
-        form.append('content', content);
-
-        fetch('/web/chat/memory/save', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: form.toString()
-        })
-            .then(function (r) { return r.json(); })
+        var params = isNew ? { name: name, scope: scope, content: content } : { key: rowKey, content: content };
+        post('/web/chat/memory/save', params)
             .then(function (res) {
                 if (res && res.code === 200) {
                     var savedKey = (res.data && res.data.key) || rowKey;
-                    detailCache[savedKey] = { content: content, scope: scope || 'workspace' };
+                    delete detailCache[savedKey];
                     expandedKey = savedKey;
                     loadMemoryList();
+                    loadDetail(savedKey);
                     memToast(I18n.t('toast.saveSuccess'), false);
                 } else {
                     memToast((res && res.description) || I18n.t('toast.saveFailed'), true);
@@ -388,35 +459,35 @@
     // ---- 删除 ----
     function removeMemory(key) {
         if (!key || key === NEW_KEY) return;
-
-        var doRemove = function () {
-            var form = new URLSearchParams();
-            form.append('key', key);
-
-            fetch('/web/chat/memory/remove', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: form.toString()
-            })
-                .then(function (r) { return r.json(); })
+        var path = (findItem(key) || {}).path || key;
+        confirmThen(I18n.t('memory.confirmDelete', { key: path }), I18n.t('memory.confirmDeleteTitle'), function () {
+            post('/web/chat/memory/remove', { key: key })
                 .then(function (res) {
                     if (res && res.code === 200) {
                         delete detailCache[key];
                         expandedKey = null;
                         loadMemoryList();
+                    } else {
+                        memToast((res && res.description) || I18n.t('toast.operateFailed'), true);
                     }
                 })
                 .catch(function () {});
-        };
+        });
+    }
 
-        if (typeof layer !== 'undefined' && layer.confirm) {
-            layer.confirm(I18n.t('memory.confirmDelete', {key: (findItem(key) || {}).path || key}), { title: I18n.t('memory.confirmDeleteTitle'), btn: [I18n.t('common.delete'), I18n.t('common.cancel')], icon: 3, offset: '120px' }, function (index) {
-                layer.close(index);
-                doRemove();
-            });
-        } else if (window.confirm(I18n.t('memory.confirmDelete', {key: (findItem(key) || {}).path || key}))) {
-            doRemove();
-        }
+    // ---- 同步索引：增量修复（补上漏写的文件、去掉指向已删文件的行；模型写的行原样保留）----
+    function syncIndex(scope) {
+        post('/web/chat/memory/reindex', { scope: scope })
+            .then(function (res) {
+                if (res && res.code === 200) {
+                    var d = res.data || {};
+                    memToast(I18n.t('memory.index.synced', { added: d.added || 0, removed: d.removed || 0 }), false);
+                    loadMemoryList();
+                } else {
+                    memToast((res && res.description) || I18n.t('toast.operateFailed'), true);
+                }
+            })
+            .catch(function (e) { memToast(I18n.t('toast.operateFailed') + ': ' + e.message, true); });
     }
 
     // ---- 绑定导航按钮 ----
@@ -436,7 +507,7 @@
         centerViewerMemNew.addEventListener('click', function () { startCreate(); });
     }
 
-    // header 「整理记忆」按钮：关闭面板并填入 /memory clean 命令，交由 Agent 执行整理
+    // header 「整理记忆」按钮：关闭面板并填入 /memory 命令，交由 Agent 执行整理
     var centerViewerMemOrganize = document.getElementById('centerViewerMemOrganize');
     if (centerViewerMemOrganize) {
         centerViewerMemOrganize.addEventListener('click', function () {
@@ -445,41 +516,37 @@
                 window.fillMemoryText();
             } else {
                 var input = (typeof inChatMode !== 'undefined' && inChatMode) ? chatInput : newChatInput;
-                if (input) { input.value = '/memory clean'; input.focus(); }
+                if (input) { input.value = '/memory'; input.focus(); }
             }
         });
     }
 
-    // header 「清空记忆」按钮：确认后调用后端 clear 接口
+    // header 「清空记忆」按钮：确认后逐个作用域清空（含跨项目记忆，确认框里写明）
     var centerViewerMemClear = document.getElementById('centerViewerMemClear');
     if (centerViewerMemClear) {
         centerViewerMemClear.addEventListener('click', function () {
-            if (!memoryList.length) { memToast(I18n.t('memory.empty'), false); return; }
-
-            var doClear = function () {
-                fetch('/web/chat/memory/clear', { method: 'POST' })
-                    .then(function (r) { return r.json(); })
-                    .then(function (res) {
-                        if (res && res.code === 200) {
-                            detailCache = {};
-                            expandedKey = null;
-                            loadMemoryList();
-                            memToast(I18n.t('memory.confirmClearTitle') + ' ✓', false);
-                        } else {
-                            memToast((res && res.description) || I18n.t('toast.operateFailed'), true);
-                        }
-                    })
-                    .catch(function (e) { memToast(I18n.t('toast.saveFailed') + ': ' + e.message, true); });
-            };
-
-            if (typeof layer !== 'undefined' && layer.confirm) {
-                layer.confirm(I18n.t('memory.confirmClear'), { title: I18n.t('memory.confirmClearTitle'), btn: [I18n.t('common.delete'), I18n.t('common.cancel')], icon: 3, offset: '120px' }, function (index) {
-                    layer.close(index);
-                    doClear();
-                });
-            } else if (window.confirm(I18n.t('memory.confirmClear'))) {
-                doClear();
+            if (!memoryList.length && !indexGroups.some(function (g) { return g.index && g.index.exists; })) {
+                memToast(I18n.t('memory.empty.title'), false);
+                return;
             }
+            confirmThen(I18n.t('memory.confirmClear'), I18n.t('memory.confirmClearTitle'), function () {
+                var scopes = indexGroups.map(function (g) { return g.scope; });
+                var chain = Promise.resolve();
+                var failed = null;
+                scopes.forEach(function (scope) {
+                    chain = chain.then(function () {
+                        return post('/web/chat/memory/clear', { scope: scope }).then(function (res) {
+                            if (!res || res.code !== 200) failed = (res && res.description) || I18n.t('toast.operateFailed');
+                        });
+                    });
+                });
+                chain.then(function () {
+                    detailCache = {};
+                    expandedKey = null;
+                    loadMemoryList();
+                    if (failed) memToast(failed, true); else memToast(I18n.t('memory.cleared'), false);
+                }).catch(function (e) { memToast(I18n.t('toast.operateFailed') + ': ' + e.message, true); });
+            });
         });
     }
     // Esc 关闭时一并清理
