@@ -398,9 +398,8 @@ public class AgentSettings implements Serializable {
         target.setModelRetries(source.getModelRetries());
         target.setBashAsyncEnabled(source.isBashAsyncEnabled());
         target.setMemoryEnabled(source.isMemoryEnabled());
-        target.setMemoryRelevanceCount(source.getMemoryRelevanceCount());
-        target.setMemoryPriorityCount(source.getMemoryPriorityCount());
-        target.setMemorySummaryLength(source.getMemorySummaryLength());
+        target.setMemoryExtractEnabled(source.isMemoryExtractEnabled());
+        target.setMemoryExtractModel(source.getMemoryExtractModel());
         target.setOpenApiEnabled(source.isOpenApiEnabled());
         target.setUserAgent(source.getUserAgent());
         target.setHitlEnabled(source.isHitlEnabled());

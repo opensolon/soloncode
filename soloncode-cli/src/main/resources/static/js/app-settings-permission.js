@@ -15,6 +15,7 @@
                 { id: 'read', name: 'read', desc: I18n.t('permission.tool.read'), risk: 'low' },
                 { id: 'write', name: 'write', desc: I18n.t('permission.tool.write'), risk: 'low' },
                 { id: 'edit', name: 'edit', desc: I18n.t('permission.tool.edit'), risk: 'low' },
+                { id: 'rm', name: 'rm', desc: I18n.t('permission.tool.rm'), risk: 'low' },
                 { id: 'grep', name: 'grep', desc: I18n.t('permission.tool.grep'), risk: 'low' },
                 { id: 'glob', name: 'glob', desc: I18n.t('permission.tool.glob'), risk: 'low' },
                 { id: 'ls', name: 'ls', desc: I18n.t('permission.tool.ls'), risk: 'low' }

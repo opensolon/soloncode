@@ -40,12 +40,10 @@ public class GeneralGroupDo implements Serializable {
     private boolean bashAsyncEnabled = false;
     //启用心智记忆
     private boolean memoryEnabled = true;
-    //心智记忆-语义匹配条数（按对话内容匹配的记忆条数）
-    private int memoryRelevanceCount = 6;
-    //心智记忆-重要度兜底条数（按重要度兜底的记忆条数）
-    private int memoryPriorityCount = 5;
-    //心智记忆-摘要长度（记忆摘要的截断字符数）
-    private int memorySummaryLength = 80;
+    //心智记忆-每轮结束后后台自动提取（每轮多一次模型调用，缺省关）
+    private boolean memoryExtractEnabled = false;
+    //心智记忆-后台提取用的模型（为空时用缺省模型）
+    private String memoryExtractModel;
 
     //是否接入 OpenAPI 服务
     private boolean openApiEnabled = true;

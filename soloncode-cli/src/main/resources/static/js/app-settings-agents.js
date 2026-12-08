@@ -19,6 +19,7 @@
             { id: 'read', name: 'read', get desc() { return I18n.t('agents.tool.read'); } },
             { id: 'write', name: 'write', get desc() { return I18n.t('agents.tool.write'); } },
             { id: 'edit', name: 'edit', get desc() { return I18n.t('agents.tool.edit'); } },
+            { id: 'rm', name: 'rm', get desc() { return I18n.t('agents.tool.rm'); } },
             { id: 'grep', name: 'grep', get desc() { return I18n.t('agents.tool.grep'); } },
             { id: 'glob', name: 'glob', get desc() { return I18n.t('agents.tool.glob'); } },
             { id: 'ls', name: 'ls', get desc() { return I18n.t('agents.tool.ls'); } }

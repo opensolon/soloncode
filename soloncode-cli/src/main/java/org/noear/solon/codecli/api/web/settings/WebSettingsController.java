@@ -272,9 +272,8 @@ public class WebSettingsController extends BaseSettingsController {
             engine.setIgnoreRules(WorkspaceManager.resolveIgnoreRules(g));
             engine.setBashAsyncEnabled(g.isBashAsyncEnabled());
             engine.setMemoryEnabled(g.isMemoryEnabled());
-            engine.setMemoryRelevanceCount(g.getMemoryRelevanceCount());
-            engine.setMemoryPriorityCount(g.getMemoryPriorityCount());
-            engine.setMemorySummaryLength(g.getMemorySummaryLength());
+            engine.setMemoryExtractEnabled(g.isMemoryExtractEnabled());
+            engine.setMemoryExtractModel(g.getMemoryExtractModel());
             engine.setSubagentEnabled(g.isSubagentEnabled());
             // 技能自动发现：下一轮生效（关闭时只提供会话选中或智能体声明的技能）
             engine.setSkillDiscoveryEnabled(g.isSkillDiscoveryEnabled());

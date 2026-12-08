@@ -752,14 +752,6 @@ public class AcpLinkTest {
     }
 
     @Test
-    @DisplayName("isInternalTool: memory_ 前缀 → true")
-    void isInternalTool_memory() {
-        assertTrue(invokeIsInternalTool("memory_extract"));
-        assertTrue(invokeIsInternalTool("memory_search"));
-        assertTrue(invokeIsInternalTool("memory_recall"));
-    }
-
-    @Test
     @DisplayName("isInternalTool: goal_ 前缀 → true")
     void isInternalTool_goal() {
         assertTrue(invokeIsInternalTool("goal_create"));

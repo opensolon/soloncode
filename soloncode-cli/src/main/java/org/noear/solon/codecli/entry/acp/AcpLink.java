@@ -1251,6 +1251,8 @@ public class AcpLink implements Runnable {
             case TerminalTalent.TOOL_WRITE:
             case TerminalTalent.TOOL_EDIT:
                 return AcpSchema.ToolKind.EDIT;
+            case TerminalTalent.TOOL_RM:
+                return AcpSchema.ToolKind.DELETE;
             case "grep":
             case "glob":
             case "ls":

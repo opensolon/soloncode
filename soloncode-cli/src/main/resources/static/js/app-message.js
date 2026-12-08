@@ -1908,7 +1908,7 @@ function formatToolSummary(toolName, args) {
             return bashSummary;
         }
     }
-    if ((name === 'read' || name === 'write' || name === 'edit') && args.file_path) {
+    if ((name === 'read' || name === 'write' || name === 'edit' || name === 'rm') && args.file_path) {
         var fileSummary = String(args.file_path);
         // read 的行范围：L100–199；只传 offset 为 L100+；只传 limit 从第 1 行起（后端 offset 缺省为 1）
         if (name === 'read' && (args.offset || args.limit)) {

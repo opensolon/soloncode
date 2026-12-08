@@ -859,10 +859,12 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .compressionDefaultContextLength(resolveCompressionDefaultContextLength(wsSettings.getGeneral().getModelDefaultContextLength()))
                 .compressionThreshold(wsSettings.getGeneral().getCompressionThresholdPercent() / 100.0D)
                 .memoryEnabled(wsSettings.getGeneral().isMemoryEnabled())
-                .memoryRelevanceCount(wsSettings.getGeneral().getMemoryRelevanceCount())
-                .memoryPriorityCount(wsSettings.getGeneral().getMemoryPriorityCount())
-                .memorySummaryLength(wsSettings.getGeneral().getMemorySummaryLength())
-                .memoryProvider(new MemoryProvider())
+                // 记忆：本工作区 <workspace>/<harnessHome>memory（模型看到的是 @workspace-memory），
+                // 跨项目 /Users/noear/<harnessHome>memory（@user-memory）；旧数据由 MemoryProvider 在打开时原地迁移为新格式
+                .memoryWorkspaceSource(MemoryProvider.workspaceSource(workspacePath))
+                .memoryUserSource(MemoryProvider.userSource())
+                .memoryExtractEnabled(wsSettings.getGeneral().isMemoryExtractEnabled())
+                .memoryExtractModel(wsSettings.getGeneral().getMemoryExtractModel())
                 .sandboxEnabled(wsSettings.getGeneral().isSandboxMode())
                 .sandboxAllowUserHome(wsSettings.getGeneral().isSandboxAllowUserHome())
                 .sandboxSystemRestrict(wsSettings.getGeneral().isSandboxSystemRestrict())

@@ -38,6 +38,7 @@ import org.noear.solon.net.websocket.listener.SimpleWebSocketListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Map;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -77,10 +78,11 @@ public class WsGate extends SimpleWebSocketListener {
      * bash_start 与 bash 同样是执行命令，按 bash 审批（否则开启异步命令会话后可绕过）。
      */
     final HITLInterceptor desktopHitlInterceptor = new HITLInterceptor()
-            .onTool("write", (trace, args) -> desktopApprovalReason(trace, "write"))
-            .onTool("edit", (trace, args) -> desktopApprovalReason(trace, "edit"))
-            .onTool("bash", (trace, args) -> desktopApprovalReason(trace, "bash"))
-            .onTool("bash_start", (trace, args) -> desktopApprovalReason(trace, "bash"));
+            .onTool("write", (trace, args) -> desktopApprovalReason(trace, "write", args))
+            .onTool("edit", (trace, args) -> desktopApprovalReason(trace, "edit", args))
+            .onTool("rm", (trace, args) -> desktopApprovalReason(trace, "rm", args))
+            .onTool("bash", (trace, args) -> desktopApprovalReason(trace, "bash", args))
+            .onTool("bash_start", (trace, args) -> desktopApprovalReason(trace, "bash", args));
 
     final HarnessEngine engine;
     final AgentSettings agentSettings;
@@ -417,11 +419,11 @@ public class WsGate extends SimpleWebSocketListener {
         return true;
     }
 
-    private String desktopApprovalReason(ReActTrace trace, String toolName) {
+    private String desktopApprovalReason(ReActTrace trace, String toolName, Map<String, Object> args) {
         AgentSession session = trace == null ? null : trace.getSession();
         Object configuredMode = session == null ? null : session.attrs().get(DesktopRunSink.SESSION_ATTR_RUN_MODE);
         String runMode = DesktopRunModes.normalize(configuredMode == null ? null : String.valueOf(configuredMode));
-        if (!DesktopRunModes.requiresApproval(runMode, toolName)) {
+        if (!DesktopRunModes.requiresApproval(runMode, toolName, args)) {
             return null;
         }
         if ("bash".equals(toolName)) {
@@ -438,5 +440,10 @@ public class WsGate extends SimpleWebSocketListener {
     /** 兼容入口：是否需要桌面审批（原 WsGate.requiresDesktopApproval）。 */
     static boolean requiresDesktopApproval(String mode, String toolName) {
         return DesktopRunModes.requiresApproval(mode, toolName);
+    }
+
+    /** 带参数的判定：记忆目录（@workspace-memory / @user-memory）的写入与删除免审批。 */
+    static boolean requiresDesktopApproval(String mode, String toolName, Map<String, Object> args) {
+        return DesktopRunModes.requiresApproval(mode, toolName, args);
     }
 }

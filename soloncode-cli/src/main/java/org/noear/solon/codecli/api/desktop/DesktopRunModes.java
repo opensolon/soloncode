@@ -15,6 +15,10 @@
  */
 package org.noear.solon.codecli.api.desktop;
 
+import org.noear.solon.ai.talents.memory.MemoryScope;
+
+import java.util.Map;
+
 /**
  * 桌面端运行模式的纯函数规则集。
  *
@@ -46,6 +50,19 @@ final class DesktopRunModes {
             return "default".equals(normalizedMode);
         }
         return "default".equals(normalizedMode)
-                && ("write".equals(toolName) || "edit".equals(toolName));
+                && ("write".equals(toolName) || "edit".equals(toolName) || "rm".equals(toolName));
+    }
+
+    /**
+     * 带参数的判定：记忆目录（{@code @workspace-memory} / {@code @user-memory}）由模型自行维护，写入与删除免审批。
+     *
+     * <p>这是本产品的决定（ZCode 默认模式下每次写记忆都要审批）：记忆靠模型主动维护，每次都弹审批会让它放弃记录。</p>
+     */
+    static boolean requiresApproval(String mode, String toolName, Map<String, Object> args) {
+        if (!requiresApproval(mode, toolName)) {
+            return false;
+        }
+        Object path = args == null ? null : args.get("file_path");
+        return !(path instanceof String && MemoryScope.of((String) path) != null);
     }
 }

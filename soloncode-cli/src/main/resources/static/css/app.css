@@ -3814,7 +3814,8 @@ pre:hover .code-copy-btn { opacity: 1; }
     .mem-row.open .mem-caret svg { transform: rotate(90deg); }
     .mem-row-star { color: var(--accent); font-size: var(--fs-sm); font-weight: 600; flex-shrink: 0; min-width: 34px; display: inline-flex; align-items: center; gap: 2px; }
     .mem-row-star svg { display: block; flex-shrink: 0; }
-    .mem-row-key { flex: 1; font-weight: 400; color: var(--text-primary); word-break: break-all; }
+    .mem-row-key { flex: 0 1 auto; font-weight: 400; color: var(--text-primary); word-break: break-all; }
+    .mem-row-desc { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mem-row-time { font-size: var(--fs-xs); color: var(--text-secondary); flex-shrink: 0; }
     /* 展开体：靠留白与 head 分区，不再画分隔线 */
     .mem-row-body { padding: 2px 14px 14px; }

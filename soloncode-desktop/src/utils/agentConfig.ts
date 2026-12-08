@@ -4,6 +4,7 @@ export const AGENT_TOOL_OPTIONS = [
   { id: 'read', label: '读取文件', description: '查看文件内容' },
   { id: 'write', label: '写入文件', description: '创建或覆盖文件' },
   { id: 'edit', label: '编辑文件', description: '修改已有文件' },
+  { id: 'rm', label: '删除文件', description: '删除文件或目录' },
   { id: 'bash', label: 'Bash', description: '执行终端命令' },
   { id: 'codesearch', label: '代码搜索', description: '搜索工作区代码' },
   { id: 'websearch', label: '网络搜索', description: '检索公开网页' },

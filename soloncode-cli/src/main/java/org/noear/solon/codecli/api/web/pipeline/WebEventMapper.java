@@ -16,8 +16,6 @@ import org.noear.solon.ai.chat.event.ChatEventType;
 import org.noear.solon.ai.harness.agent.TaskNoticeEvent;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.agent.TaskWrapEvent;
-import org.noear.solon.ai.talents.memory.MemoryTalent;
-import org.noear.solon.ai.harness.extension.goal.GoalTalent;
 import org.noear.solon.ai.harness.extension.steer.SteerAppliedEvent;
 import org.noear.solon.ai.harness.extension.steer.SteerDroppedEvent;
 import org.noear.solon.codecli.api.web.WebStreamBuilder;

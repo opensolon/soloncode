@@ -857,18 +857,19 @@
                                             <span class="toggle-slider"></span>
                                         </label>
                                     </div>
+                                    <div class="general-toggle-row" style="margin-top: 12px;">
+                                        <div class="general-toggle-info">
+                                            <span class="general-toggle-desc" data-i18n="general.memory.extractDesc">每轮对话结束后在后台自动提取记忆（每轮多一次模型调用）</span>
+                                        </div>
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="generalMemoryExtractEnabled"/>
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                    </div>
                                     <div class="general-field-row" style="margin-top: 12px;">
                                         <div class="general-field">
-                                            <label class="general-field-label" data-i18n="general.memory.relevanceCount">语义匹配条数</label>
-                                         <input type="text" inputmode="numeric" class="general-input" id="generalMemoryRelevanceCount" placeholder="6（默认）" data-i18n-placeholder="general.memory.relevanceCountPlaceholder"/>
-                                        </div>
-                                        <div class="general-field">
-                                            <label class="general-field-label" data-i18n="general.memory.priorityCount">重要加载条数</label>
-                                         <input type="text" inputmode="numeric" class="general-input" id="generalMemoryPriorityCount" placeholder="5（默认）" data-i18n-placeholder="general.memory.priorityCountPlaceholder"/>
-                                        </div>
-                                        <div class="general-field">
-                                            <label class="general-field-label" data-i18n="general.memory.summaryLength">摘要控制长度</label>
-                                         <input type="text" inputmode="numeric" class="general-input" id="generalMemorySummaryLength" placeholder="80（默认）" data-i18n-placeholder="general.memory.summaryLengthPlaceholder"/>
+                                            <label class="general-field-label" data-i18n="general.memory.extractModel">提取用模型</label>
+                                            <input type="text" class="general-input" id="generalMemoryExtractModel" placeholder="留空用默认模型" data-i18n-placeholder="general.memory.extractModelPlaceholder"/>
                                         </div>
                                     </div>
                                 </div>

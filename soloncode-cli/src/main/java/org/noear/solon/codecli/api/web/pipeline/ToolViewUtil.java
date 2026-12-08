@@ -15,7 +15,6 @@
  */
 package org.noear.solon.codecli.api.web.pipeline;
 
-import org.noear.solon.ai.talents.memory.MemoryTalent;
 import org.noear.solon.ai.harness.extension.goal.GoalTalent;
 import org.noear.solon.codecli.util.TaskToolView;
 import org.noear.solon.core.util.Assert;
@@ -58,11 +57,10 @@ public final class ToolViewUtil {
      * task / task_start：带子任务索引的换成子过程卡片，没有索引的退化为一张普通工具卡展示其产出。
      * task_wait / task_stop 两条路径都出卡片（结果都按 {@link TaskToolView#textOf} 换成摘要）。</p>
      *
-     * <p>memory/goal 属于系统侧动作，两条路径下都不展示。</p>
+     * <p>goal 属于系统侧动作，两条路径下都不展示（记忆用通用文件工具，照常展示）。</p>
      */
     public static boolean isReplayHidden(String toolName) {
         return Assert.isEmpty(toolName) ||
-                MemoryTalent.isMemoryTool(toolName) ||
                 GoalTalent.isGoalTool(toolName);
     }
 

@@ -165,9 +165,9 @@ public class LastTraceServiceTest {
     @Test
     public void system_tool_should_be_filtered() {
         ReActTrace trace = new ReActTrace();
-        ToolCall call = new ToolCall("0", "call_1", "memory_extract", "{}", new HashMap<>());
+        ToolCall call = new ToolCall("0", "call_1", "goal_create", "{}", new HashMap<>());
         trace.getWorkingMemory().addMessage(newToolCallMessage(null, call));
-        trace.getWorkingMemory().addMessage(ChatMessage.ofTool("done", "memory_extract", "call_1"));
+        trace.getWorkingMemory().addMessage(ChatMessage.ofTool("done", "goal_create", "call_1"));
 
         Map<String, Object> data = service.buildLastTrace(newSession(trace), false, null);
         assertEquals(false, data.get("aligned"), "系统侧工具被过滤后无过程可回放");
@@ -178,10 +178,10 @@ public class LastTraceServiceTest {
         /* 早期实现只在真正吐出工具卡时才挂载思考/正文，于是整轮工具被过滤（内部工具 / 无 uuid）
          * 时那段思考与正文一并消失。线性扫描下它们独立成事件，不再依附工具卡。 */
         ReActTrace trace = new ReActTrace();
-        ToolCall call = new ToolCall("0", "call_1", "memory_extract", "{}", new HashMap<>());
+        ToolCall call = new ToolCall("0", "call_1", "goal_create", "{}", new HashMap<>());
         trace.getWorkingMemory().addMessage(
                 newToolCallMessage("<think>先记一笔</think>我记录一下", call));
-        trace.getWorkingMemory().addMessage(ChatMessage.ofTool("done", "memory_extract", "call_1"));
+        trace.getWorkingMemory().addMessage(ChatMessage.ofTool("done", "goal_create", "call_1"));
 
         List<Map<?, ?>> events = events(service.buildLastTrace(newSession(trace), false, null));
         assertEquals(Arrays.asList("thinking", "note"), kinds(events));

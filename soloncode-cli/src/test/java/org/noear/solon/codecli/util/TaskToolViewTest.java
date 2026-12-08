@@ -55,7 +55,7 @@ public class TaskToolViewTest {
         assertTrue(TaskToolView.isInternalTool(TaskTalent.TOOL_TASK_START));
         assertFalse(TaskToolView.isInternalTool(TaskTalent.TOOL_TASK_WAIT), "主代理自己的动作，照常出卡片");
         assertFalse(TaskToolView.isInternalTool(TaskTalent.TOOL_TASK_STOP));
-        assertTrue(TaskToolView.isInternalTool("memory_extract"));
+        assertFalse(TaskToolView.isInternalTool("rm"), "记忆用通用文件工具，照常出卡片");
         assertTrue(TaskToolView.isInternalTool("goal_create"));
         assertFalse(TaskToolView.isInternalTool("read"));
         assertFalse(TaskToolView.isInternalTool(null));

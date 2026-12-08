@@ -18,7 +18,6 @@ package org.noear.solon.codecli.util;
 import org.noear.solon.ai.chat.message.ChatMessage;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.extension.goal.GoalTalent;
-import org.noear.solon.ai.talents.memory.MemoryTalent;
 import org.noear.solon.core.util.Assert;
 import org.noear.solon.lang.Nullable;
 
@@ -46,13 +45,13 @@ public final class TaskToolView {
     }
 
     /**
-     * 是否为不出卡片的内部工具：task / task_start（由子任务卡片承载）、记忆与目标工具（系统侧动作）。
+     * 是否为不出卡片的内部工具：task / task_start（由子任务卡片承载）、目标工具（系统侧动作）。
+     * 记忆没有专用工具（读写 @workspace-memory / @user-memory 用通用文件工具），照常出卡片。
      *
      * <p>不处理空工具名，由各入口按自己的口径判定。</p>
      */
     public static boolean isInternalTool(@Nullable String toolName) {
         return TaskTalent.isTaskStartTool(toolName)
-                || MemoryTalent.isMemoryTool(toolName)
                 || GoalTalent.isGoalTool(toolName);
     }
 
