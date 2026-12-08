@@ -97,6 +97,10 @@ public class WebStreamBuilder {
     private Runnable prepareTextReply(WorkspaceContext context, String sessionId, String text,
                                       boolean isFinal, AgentSession session, ImageReplyTurn expected) {
         String imText = stripAnsi(text);
+        if (!isFinal && Channel.isBlankText(imText)) {
+            // 空白过程消息在 IM 端只是空气泡。终态不在此拦：它还要走去重门、取消心跳，渠道侧自行跳过空白正文。
+            return () -> { };
+        }
         if (session == null) {
             return () -> sendTextReply(context, sessionId, imText, isFinal, null);
         }
@@ -212,7 +216,7 @@ public class WebStreamBuilder {
      * 过程消息不下发任何 IM。</p>
      */
     public void replyPartialToOriginChannel(WorkspaceContext wsContext, String sessionId, String text) {
-        if (sessionId == null || Assert.isEmpty(text)) return;
+        if (sessionId == null || Channel.isBlankText(text)) return;
         AgentSession session = wsContext.getEngine().getSession(sessionId);
         @SuppressWarnings("unchecked")
         Map<String, String> route = session == null ? null
@@ -308,6 +312,7 @@ public class WebStreamBuilder {
             cancelLongRunningWatch(wsContext.getEngine() == null ? null : wsContext.getEngine().getSession(sessionId));
         }
         String imText = stripAnsi(text);
+        if (!isFinal && Channel.isBlankText(imText)) return;
         for (Channel link : wsContext.getChannelHub().getImLinks()) {
             if (link.isBound(sessionId) && source.equalsIgnoreCase(link.getChannelName())) {
                 link.sendReply(sessionId, imText, isFinal, sourceUserId, replyTarget, messageId);

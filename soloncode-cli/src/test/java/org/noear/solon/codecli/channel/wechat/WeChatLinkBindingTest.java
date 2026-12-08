@@ -241,6 +241,44 @@ class WeChatLinkBindingTest {
     }
 
     @Test
+    void blankProgressReply_shouldNotSendEmptyBubble() {
+        link.bindSession("s1", "tk", "bot", "user");
+        transport.enqueueUpdate("C1", "user", "ctx-1", "请处理");
+        link.pollOnce("s1");
+
+        // 模型调用工具前的空白正文：曾因 cleanMarkdown 为空时回退原文，在微信刷出一串空气泡
+        link.sendReply("s1", "\n\n", false);
+        link.sendReply("s1", " \u3000\u200B\n", false);
+
+        assertTrue(transport.sent.isEmpty(), "空白过程消息不应发送");
+        assertFalse(transport.typing.contains(2), "非终态不能收起「正在输入」");
+    }
+
+    @Test
+    void blankFinalReply_shouldStillStopTyping() {
+        link.bindSession("s1", "tk", "bot", "user");
+        transport.enqueueUpdate("C1", "user", "ctx-1", "请处理");
+        link.pollOnce("s1");
+
+        link.sendReply("s1", "\n", true);
+
+        assertTrue(transport.sent.isEmpty(), "空白终态不应发送空气泡");
+        assertTrue(transport.typing.contains(2), "终态即使正文为空，也要收起「正在输入」");
+    }
+
+    @Test
+    void progressReply_shouldTrimSurroundingBlankLines() {
+        link.bindSession("s1", "tk", "bot", "user");
+        transport.enqueueUpdate("C1", "user", "ctx-1", "请处理");
+        link.pollOnce("s1");
+
+        link.sendReply("s1", "\n\n我先看下文件\n", false);
+
+        assertEquals(1, transport.sent.size());
+        assertEquals("我先看下文件", transport.sent.get(0).text);
+    }
+
+    @Test
     void retryShouldReuseClientIdForTheSameChunk() {
         link.bindSession("s1", "tk", "bot", "user");
         transport.enqueueUpdate("C1", "user", "ctx-1", "请回答");

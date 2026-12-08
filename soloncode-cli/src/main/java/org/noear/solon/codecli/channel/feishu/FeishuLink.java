@@ -88,7 +88,7 @@ public class FeishuLink implements Channel, Runnable {
     public void sendReply(String sessionId, String reply, boolean isFinal,
                           String sourceUserId, String replyTarget, String messageId) {
         FeishuBinding binding = replyBinding(currentBinding(sessionId), sourceUserId, replyTarget);
-        if (binding == null || Assert.isEmpty(reply)) {
+        if (binding == null || Channel.isBlankText(reply)) {
             return;
         }
 
@@ -107,7 +107,7 @@ public class FeishuLink implements Channel, Runnable {
     @Override
     public void sendReply(String sessionId, ChannelReply reply,
                           String sourceUserId, String replyTarget, String messageId) {
-        if (reply == null || (Assert.isEmpty(reply.getText()) && !reply.hasImageReferences())) {
+        if (reply == null || (Channel.isBlankText(reply.getText()) && !reply.hasImageReferences())) {
             return;
         }
         FeishuBinding binding = replyBinding(currentBinding(sessionId), sourceUserId, replyTarget);

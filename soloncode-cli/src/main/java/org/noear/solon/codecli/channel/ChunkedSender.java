@@ -190,7 +190,8 @@ public class ChunkedSender {
      * @throws IllegalArgumentException 当前段容量不足以容纳序号或单个字符；此前段可能已发送
      */
     public static SendResult sendChunked(String text, Config cfg, SendFunc func) {
-        if (text == null || text.isEmpty()) {
+        if (Channel.isBlankText(text)) {
+            // 纯空白在 IM 端只是空气泡，按“无可发送内容”处理
             return new SendResult(0, 0);
         }
 

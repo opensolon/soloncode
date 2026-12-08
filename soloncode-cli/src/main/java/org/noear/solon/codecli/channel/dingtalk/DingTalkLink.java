@@ -102,7 +102,7 @@ public class DingTalkLink implements Channel, Runnable {
             return;
         }
 
-        if (Assert.isEmpty(reply)) {
+        if (Channel.isBlankText(reply)) {
             return;
         }
 

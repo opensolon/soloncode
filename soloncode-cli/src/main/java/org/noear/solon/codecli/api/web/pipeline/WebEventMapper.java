@@ -20,6 +20,7 @@ import org.noear.solon.ai.harness.extension.steer.SteerAppliedEvent;
 import org.noear.solon.ai.harness.extension.steer.SteerDroppedEvent;
 import org.noear.solon.codecli.api.web.WebStreamBuilder;
 import org.noear.solon.codecli.artifact.ImageReplyTurn;
+import org.noear.solon.codecli.channel.Channel;
 import org.noear.solon.codecli.api.web.event.UiPatchEvent;
 import org.noear.solon.codecli.api.web.event.UiRenderEvent;
 import org.noear.solon.codecli.api.web.event.WebEvent;
@@ -362,7 +363,10 @@ public class WebEventMapper {
         String sessionId = session.getSessionId();
         String resultContent = event.getText();
 
-        if (Assert.isNotEmpty(resultContent)) {
+        // 模型调用工具前常只输出空白正文（如 "\n\n"，或去掉 <think> 后只剩换行），
+        // 不拦会在 IM 端每次工具调用都刷出一个空气泡。判定口径与引擎 ReasonTask 的空响应重试一致。
+        if (Channel.isBlankText(resultContent) == false) {
+            resultContent = resultContent.trim();
             // 推送过程消息（过程思考的结果）。主代理最终答复统一由 RunEndEvent 分发。
             if (event.isToolCalls()) {
                 streamBuilder.replyToBoundChannel(wsContext, sessionId, resultContent, false);

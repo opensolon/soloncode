@@ -24,6 +24,27 @@ class ChunkedSenderTest {
     }
 
     @Test
+    void blankTextIsNeverSent() {
+        // 纯空白在 IM 端只是空气泡；含全角空格、不换行空格、零宽字符与 BOM
+        for (String blank : new String[]{"\n\n", " \t\r\n", "\u3000", "\u00A0\u200B\uFEFF"}) {
+            assertEquals(0, ChunkedSender.sendChunked(blank, config(10), (chunk, part) -> {
+                fail("不应发送空白文本");
+                return true;
+            }).getTotalParts());
+        }
+    }
+
+    @Test
+    void isBlankTextOnlyMatchesInvisibleContent() {
+        assertTrue(Channel.isBlankText(null));
+        assertTrue(Channel.isBlankText(""));
+        assertTrue(Channel.isBlankText("\n \t\u3000\u200B\u200C\u200D\u2060\uFEFF\u00A0"));
+        assertFalse(Channel.isBlankText("\n好\n"));
+        assertFalse(Channel.isBlankText("\uD83D\uDE00"));
+        assertFalse(Channel.isBlankText(" ."));
+    }
+
+    @Test
     void hardCutsLongSingleLineAndTrailingLine() {
         assertEquals(24, send(repeat("x", 400), 24).get(0).length());
         send("short\n" + repeat("x", 150), 24);

@@ -25,6 +25,27 @@ package org.noear.solon.codecli.channel;
  */
 public interface Channel {
     /**
+     * IM 视为空白的文本：null、空串，或只含空白与不可见字符（含全角空格、不换行空格、零宽字符、BOM）。
+     *
+     * <p>这类文本在 IM 端只会渲染成空气泡，任何出口都不应发送。不用 {@code Assert.isBlank}：
+     * 它只认 ASCII 空白，挡不住全角空格与零宽字符。</p>
+     */
+    static boolean isBlankText(String text) {
+        if (text == null) {
+            return true;
+        }
+        for (int i = 0; i < text.length(); ) {
+            int c = text.codePointAt(i);
+            if (!(Character.isWhitespace(c) || Character.isSpaceChar(c)
+                    || c == 0x200B || c == 0x200C || c == 0x200D || c == 0x2060 || c == 0xFEFF)) {
+                return false;
+            }
+            i += Character.charCount(c);
+        }
+        return true;
+    }
+
+    /**
      * 通道名称标识
      */
     String getChannelName();
@@ -52,7 +73,7 @@ public interface Channel {
             return;
         }
         String text = reply.renderImages(image -> null);
-        if (text == null || text.isEmpty()) {
+        if (isBlankText(text)) {
             return;
         }
         sendReply(sessionId, text, reply.isFinal(), sourceUserId, replyTarget, messageId);

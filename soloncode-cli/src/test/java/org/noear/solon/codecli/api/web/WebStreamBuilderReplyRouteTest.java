@@ -37,6 +37,35 @@ class WebStreamBuilderReplyRouteTest {
     }
 
     @Test
+    void blankProgressReplyIsDroppedButBlankFinalStillClosesTurn() {
+        // 空白过程消息在网关层丢弃；终态仍走去重门（渠道侧自行跳过空白正文、收尾 typing）
+        WorkspaceContext context = mock(WorkspaceContext.class);
+        HarnessEngine engine = mock(HarnessEngine.class);
+        AgentSession session = mock(AgentSession.class);
+        ChannelHub hub = mock(ChannelHub.class);
+        Channel im = mock(Channel.class);
+        Map<String, Object> attrs = new HashMap<>();
+        when(context.getEngine()).thenReturn(engine);
+        when(engine.getSession("s1")).thenReturn(session);
+        when(session.attrs()).thenReturn(attrs);
+        when(context.getChannelHub()).thenReturn(hub);
+        when(hub.getImLinks()).thenReturn(Arrays.asList(im));
+        when(im.isBound("s1")).thenReturn(true);
+        when(im.getChannelName()).thenReturn("wechat");
+
+        WebStreamBuilder builder = new WebStreamBuilder();
+        builder.replyToBoundChannel(context, "s1", "\n\n", false);
+        builder.replyToBoundChannel(context, "s1", "\u001B[0m\u3000\n", false);
+        builder.replyToBoundChannel(context, "s1", " ", false, "wechat", "u", "t", null);
+        verify(im, never()).sendReply(anyString(), anyString(), anyBoolean());
+        verify(im, never()).sendReply(anyString(), anyString(), anyBoolean(), any(), any(), any());
+
+        builder.replyToBoundChannel(context, "s1", "\n", true);
+        verify(im, times(1)).sendReply("s1", "\n", true);
+        org.junit.jupiter.api.Assertions.assertEquals(Boolean.TRUE, attrs.get(WebStreamBuilder.ATTR_IM_TERMINAL_SENT));
+    }
+
+    @Test
     void terminalMessageIsDeliveredOnlyOncePerTurn() {
         // 终态去重门：final / error / canceled 共用，IM 每轮只收一条终态
         WorkspaceContext context = mock(WorkspaceContext.class);

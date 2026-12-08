@@ -15,6 +15,7 @@
  */
 package org.noear.solon.codecli.channel.wechat;
 
+import org.noear.solon.codecli.channel.Channel;
 import org.noear.solon.codecli.channel.ChunkedSender;
 import org.noear.solon.codecli.channel.ImMessages;
 import org.noear.solon.codecli.channel.ImStatus;
@@ -627,11 +628,17 @@ public class WeChatLink {
             return;
         }
 
-        if (Assert.isEmpty(reply)) {
+        ReplyTarget target = replyTarget == null ? binding.replyTarget : new ReplyTarget(sourceUserId, replyTarget);
+
+        if (Channel.isBlankText(reply)) {
+            // 空白正文不发（微信会渲染成空气泡）；但终态仍要收起「正在输入」，
+            // 否则续期任务会一直撑到 TYPING_MAX_MS。走同一发送队列，保证排在先前的回复之后。
+            if (isFinal && target != null) {
+                submitSend(sessionId, () -> stopTyping(sessionId, binding, target));
+            }
             return;
         }
 
-        ReplyTarget target = replyTarget == null ? binding.replyTarget : new ReplyTarget(sourceUserId, replyTarget);
         if (target == null) {
             // iLink 协议不支持主动推送：没有入站消息带回的 context_token 就无法投递。
             // 静默 return 会让"微信端收不到答复"完全失去可观测性，这里必须留痕。
@@ -711,7 +718,7 @@ public class WeChatLink {
         // 清理 markdown 标记，微信不渲染 markdown
         String cleanReply = cleanMarkdown(reply);
         if (cleanReply.isEmpty()) {
-            cleanReply = reply; // fallback 到原文
+            cleanReply = reply.trim(); // fallback 到原文（入口已挡掉纯空白，这里只去掉首尾空行）
         }
 
         // 微信消息长度限制，分段发送（含段间间隔与失败重试，与飞书/钉钉统一）。
