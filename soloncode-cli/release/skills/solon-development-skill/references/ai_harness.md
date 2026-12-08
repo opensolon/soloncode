@@ -16,8 +16,9 @@
 |---|---|---|
 | `solon-ai-harness-core` | 引擎、输入、命令、权限、作用域、SPI（包名不变） | 只用引擎，或自己写插件（插件只依赖 core） |
 | `solon-ai-harness-goal` / `-queue` / `-steer` / `-loop` | 会话插件：目标、忙时排队、运行中插话、定时循环 | 按需挑选 |
+| `solon-ai-harness-memory` | 长期记忆插件 `MemoryExtension`（4.3.0 起取代 `solon-ai-talent-memory`）：文件型记忆，隐藏保留挂载 `@workspace-memory` / `@user-memory`，用通用文件工具读写，只挂主代理，自带 `/memory` | 按需挑选 |
 | `solon-ai-harness-host` | 宿主骨架 `HarnessHost`（受理 → 开流 → 终态 → 续发积压） | SaaS、IM、HTTP/SSE、多会话推送 |
-| `solon-ai-harness` | **聚合包**（无源码，引齐 core + 四插件 + host） | 想一次引全的应用 |
+| `solon-ai-harness` | **聚合包**（无源码，引齐 core + 全部插件 + host） | 想一次引全的应用 |
 
 ```xml
 <dependency>
@@ -181,13 +182,12 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 | `subagentDefaultConcurrency` | `5` | 子代理默认并发上限（原 `multitaskMaxTasks`，现为真实上限，超出排队） |
 | `disallowedAgentsAdd(...)` | 空 | 按名字禁用子代理 |
 | `bashAsyncEnabled` | `false` | Bash 异步会话（`bash_start` / `bash_wait` / `bash_stop`） |
-| `memoryEnabled` / `memoryProvider` | `true` / — | 长期记忆（不注入 provider 就没有 memory 工具） |
 | `apiRetries` / `mcpRetries` / `modelRetries` | `3` | 重试次数 |
 | `userAgent` / `httpProxy` / `httpCustomizeAdd` | / | HTTP 定制 |
 | `locale(Locale)` | 全局默认（中文） | 引擎默认语言（4.2.0） |
 | `commandPrefix` / `agentPrefix` | `"/"` / `"@"` | 命令与子代理提及前缀 |
 | `stateSource(MountSource)` | `<workspace>/<harnessHome>` | harness 自身状态存储（模型不可见） |
-| `deployMode(DeployMode)` | `STANDALONE` | `SERVER` 为多租户：构建期强校验、运行期不可变、记忆按会话隔离 |
+| `deployMode(DeployMode)` | `STANDALONE` | `SERVER` 为多租户：构建期强校验、运行期不可变 |
 | `scopeResolver` / `sessionOwnership` / `cwdPolicy` / `protectedStatePaths` | / | 服务端边界：输入作用域、多节点归属、工作目录策略、受保护状态路径 |
 | `mountAdd` / `mcpServerAdd` / `apiServerAdd` / `lspServerAdd` | 空 | 挂载与外部服务（4.3.0：`apiServerAdd(ApiSource)` 以 docUrl 为键） |
 | `extensionAdd(HarnessExtension)` | 空 | 扩展（含会话插件） |
@@ -201,7 +201,7 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 |---|---|---|
 | `pi` | `TOOL_PI` | `read, write, edit, bash` |
 | `*` | `TOOL_ALL_PUBLIC` | `read, write, edit, glob, grep, ls, bash, skill, todo, code, codesearch, websearch, webfetch, lsp` |
-| `**` | `TOOL_ALL_FULL` | `*` + `task, mcp, openapi, hitl, memory` |
+| `**` | `TOOL_ALL_FULL` | `*` + `task, mcp, openapi, hitl` |
 
 - 4.2.0 起 `*` **不再包含 `task`**（`task` 归私域，只在 `**`）。
 - 4.2.0 移除 `generate`（`GenerateTalent`）：模型不能运行时创建子代理，需要特定角色时委派 `general` 并在 prompt 里写明角色。
@@ -512,6 +512,7 @@ SSE 用 `host.stream(...)`（客户端断开自动停本轮）；推送型宿主
 | `solon-ai-harness` | 聚合包（core + 插件 + host） |
 | `solon-ai-harness-core` | 引擎核心 |
 | `solon-ai-harness-goal` / `-queue` / `-steer` / `-loop` | 会话插件 |
+| `solon-ai-harness-memory` | 长期记忆插件（`MemoryExtension`，4.3.0） |
 | `solon-ai-harness-host` | 宿主骨架 |
 | `solon-ai-agent` | Agent 框架（Simple/ReAct/Team） |
 | `solon-ai-mount` | 挂载与通用 IO 抽象（原 `solon-ai-talent-mount`） |

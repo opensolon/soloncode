@@ -22,6 +22,7 @@ import org.noear.solon.ai.agent.react.task.*;
 import org.noear.solon.ai.agent.trace.Metrics;
 import org.noear.solon.ai.chat.ChatModel;
 import org.noear.solon.ai.agent.AgentEvent;
+import org.noear.solon.ai.harness.extension.memory.MemoryExtension;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.host.HarnessHost;
 import org.noear.solon.ai.harness.host.RunOutcome;
@@ -395,7 +396,7 @@ public class PrintMode {
         }
 
         // 禁用 memory
-        engine.setMemoryEnabled(false);
+        engine.getExtension(MemoryExtension.class).ifPresent(memory -> memory.setEnabled(false));
         LOG.debug("Bare mode: disabled memory");
     }
 

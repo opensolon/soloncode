@@ -17,6 +17,7 @@ package org.noear.solon.codecli.api.web.settings;
 
 import org.noear.snack4.ONode;
 import org.noear.solon.ai.agent.history.HistoryMode;
+import org.noear.solon.ai.harness.extension.memory.MemoryExtension;
 import org.noear.solon.ai.harness.extension.goal.GoalExtension;
 import org.noear.solon.ai.harness.extension.loop.LoopExtension;
 
@@ -271,9 +272,11 @@ public class WebSettingsController extends BaseSettingsController {
             // 目录/名称排除规则（统一来源）：设置页保存后热下发到引擎
             engine.setIgnoreRules(WorkspaceManager.resolveIgnoreRules(g));
             engine.setBashAsyncEnabled(g.isBashAsyncEnabled());
-            engine.setMemoryEnabled(g.isMemoryEnabled());
-            engine.setMemoryExtractEnabled(g.isMemoryExtractEnabled());
-            engine.setMemoryExtractModel(g.getMemoryExtractModel());
+            engine.getExtension(MemoryExtension.class).ifPresent(memory -> {
+                memory.setEnabled(g.isMemoryEnabled());
+                memory.setExtractEnabled(g.isMemoryExtractEnabled());
+                memory.setExtractModel(g.getMemoryExtractModel());
+            });
             engine.setSubagentEnabled(g.isSubagentEnabled());
             // 技能自动发现：下一轮生效（关闭时只提供会话选中或智能体声明的技能）
             engine.setSkillDiscoveryEnabled(g.isSkillDiscoveryEnabled());

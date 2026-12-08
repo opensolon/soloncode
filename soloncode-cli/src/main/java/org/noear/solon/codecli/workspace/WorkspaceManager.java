@@ -27,6 +27,7 @@ import org.noear.solon.codecli.loop.AutomationManager;
 import org.noear.solon.codecli.loop.LoopDataMigrator;
 import org.noear.solon.ai.harness.extension.loop.LoopExtension;
 import org.noear.solon.ai.harness.extension.goal.GoalExtension;
+import org.noear.solon.ai.harness.extension.memory.MemoryExtension;
 import org.noear.solon.codecli.goal.GoalDataMigrator;
 import org.noear.solon.codecli.config.entity.GoalGroupDo;
 import org.noear.solon.codecli.config.AgentFlags;
@@ -820,7 +821,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
         }
         LoopDataMigrator.migrate(tasksFile, sessionsRoot);
 
-        // harness 四个插件（steer / queue / goal / loop，各自独立模块）在构建期装配（build() 内挂接）：
+        // harness 五个插件（steer / queue / goal / loop / memory，各自独立模块）在构建期装配（build() 内挂接）：
         // 插件间只经核心契约协作，装配顺序不承载语义。GoalExtension 在挂接时完成运行态→调度→/goal 命令→Talent 装配；
         // 执行通道在挂接后按通道注册。
         GoalGroupDo goalCfg = wsSettings.getGoal();
@@ -846,6 +847,17 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .triggerWrapper(r -> WorkspaceLogRouter.withWorkspaceLogKey(workspacePath, r))
                 .build();
 
+        // 长期记忆：本工作区 <workspace>/<harnessHome>memory（模型看到的是 @workspace-memory），
+        // 跨项目 ~/<harnessHome>memory（@user-memory）；旧数据由 MemoryProvider 在打开时原地迁移为新格式。
+        // 开关关闭时也装配（挂上但停用）：设置页运行期切换才能恢复
+        MemoryExtension memoryExtension = MemoryExtension.builder()
+                .workspaceSource(MemoryProvider.workspaceSource(workspacePath))
+                .userSource(MemoryProvider.userSource())
+                .extractEnabled(wsSettings.getGeneral().isMemoryExtractEnabled())
+                .extractModel(wsSettings.getGeneral().getMemoryExtractModel())
+                .build();
+        memoryExtension.setEnabled(wsSettings.getGeneral().isMemoryEnabled());
+
         HarnessEngine.Builder engineBuilder = HarnessEngine.of(workspacePath, AgentFlags.getHarnessHome())
                 // 宿主级默认语言（只认显式配置的 solon.locale）：管不带语言的入口，IM 回执用同一个来源
                 .locale(HostLocale.configured())
@@ -858,13 +870,6 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 // 压缩默认上下文窗口：通用页「模型默认-上下文长度」优先，未设置时保持 CLI 缺省 1m
                 .compressionDefaultContextLength(resolveCompressionDefaultContextLength(wsSettings.getGeneral().getModelDefaultContextLength()))
                 .compressionThreshold(wsSettings.getGeneral().getCompressionThresholdPercent() / 100.0D)
-                .memoryEnabled(wsSettings.getGeneral().isMemoryEnabled())
-                // 记忆：本工作区 <workspace>/<harnessHome>memory（模型看到的是 @workspace-memory），
-                // 跨项目 /Users/noear/<harnessHome>memory（@user-memory）；旧数据由 MemoryProvider 在打开时原地迁移为新格式
-                .memoryWorkspaceSource(MemoryProvider.workspaceSource(workspacePath))
-                .memoryUserSource(MemoryProvider.userSource())
-                .memoryExtractEnabled(wsSettings.getGeneral().isMemoryExtractEnabled())
-                .memoryExtractModel(wsSettings.getGeneral().getMemoryExtractModel())
                 .sandboxEnabled(wsSettings.getGeneral().isSandboxMode())
                 .sandboxAllowUserHome(wsSettings.getGeneral().isSandboxAllowUserHome())
                 .sandboxSystemRestrict(wsSettings.getGeneral().isSandboxSystemRestrict())
@@ -890,7 +895,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .extensionAdd(new SteerExtension())
                 .extensionAdd(new QueueExtension())
                 .extensionAdd(goalExtension)
-                .extensionAdd(loopExtension);
+                .extensionAdd(loopExtension)
+                .extensionAdd(memoryExtension);
 
         for (ModelDo model : wsSettings.getModels().values()) {
             engineBuilder.modelAdd(model);

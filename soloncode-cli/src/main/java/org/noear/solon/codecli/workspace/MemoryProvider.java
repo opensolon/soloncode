@@ -2,7 +2,7 @@ package org.noear.solon.codecli.workspace;
 
 import org.noear.solon.ai.mount.source.FileMountSource;
 import org.noear.solon.ai.mount.source.MountSource;
-import org.noear.solon.ai.talents.memory.legacy.MemoryMigrator;
+import org.noear.solon.ai.harness.extension.memory.MemoryMigrator;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

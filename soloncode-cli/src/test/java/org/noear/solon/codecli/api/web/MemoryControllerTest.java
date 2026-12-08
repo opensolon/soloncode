@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.noear.solon.ai.agent.session.InMemoryAgentSession;
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.harness.extension.memory.MemoryExtension;
 import org.noear.solon.ai.mount.source.InMemoryMountSource;
 import org.noear.solon.core.handle.Result;
 
@@ -31,8 +32,7 @@ class MemoryControllerTest {
         project.writeString("jdk8.md", "---\nname: jdk8\ndescription: 只用 Java 8\nmetadata:\n  type: project\n---\n不要用 var。\n");
         HarnessEngine engine = HarnessEngine.of(workspace.toString(), null)
                 .sessionProvider((id, parentId, create) -> InMemoryAgentSession.of(id))
-                .memoryWorkspaceSource(project)
-                .memoryUserSource(user)
+                .extensionAdd(MemoryExtension.builder().workspaceSource(project).userSource(user).build())
                 .build();
         return new MemoryController(engine);
     }

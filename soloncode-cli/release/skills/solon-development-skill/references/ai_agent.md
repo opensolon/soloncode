@@ -357,7 +357,7 @@ public ChatModel chatModel(WeatherTalent weatherTalent) {
 | `solon-ai-talent-lucene` | `LuceneTalent` | Lucene 全文索引才能（4.0.4+） |
 | `solon-ai-talent-lsp` | `LspTalent` | LSP 代码导航才能（4.0.4+） |
 | `solon-ai-mount` | `MountManager` / `MountSource` | 挂载与通用 IO 抽象（4.2.0 起由 `solon-ai-talent-mount` 更名，包 `org.noear.solon.ai.mount`） |
-| `solon-ai-talent-memory` | `MemoryTalent` | 长期记忆管理（4.0.4+） |
+| `solon-ai-talent-memory` | `MemoryTalent` | 长期记忆管理（4.0.4 ~ 4.2.x；4.3.0 起改为 harness 插件 `solon-ai-harness-memory`，见 `ai_harness.md`） |
 
 ## Loop — 循环执行引擎（4.0.3+）
 
@@ -406,7 +406,7 @@ LoopResult result = session.getResult();
 | `solon-ai-talent-lucene` | Lucene 全文索引才能（4.0.4+） |
 | `solon-ai-talent-lsp` | LSP 代码导航才能（4.0.4+） |
 | `solon-ai-mount` | 挂载与通用 IO 抽象（4.2.0 起由 `solon-ai-talent-mount` 更名） |
-| `solon-ai-talent-memory` | 长期记忆管理才能（4.0.4+） |
+| `solon-ai-talent-memory` | 长期记忆管理才能（4.0.4 ~ 4.2.x；4.3.0 起见 `solon-ai-harness-memory`） |
 | `solon-ai-talent-*` | 其它预置才能（见上文表格） |
 | `solon-ai-harness` / `solon-ai-harness-core` / `solon-ai-harness-host` | 马具框架（聚合 / 核心 / 宿主骨架）→ 见 `ai_harness.md` |
 | `solon-ai-ui-aisdk` / `solon-ai-acp` | UI/协议 → 见 `ai_protocol_ui.md` |

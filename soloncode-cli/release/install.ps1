@@ -224,6 +224,25 @@ if (Test-Path -LiteralPath $SOURCE_COMMANDS_DIR -PathType Container) {
 } else {
     Write-Host "      No commands/ directory to copy" -ForegroundColor Gray
 }
+
+# 清理旧版安装包自带的 commands/memory.md：/memory 已改为记忆扩展的内置命令（按启用的记忆目录生成正文）。
+# 只删与旧版自带内容一致的（没改过）；改过的保留并提示——内置命令先注册，同名的 md 命令不会生效
+$legacyMemoryCommand = Join-Path $TARGET_COMMANDS_DIR "memory.md"
+if (Test-Path -LiteralPath $legacyMemoryCommand -PathType Leaf) {
+    $legacyText = [System.IO.File]::ReadAllText($legacyMemoryCommand).Replace("`r", "")
+    $legacySha = [System.Security.Cryptography.SHA256]::Create()
+    $legacyHash = ([System.BitConverter]::ToString($legacySha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($legacyText)))).Replace("-", "").ToLowerInvariant()
+    $legacyShipped = @(
+        "68da8da0e3a43c111abfa0819ccb5625b57fb4170fc97024083b2c3fe4dd0abe",
+        "28ba68d669b81ace8057494fd8f351e0ef5a186d80755d55a05eef0c2c294864"
+    )
+    if ($legacyShipped -contains $legacyHash) {
+        Remove-Item -LiteralPath $legacyMemoryCommand -Force
+        Write-Host "      Removed legacy command: memory.md (/memory is now built in)" -ForegroundColor Gray
+    } else {
+        Write-Host "      [Note] commands/memory.md was customized and is kept, but the built-in /memory takes precedence; rename it to keep using it" -ForegroundColor Yellow
+    }
+}
 Write-Host "      Files copied successfully" -ForegroundColor Green
 # =============================================
 # [4/5] 清理旧位置并检查 jar 文件

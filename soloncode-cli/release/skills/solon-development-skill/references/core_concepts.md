@@ -290,7 +290,7 @@ demo.auth:
 | 包体 | 约小 50–90% | 更大 |
 | 内存 | 约少 50% | 更多 |
 | 并发 | TechEmpower 可高数倍 | 较低 |
-| JDK | Java 8 /Users/noear 26 + GraalVM | Spring Boot 3 起 Java 17+ |
+| JDK | Java 8 ~ 26 + GraalVM | Spring Boot 3 起 Java 17+ |
 | 配置文件 | `app.yml` / `app.properties` | `application.yml` |
 | 入口 | `Solon.start(App.class, args)` | `SpringApplication.run(...)` |
 | DI | `@Inject` | `@Autowired` |

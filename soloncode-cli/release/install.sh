@@ -184,6 +184,22 @@ else
     echo "      No commands/ directory to copy"
 fi
 
+# 清理旧版安装包自带的 commands/memory.md：/memory 已改为记忆扩展的内置命令（按启用的记忆目录生成正文）。
+# 只删与旧版自带内容一致的（没改过）；改过的保留并提示——内置命令先注册，同名的 md 命令不会生效
+LEGACY_MEMORY_COMMAND="$TARGET_COMMANDS_DIR/memory.md"
+if [ -f "$LEGACY_MEMORY_COMMAND" ]; then
+    LEGACY_SUM=$(tr -d '\r' < "$LEGACY_MEMORY_COMMAND" | cksum | awk '{print $1" "$2}')
+    case "$LEGACY_SUM" in
+        "3312558068 505"|"540860780 1347")
+            rm -f "$LEGACY_MEMORY_COMMAND"
+            echo "      Removed legacy command: memory.md (/memory is now built in)"
+            ;;
+        *)
+            echo "      [Note] commands/memory.md was customized and is kept, but the built-in /memory takes precedence; rename it to keep using it"
+            ;;
+    esac
+fi
+
 # =============================================
 # [4/5] 恢复 AGENTS.md（如果之前存在）
 # =============================================

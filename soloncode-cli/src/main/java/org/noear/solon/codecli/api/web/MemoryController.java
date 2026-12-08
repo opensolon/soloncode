@@ -17,13 +17,11 @@ package org.noear.solon.codecli.api.web;
 
 import org.noear.solon.Solon;
 import org.noear.solon.ai.harness.HarnessEngine;
-import org.noear.solon.ai.harness.agent.HarnessMemory;
+import org.noear.solon.ai.harness.extension.memory.MemoryExtension;
+import org.noear.solon.ai.harness.extension.memory.MemoryManifestEntry;
+import org.noear.solon.ai.harness.extension.memory.MemoryScope;
 import org.noear.solon.ai.mount.source.MountEntry;
 import org.noear.solon.ai.mount.source.MountSource;
-import org.noear.solon.ai.talents.memory.MemoryManifestEntry;
-import org.noear.solon.ai.talents.memory.MemoryScope;
-import org.noear.solon.ai.talents.memory.MemoryStore;
-import org.noear.solon.ai.talents.memory.MemoryTalent;
 import org.noear.solon.annotation.Mapping;
 import org.noear.solon.annotation.Param;
 import org.noear.solon.codecli.workspace.WorkspaceContext;
@@ -46,7 +44,7 @@ import java.util.Map;
 /**
  * 心智记忆管理控制器 —— 为 Web UI 的「心智记忆」面板提供增删改查。
  *
- * <p>记忆是挂载来源上的 md 文件（每条一个文件，另有一份 {@code MEMORY.md} 索引），本控制器直接读写引擎记忆才能的来源，
+ * <p>记忆是挂载来源上的 md 文件（每条一个文件，另有一份 {@code MEMORY.md} 索引），本控制器直接读写记忆扩展的来源，
  * 与模型用文件工具（{@code @workspace-memory} / {@code @user-memory}）看到的是同一份数据；改动后通知引擎，运行中的会话下一步收到索引更新。</p>
  *
  * <p>条目标识为 {@code <scope>:<path>}，scope 为 {@code workspace}（本项目）或 {@code user}（跨项目）。</p>
@@ -153,22 +151,22 @@ public class MemoryController {
      */
     @Mapping("/web/chat/memory/list")
     public Result<List<Map<String, Object>>> list() {
-        MemoryStore store = storeOf(currentEngine());
-        if (store == null) {
+        MemoryExtension memory = memoryOf(currentEngine());
+        if (memory == null) {
             return Result.failure("记忆存储未配置");
         }
 
         List<Map<String, Object>> out = new ArrayList<>();
         try {
-            for (MemoryScope scope : store.getScopes()) {
-                MountSource source = store.getSource(scope);
-                MountEntry index = source.stat(MemoryStore.INDEX_FILE);
+            for (MemoryScope scope : memory.getScopes()) {
+                MountSource source = memory.getSource(scope);
+                MountEntry index = source.stat(MemoryExtension.INDEX_FILE);
                 if (index != null && index.isDirectory() == false) {
-                    out.add(item(scope, MemoryStore.INDEX_FILE, MemoryStore.INDEX_FILE, "", "index", index.getLastModified()));
+                    out.add(item(scope, MemoryExtension.INDEX_FILE, MemoryExtension.INDEX_FILE, "", "index", index.getLastModified()));
                 }
             }
-            for (MemoryScope scope : store.getScopes()) {
-                for (MemoryManifestEntry e : store.scanManifest(scope)) {
+            for (MemoryScope scope : memory.getScopes()) {
+                for (MemoryManifestEntry e : memory.scanManifest(scope)) {
                     if (e.getPath().contains("/") == false) {
                         out.add(item(scope, e.getPath(), e.getName(), e.getDescription(), e.getType(), e.getLastModified()));
                     }
@@ -247,8 +245,8 @@ public class MemoryController {
         }
 
         HarnessEngine eng = currentEngine();
-        MemoryStore store = storeOf(eng);
-        MountSource source = store == null ? null : store.getSource(scopeOf(scopeName));
+        MemoryExtension memory = memoryOf(eng);
+        MountSource source = memory == null ? null : memory.getSource(scopeOf(scopeName));
         if (source == null) {
             return Result.failure("记忆存储未配置");
         }
@@ -259,14 +257,14 @@ public class MemoryController {
             }
             source.writeString(path, content.endsWith("\n") ? content : content + "\n");
 
-            if (created && MemoryStore.INDEX_FILE.equals(path) == false) {
-                String index = source.readStringOrNull(MemoryStore.INDEX_FILE);
+            if (created && MemoryExtension.INDEX_FILE.equals(path) == false) {
+                String index = source.readStringOrNull(MemoryExtension.INDEX_FILE);
                 if (index == null || index.contains("(" + path + ")") == false) {
-                    String description = descriptionOf(store, scopeOf(scopeName), path);
+                    String description = descriptionOf(memory, scopeOf(scopeName), path);
                     String line = "- [" + path.substring(0, path.length() - 3) + "](" + path + ")"
                             + (description.isEmpty() ? "" : " — " + description);
                     String text = index == null || index.trim().isEmpty() ? line : index.replaceAll("\\s+$", "") + "\n" + line;
-                    source.writeString(MemoryStore.INDEX_FILE, text + "\n");
+                    source.writeString(MemoryExtension.INDEX_FILE, text + "\n");
                 }
             }
             notifyChanged(eng);
@@ -280,8 +278,8 @@ public class MemoryController {
         }
     }
 
-    private static String descriptionOf(MemoryStore store, MemoryScope scope, String path) {
-        for (MemoryManifestEntry e : store.scanManifest(scope)) {
+    private static String descriptionOf(MemoryExtension memory, MemoryScope scope, String path) {
+        for (MemoryManifestEntry e : memory.scanManifest(scope)) {
             if (e.getPath().equals(path)) {
                 return e.getDescription() == null ? "" : e.getDescription();
             }
@@ -305,7 +303,7 @@ public class MemoryController {
         }
         try {
             source.deleteIfExists(k[1]);
-            if (MemoryStore.INDEX_FILE.equals(k[1]) == false) {
+            if (MemoryExtension.INDEX_FILE.equals(k[1]) == false) {
                 removeIndexLines(source, k[1]);
             }
             notifyChanged(eng);
@@ -317,7 +315,7 @@ public class MemoryController {
     }
 
     static void removeIndexLines(MountSource source, String path) throws IOException {
-        String index = source.readStringOrNull(MemoryStore.INDEX_FILE);
+        String index = source.readStringOrNull(MemoryExtension.INDEX_FILE);
         if (index == null || index.contains("(" + path + ")") == false) {
             return;
         }
@@ -328,7 +326,7 @@ public class MemoryController {
             }
             sb.append(line).append('\n');
         }
-        source.writeString(MemoryStore.INDEX_FILE, sb.toString().replaceAll("\\n+$", "") + "\n");
+        source.writeString(MemoryExtension.INDEX_FILE, sb.toString().replaceAll("\\n+$", "") + "\n");
     }
 
     /**
@@ -337,14 +335,14 @@ public class MemoryController {
     @Mapping("/web/chat/memory/clear")
     public Result<Integer> clear() {
         HarnessEngine eng = currentEngine();
-        MemoryStore store = storeOf(eng);
-        if (store == null) {
+        MemoryExtension memory = memoryOf(eng);
+        if (memory == null) {
             return Result.failure("记忆存储未配置");
         }
         try {
             int removed = 0;
-            for (MemoryScope scope : store.getScopes()) {
-                MountSource source = store.getSource(scope);
+            for (MemoryScope scope : memory.getScopes()) {
+                MountSource source = memory.getSource(scope);
                 for (MountEntry e : source.list("")) {
                     if (e.isDirectory() == false && isValidPath(e.getPath()) && source.deleteIfExists(e.getPath())) {
                         removed++;
@@ -364,17 +362,17 @@ public class MemoryController {
     }
 
     private static MountSource sourceOf(HarnessEngine eng, String scope) {
-        MemoryStore store = storeOf(eng);
-        return store == null ? null : store.getSource(scopeOf(scope));
+        MemoryExtension memory = memoryOf(eng);
+        return memory == null ? null : memory.getSource(scopeOf(scope));
     }
 
-    private static MemoryStore storeOf(HarnessEngine eng) {
-        MemoryTalent talent = eng.getMemoryTalent();
-        return talent == null ? null : talent.getStore();
+    /** 引擎上的记忆扩展（未装配时为 null） */
+    private static MemoryExtension memoryOf(HarnessEngine eng) {
+        return eng.getExtension(MemoryExtension.class).orElse(null);
     }
 
     private static void notifyChanged(HarnessEngine eng) {
-        HarnessMemory memory = eng.getMemory();
+        MemoryExtension memory = memoryOf(eng);
         if (memory != null) {
             memory.notifyChanged();
         }

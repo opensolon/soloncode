@@ -15,7 +15,7 @@
  */
 package org.noear.solon.codecli.api.desktop;
 
-import org.noear.solon.ai.talents.memory.MemoryScope;
+import org.noear.solon.ai.harness.extension.memory.MemoryScope;
 
 import java.util.Map;
 
