@@ -457,10 +457,8 @@
                 $('#generalFilerExtraDirs').val(extraDirs.join(', '));
                 $('#generalFilerRespectGitignore').prop('checked', d.filerRespectGitignore !== false);
 
-                // 日志
-                $('#generalLogLevel').val(d.logLevel || '');
-                $('#generalLogFileMaxSize').val(d.logFileMaxSize || '');
-                $('#generalLogMaxHistory').val(d.logMaxHistory != null ? d.logMaxHistory : '');
+                // 日志（「日志与诊断」页，只从通用配置里读；保存走自己的接口）
+                fillLogForm(d);
 
                 // HTTP 代理
                 $('#generalProxyHost').val(d.proxyHost || '');
@@ -509,7 +507,14 @@
 
     // 皮肤切换由 app-settings-skin.js 统一处理（含服务端 activeSkin 持久化）
 
-    // 通用页与外观页共用同一个保存体（字体/缩放/简化工具调用展示都在 /web/settings/general 里）
+    function fillLogForm(d) {
+        $('#generalLogLevel').val(d.logLevel ? String(d.logLevel).toUpperCase() : '');
+        $('#generalLogFileMaxSize').val(d.logFileMaxSize || '');
+        $('#generalLogMaxHistory').val(d.logMaxHistory != null ? d.logMaxHistory : '');
+    }
+
+    // 通用页与外观页共用同一个保存体（字体/缩放/简化工具调用展示都在 /web/settings/general 里）；
+    // 日志字段不在这里，由 saveLogSettings 单独保存
     function saveGeneralSettings($generalSaveBtn) {
 
         // 模型默认-并发数：必须是正整数（引擎上界见 TaskTalent.MAX_CONCURRENCY）
@@ -544,9 +549,6 @@
             taskMaxConsecutiveWakes: wakesRaw ? parseInt(wakesRaw, 10) : 0,
             loopsEnabled: $('#generalLoopEnabled').is(':checked'),
             cliPrintSimplified: $('#generalCliPrintSimplified').is(':checked'),
-            logLevel: $('#generalLogLevel').val().trim() || null,
-            logFileMaxSize: $('#generalLogFileMaxSize').val().trim() || null,
-            logMaxHistory: parseNumStr($('#generalLogMaxHistory').val().trim()),
             proxyHost: $('#generalProxyHost').val().trim() || null,
             proxyPort: parseInt($('#generalProxyPort').val().trim(), 10) || 0,
             noProxy: $('#generalNoProxy').val().trim() || null,
@@ -619,6 +621,58 @@
             .fail(function () { showToast(window.I18n ? window.I18n.t('toast.saveFailed') : '\u4fdd\u5b58\u5931\u8d25', 'error'); })
             .always(function () { $generalSaveBtn.prop('disabled', false); });
     }
+
+    // 「日志与诊断」保存：只提交三个日志字段到局部更新接口，不动通用设置的其它字段
+    function saveLogSettings($btn) {
+        var level = ($('#generalLogLevel').val() || '').trim();
+        var fileMaxSize = $('#generalLogFileMaxSize').val().trim();
+        var maxHistory = $('#generalLogMaxHistory').val().trim();
+
+        // 空 = 默认；大小如 10MB / 512KB / 1GB（整数，同 logback FileSize）；天数是正整数（服务端会再校验一次）
+        if (fileMaxSize && !/^\d+\s*(kb|mb|gb)?$/i.test(fileMaxSize)) {
+            showToast(I18n.t('general.logging.fileMaxSizeInvalid'), 'error');
+            return;
+        }
+        if (maxHistory && !/^[1-9]\d{0,4}$/.test(maxHistory)) {
+            showToast(I18n.t('general.logging.maxHistoryInvalid'), 'error');
+            return;
+        }
+
+        var body = {
+            logLevel: level || null,
+            logFileMaxSize: fileMaxSize || null,
+            logMaxHistory: maxHistory || null
+        };
+
+        $btn.prop('disabled', true);
+        $.ajax({ url: '/web/settings/logs/save', method: 'POST', data: JSON.stringify(body), contentType: 'application/json', dataType: 'json' })
+            .done(function (resp) {
+                if (resp.code !== 200) {
+                    showToast(resp.message || I18n.t('toast.saveFailed'), 'error');
+                    return;
+                }
+                // 回填服务端归一后的值（留空的项会显示实际生效的默认值）
+                if (resp.data) fillLogForm(resp.data);
+                showToast(I18n.t('toast.saveSuccess'));
+            })
+            .fail(function () { showToast(I18n.t('toast.saveFailed'), 'error'); })
+            .always(function () { $btn.prop('disabled', false); });
+    }
+
+    $(document).on('click', '#logsSaveBtn', function () {
+        var $btn = $(this);
+        if ($btn.prop('disabled')) return;
+        // 表单尚未从服务端回填就提交会把日志配置重置为默认，先补一次 load
+        if (!generalLoaded) {
+            $btn.prop('disabled', true);
+            loadGeneralSettings().always(function () {
+                $btn.prop('disabled', false);
+                saveLogSettings($btn);
+            });
+            return;
+        }
+        saveLogSettings($btn);
+    });
 
     $(document).on('click', '#generalSaveBtn, #appearanceSaveBtn', function () {
         var $btn = $(this);

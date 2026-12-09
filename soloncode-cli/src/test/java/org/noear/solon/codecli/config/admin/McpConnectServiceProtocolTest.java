@@ -3,15 +3,15 @@ package org.noear.solon.codecli.config.admin;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.noear.solon.ai.mcp.McpProtocol;
-import org.noear.solon.ai.mcp.client.LegacyMcpClientProvider;
 import org.noear.solon.ai.mcp.client.McpClientProvider;
 import org.noear.solon.ai.mcp.client.McpProtocolProbeException;
-import org.noear.solon.ai.mcp.client.ModernMcpClientProvider;
 import org.noear.solon.codecli.config.entity.McpServerDo;
 
+import java.net.ConnectException;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,9 +38,9 @@ class McpConnectServiceProtocolTest {
         McpClientProvider p3 = McpConnectService.buildProvider(remote(McpProtocol.MODERN));
         try {
             assertEquals(McpProtocol.AUTO, p1.getProtocolMode());
-            assertNull(p1.getDelegate(), "自动协商：构建时不连接");
-            assertTrue(p2.getDelegate() instanceof LegacyMcpClientProvider);
-            assertTrue(p3.getDelegate() instanceof ModernMcpClientProvider);
+            assertNull(p1.getProtocol(), "自动协商：构建时不连接");
+            assertEquals(McpProtocol.LEGACY, p2.getProtocol(), "显式协议在构建时确定");
+            assertEquals(McpProtocol.MODERN, p3.getProtocol());
             assertTrue(p1.getDisallowedTools().isEmpty(), "探测按全集计数，不受黑名单影响");
 
             assertNull(auto.getTimeout(), "原配置不被改动");
@@ -76,12 +76,12 @@ class McpConnectServiceProtocolTest {
     @Test
     @DisplayName("失败原因：取根因；自动协商两边都失败时附上新协议探测的原因（挂在 suppressed 上）")
     void errorMessageIncludesProbeReason() {
-        RuntimeException legacy = new RuntimeException("outer", new java.net.ConnectException("refused"));
+        RuntimeException legacy = new RuntimeException("outer", new ConnectException("refused"));
         assertEquals("ConnectException: refused", McpConnectService.errorMessage(legacy));
 
         legacy.addSuppressed(new IllegalStateException("#block terminated with an error"));
         legacy.addSuppressed(new McpProtocolProbeException("modern probe failed",
-                new java.util.concurrent.TimeoutException("server/discover timed out after 5000ms")));
+                new TimeoutException("server/discover timed out after 5000ms")));
         assertEquals("ConnectException: refused (modern probe: TimeoutException: server/discover timed out after 5000ms)",
                 McpConnectService.errorMessage(legacy));
     }

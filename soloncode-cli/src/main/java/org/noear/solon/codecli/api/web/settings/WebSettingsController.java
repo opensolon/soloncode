@@ -15,6 +15,9 @@
  */
 package org.noear.solon.codecli.api.web.settings;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.LoggerContext;
+import ch.qos.logback.core.util.FileSize;
 import org.noear.snack4.ONode;
 import org.noear.solon.ai.agent.history.HistoryMode;
 import org.noear.solon.ai.harness.extension.memory.MemoryExtension;
@@ -181,6 +184,8 @@ public class WebSettingsController extends BaseSettingsController {
             if (apply) {
                 if (generalChanged) {
                     applyGeneralToAllEngines(applied, warnings);
+                    // 日志配置是进程级的（不分引擎），单独应用一次
+                    applyLogSettings(settings().getGeneral(), warnings);
                 }
                 if (permissionChanged) {
                     // 其他工作区引擎同样需要重建主 Agent 使权限即时生效
@@ -322,18 +327,9 @@ public class WebSettingsController extends BaseSettingsController {
                 warnings.add("loopsEnabled apply failed: " + e.getMessage());
             }
 
-            if (g.getLogLevel() != null && !g.getLogLevel().isEmpty()) {
-                ch.qos.logback.classic.Level level = ch.qos.logback.classic.Level.toLevel(g.getLogLevel(), null);
-                if (level != null) {
-                    ch.qos.logback.classic.Logger rootLogger =
-                            (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
-                    rootLogger.setLevel(level);
-                }
-            }
+            // 日志配置是进程级的，不在这里按引擎应用：见 applyLogSettings（日志保存与从磁盘重载时调用）
 
             applied.add("general");
-
-            // 日志滚动/级别配置：同步到 Solon.cfg() 后由调用方统一 rebuildAll 重建 appender（热生效）
         } catch (Exception e) {
             warnings.add("general apply failed: " + e.getMessage());
         }
@@ -498,6 +494,150 @@ public class WebSettingsController extends BaseSettingsController {
         }
     }
 
+    // ==================== 设置：日志与诊断 ====================
+
+    /** 日志级别默认值（与 app.yml 的 solon.logging.appender.file.level 一致） */
+    static final String DEFAULT_LOG_LEVEL = "INFO";
+    /** 单文件大小限制默认值（与 AgentSettings 运行时默认一致） */
+    static final String DEFAULT_LOG_FILE_MAX_SIZE = "10MB";
+    /** 存档周期默认值（天，与 app.yml 的 solon.logging.appender.file.maxHistory 一致） */
+    static final int DEFAULT_LOG_MAX_HISTORY = 7;
+
+    /**
+     * 保存日志配置（局部更新）。
+     *
+     * <p>只改 logLevel / logFileMaxSize / logMaxHistory 三个字段，不碰通用设置的其它字段，也不重新下发引擎。
+     * 请求里没有的键保持不变；传 null 或空串表示回到默认值。先校验再写入，任一项不合法都不改动。</p>
+     *
+     * @return 归一后实际保存的三个值（供页面回填）
+     */
+    @Post
+    @Mapping("/web/settings/logs/save")
+    public Result<Map<String, Object>> logsSave(@Body String json) {
+        ONode tmp = ONode.ofJson(json);
+        if (tmp.isObject() == false) {
+            return Result.failure("参数格式不正确");
+        }
+
+        GeneralGroupDo g = settings().getGeneral();
+        String level = g.getLogLevel();
+        String fileMaxSize = g.getLogFileMaxSize();
+        Integer maxHistory = g.getLogMaxHistory();
+
+        if (tmp.hasKey("logLevel")) {
+            level = normalizeLogLevel(nodeText(tmp.get("logLevel")));
+            if (level == null) {
+                return Result.failure("日志级别不合法：" + nodeText(tmp.get("logLevel"))
+                        + "（可选 TRACE、DEBUG、INFO、WARN、ERROR）");
+            }
+        }
+        if (tmp.hasKey("logFileMaxSize")) {
+            fileMaxSize = normalizeLogFileMaxSize(nodeText(tmp.get("logFileMaxSize")));
+            if (fileMaxSize == null) {
+                return Result.failure("单文件大小限制不合法：" + nodeText(tmp.get("logFileMaxSize"))
+                        + "（如 10MB、512KB、1GB）");
+            }
+        }
+        if (tmp.hasKey("logMaxHistory")) {
+            maxHistory = normalizeLogMaxHistory(nodeText(tmp.get("logMaxHistory")));
+            if (maxHistory == null) {
+                return Result.failure("存档周期不合法：" + nodeText(tmp.get("logMaxHistory"))
+                        + "（需为正整数天数）");
+            }
+        }
+
+        g.setLogLevel(level);
+        g.setLogFileMaxSize(fileMaxSize);
+        g.setLogMaxHistory(maxHistory);
+
+        saveSettings();
+        // general 是公用配置：其它工作区要重读磁盘，否则它们内存里的旧日志值会在下次保存时把这次的改动写回去
+        reloadOtherWorkspaces();
+
+        applyLogSettings(g, new ArrayList<>());
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("logLevel", g.getLogLevel());
+        data.put("logFileMaxSize", g.getLogFileMaxSize());
+        data.put("logMaxHistory", g.getLogMaxHistory());
+        return Result.succeed(data);
+    }
+
+    /** 取节点文本：null 节点返回 null，数字与字符串都按字面取 */
+    private static String nodeText(ONode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        return node.getString();
+    }
+
+    /** 日志级别归一：空 → 默认 INFO；只接受 TRACE/DEBUG/INFO/WARN/ERROR（大小写不限）；不合法 → null */
+    static String normalizeLogLevel(String v) {
+        if (v == null || v.trim().isEmpty()) {
+            return DEFAULT_LOG_LEVEL;
+        }
+        String s = v.trim().toUpperCase(Locale.ROOT);
+        switch (s) {
+            case "TRACE":
+            case "DEBUG":
+            case "INFO":
+            case "WARN":
+            case "ERROR":
+                return s;
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * 单文件大小限制归一：空 → 默认 10MB；必须能被 logback 解析且大于 0；不合法 → null。
+     * <p>必须在服务端拦住：工作区 appender 懒加载时用 FileSize.valueOf 解析，写入非法值会让日志建不起来。</p>
+     */
+    static String normalizeLogFileMaxSize(String v) {
+        if (v == null || v.trim().isEmpty()) {
+            return DEFAULT_LOG_FILE_MAX_SIZE;
+        }
+        String s = v.trim();
+        try {
+            return FileSize.valueOf(s).getSize() > 0 ? s : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** 存档周期归一：空 → 默认 7 天；只接受正整数；不合法 → null */
+    static Integer normalizeLogMaxHistory(String v) {
+        if (v == null || v.trim().isEmpty()) {
+            return DEFAULT_LOG_MAX_HISTORY;
+        }
+        String s = v.trim();
+        if (s.matches("\\d{1,5}") == false) {
+            return null;
+        }
+        int n = Integer.parseInt(s);
+        return n > 0 ? n : null;
+    }
+
+    /**
+     * 应用日志配置（进程级，不分工作区）：同步到 Solon.cfg()，设置根日志级别，
+     * 再重建工作区 appender（下一条日志按新参数懒加载）。
+     */
+    private static void applyLogSettings(GeneralGroupDo g, List<String> warnings) {
+        try {
+            syncLogPropertiesToCfg(g);
+
+            Level level = Level.toLevel(g.getLogLevel(), null);
+            if (level != null) {
+                LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();
+                ctx.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(level);
+            }
+
+            WorkspaceLogRouter.rebuildAll();
+        } catch (Exception e) {
+            warnings.add("log settings apply failed: " + e.getMessage());
+        }
+    }
+
     /**
      * 将日志配置同步到 Solon.cfg()（与 App.syncLogPropertiesToCfg 对齐，供保存后热更新使用）。
      */
@@ -534,6 +674,11 @@ public class WebSettingsController extends BaseSettingsController {
                 return Result.failure("目录名不合法：" + badName
                         + "（只接受单个目录名，不支持路径、.. 与通配符 * ? [ ] { } !）");
             }
+
+            // 日志配置只归「日志与诊断」的 /web/settings/logs/save 管：这里忽略，避免保存通用时把日志一并改掉
+            tmp.remove("logLevel");
+            tmp.remove("logFileMaxSize");
+            tmp.remove("logMaxHistory");
 
             tmp.bindTo(settings().getGeneral());
 
@@ -600,10 +745,6 @@ public class WebSettingsController extends BaseSettingsController {
         // 先写盘（global settings.json），再广播到所有已加载工作区引擎：
         // 其他工作区 reloadInPlace 需读到最新的磁盘全局值，才能正确叠加各自 local 覆盖
         saveSettings();
-
-        // 日志滚动/级别配置热更新：同步到 Solon.cfg()，再重建路由 appender（懒加载时按新参数构建）
-        syncLogPropertiesToCfg(settings().getGeneral());
-        WorkspaceLogRouter.rebuildAll();
 
         // 热更新到所有已加载工作区的引擎（全局设置广播；含当前引擎 + 其他工作区引擎）
         applyGeneralToAllEngines(new ArrayList<>(), new ArrayList<>());

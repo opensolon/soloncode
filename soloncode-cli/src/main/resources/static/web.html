@@ -657,6 +657,8 @@
 
                 <button class="settings-tab" data-tab="appearance"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/></svg> <span data-i18n="settings.tab.appearance">外观效果</span></button>
 
+                <button class="settings-tab" data-tab="logs"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg> <span data-i18n="settings.tab.logs">日志与诊断</span></button>
+
                 <div class="sidebar-title" style="padding:16px 16px 8px;font-size:var(--fs-xs);color:var(--text-secondary);font-weight:600;letter-spacing:1px;text-transform:uppercase;" data-i18n="settings.group.features">功能</div>
                 <button class="settings-tab" data-tab="mounts"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> <span data-i18n="settings.tab.mounts">挂载</span></button>
                 <button class="settings-tab" data-tab="llm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1.27a7 7 0 0 1-12.46 0H6a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73A2 2 0 0 1 12 2z"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg> <span data-i18n="settings.group.llm">大语言模型</span></button>
@@ -1086,44 +1088,7 @@
                                 </div>
                             </div>
 
-                            <!-- ============ 配置卡片: 日志 ============ -->
-                            <div class="general-card">
-                                <div class="general-card-header">
-                                    <div class="general-card-text">
-                                        <div class="general-card-title" data-i18n="general.logging.title">日志保存</div>
-                                    </div>
-                                    <button type="button" class="settings-btn general-log-open-dir-btn" id="generalLogOpenDirBtn" title="" data-i18n-title="general.logging.openDir">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                                        <span data-i18n="general.logging.openDir">打开日志目录</span>
-                                    </button>
-                                </div>
-                                <div class="general-card-body">
-                                    <div class="general-field-row">
-                                        <div class="general-field">
-                                            <label class="general-field-label" data-i18n="general.logging.level">日志级别</label>
-                                            <select class="general-input form-select-custom" id="generalLogLevel">
-                                                <option value="" data-i18n="general.logging.levelDefault">默认 (DEBUG)</option>
-                                                <option value="TRACE">TRACE</option>
-                                                <option value="DEBUG">DEBUG</option>
-                                                <option value="INFO">INFO</option>
-                                                <option value="WARN">WARN</option>
-                                                <option value="ERROR">ERROR</option>
-                                            </select>
-                                        </div>
-                                        <div class="general-field">
-                                            <label class="general-field-label" data-i18n="general.logging.fileMaxSize">单文件大小限制</label>
-                                         <input type="text" class="general-input" id="generalLogFileMaxSize" placeholder="10MB（默认）" data-i18n-placeholder="general.logging.fileSizePlaceholder"/>
-                                        </div>
-                                        <div class="general-field">
-                                            <label class="general-field-label" data-i18n="general.logging.maxHistory">存档周期（天）</label>
-                                         <input type="text" inputmode="numeric" class="general-input" id="generalLogMaxHistory" placeholder="30（默认）" data-i18n-placeholder="general.logging.maxHistoryPlaceholder"/>
-                                        </div>
-                                    </div>
-                                    <div class="general-toggle-desc settings-gap-top-sm">
-                                        <span data-i18n="general.logging.desc">日志级别可运行时实时生效；文件大小限制和存档周期重启后生效</span>
-                                    </div>
-                                </div>
-                            </div>
+                            <!-- 日志配置已移到独立的「日志」tab（settingsTabLogs） -->
 
                             <!-- ============ 配置卡片: 工具权限 ============ -->
                             <div class="general-card">
@@ -1264,6 +1229,73 @@
 
                             <div class="form-actions form-actions-end settings-actions-spacious">
                                 <button class="btn-primary" id="appearanceSaveBtn" data-i18n="general.saveBtn">保存</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logs Tab（日志与诊断）：读取随通用配置（/web/settings/general），保存走局部更新接口 /web/settings/logs/save，不动通用的其它字段 -->
+                <div class="settings-tab-content" id="settingsTabLogs">
+                    <div class="settings-section">
+                        <div class="settings-section-header">
+                            <div>
+                                <span class="settings-section-title" data-i18n="settings.tab.logs">日志与诊断</span>
+                                <div class="settings-section-desc" data-i18n="general.logging.sectionDesc">控制运行日志的输出级别与本地存档</div>
+                            </div>
+                        </div>
+                        <div class="general-card-group">
+                            <!-- 日志级别：运行时立即生效 -->
+                            <div class="general-card">
+                                <div class="general-card-header">
+                                    <div class="general-card-text">
+                                        <div class="general-card-title" data-i18n="general.logging.level">日志级别</div>
+                                    </div>
+                                </div>
+                                <div class="general-card-body">
+                                    <div class="general-field-row">
+                                        <div class="general-field">
+                                            <select class="general-input form-select-custom" id="generalLogLevel" aria-label="日志级别" data-i18n-aria="general.logging.level">
+                                                <option value="" data-i18n="general.logging.levelDefault">默认 (INFO)</option>
+                                                <option value="TRACE">TRACE</option>
+                                                <option value="DEBUG">DEBUG</option>
+                                                <option value="INFO">INFO</option>
+                                                <option value="WARN">WARN</option>
+                                                <option value="ERROR">ERROR</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.logging.levelDesc">修改后立即生效，无需重启</div>
+                                </div>
+                            </div>
+
+                            <!-- 日志文件：重启后生效 -->
+                            <div class="general-card">
+                                <div class="general-card-header">
+                                    <div class="general-card-text">
+                                        <div class="general-card-title" data-i18n="general.logging.fileTitle">日志文件</div>
+                                    </div>
+                                    <button type="button" class="settings-btn general-log-open-dir-btn" id="generalLogOpenDirBtn" title="" data-i18n-title="general.logging.openDir">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                        <span data-i18n="general.logging.openDir">打开日志目录</span>
+                                    </button>
+                                </div>
+                                <div class="general-card-body">
+                                    <div class="general-field-row">
+                                        <div class="general-field">
+                                            <label class="general-field-label" data-i18n="general.logging.fileMaxSize">单文件大小限制</label>
+                                            <input type="text" class="general-input" id="generalLogFileMaxSize" placeholder="10MB（默认）" data-i18n-placeholder="general.logging.fileSizePlaceholder"/>
+                                        </div>
+                                        <div class="general-field">
+                                            <label class="general-field-label" data-i18n="general.logging.maxHistory">存档周期（天）</label>
+                                            <input type="text" inputmode="numeric" class="general-input" id="generalLogMaxHistory" placeholder="7（默认）" data-i18n-placeholder="general.logging.maxHistoryPlaceholder"/>
+                                        </div>
+                                    </div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.logging.fileDesc">单文件大小限制和存档周期修改后需重启生效</div>
+                                </div>
+                            </div>
+
+                            <div class="form-actions form-actions-end settings-actions-spacious">
+                                <button class="btn-primary" id="logsSaveBtn" data-i18n="general.saveBtn">保存</button>
                             </div>
                         </div>
                     </div>
