@@ -445,7 +445,7 @@ boolean occupied = st.isOccupied();            // 能否接新输入的唯一正
 
 `ProjectRulesTalent` 缺省给主代理与所有子代理注入工作区内从本轮工作目录往上到工作区根的各层 `AGENTS.md`（只认这个文件名，不读 `CLAUDE.md`）；`read` / `ls` 访问子目录时按需注入该目录的 `AGENTS.md`；运行中文件变化会追加变更消息。关闭：`Builder.projectRulesEnabled(false)`。
 
-4.3.0 起：用户级规范由宿主用 `Builder.projectRulesSourceAdd(ProjectRulesSource.ofUser(..))` 登记（不要再并入 `systemPrompt`），注入顺序为用户级 → 工作目录由近及远到工作区根（不支持 `.xxx/AGENTS.md` 这类项目内工具目录）；一次注入有总预算（`projectRulesMaxBytes`，缺省 64KB，超出截断并提示读原文）；内置 `/init` 命令（`InitCommand`，宿主注册）让模型生成或更新根目录 `AGENTS.md`。CODE.md 机制已去掉，harness 不再依赖 `solon-ai-talent-code`，代理定义里的 `code` 工具名只告警、不装配。
+4.3.0 起：用户级规范由宿主用 `Builder.projectRulesSourceAdd(ProjectRulesSource.ofUser(..))` 登记（不要再并入 `systemPrompt`），注入顺序为用户级 → 工作目录由近及远到工作区根（不支持 `.xxx/AGENTS.md` 这类项目内工具目录）；一次注入有总预算（`projectRulesMaxBytes`，缺省 64KB，超出截断并提示读原文）；引擎不提供生成 `AGENTS.md` 的命令（应由人维护、在使用中积累，只写仓库里看不出来的内容）。CODE.md 机制已去掉，harness 不再依赖 `solon-ai-talent-code`，代理定义里的 `code` 工具名只告警、不装配。
 
 ## 会话历史策略（4.2.0）
 

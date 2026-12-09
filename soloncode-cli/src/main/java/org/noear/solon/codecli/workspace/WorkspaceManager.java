@@ -967,8 +967,6 @@ public class WorkspaceManager implements WorkspaceRegistry {
         engine.getCommandRegistry().register(new RerunCommand());
         engine.getCommandRegistry().register(new RewindCommand());
         engine.getCommandRegistry().register(new ModelCommand());
-        // /init：让模型调研仓库后生成或更新工作区根目录的 AGENTS.md（取代已去掉的 CODE.md 自动生成）
-        engine.getCommandRegistry().register(new InitCommand());
 
         applyLspSwitch(engine);
 
