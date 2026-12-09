@@ -10,6 +10,8 @@ import org.noear.solon.ai.mcp.client.McpServerParameters;
 import org.noear.solon.annotation.*;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.McpTypeResolver;
+import org.noear.solon.codecli.config.admin.ConfigAdminException;
+import org.noear.solon.codecli.config.admin.McpConnectService;
 import org.noear.solon.codecli.config.entity.McpServerDo;
 import org.noear.solon.codecli.market.mcp.McpMarket;
 import org.noear.solon.codecli.market.mcp.McpMarketItem;
@@ -284,11 +286,6 @@ public class McpSettingsController extends BaseSettingsController{
             return Result.failure("Unsupported type: " + rawType);
         }
 
-        // 检查重名
-        if (settings().getMcpServers().containsKey(name)) {
-            return Result.failure("Server name already exists: " + name);
-        }
-
         boolean enabled = root.get("enabled").getBoolean(true);
         String scope = root.hasKey("scope") ? root.get("scope").getString() : AgentFlags.SCOPE_USER;
         if (Assert.isEmpty(scope) || (!AgentFlags.SCOPE_LOCAL.equals(scope))) {
@@ -331,13 +328,14 @@ public class McpSettingsController extends BaseSettingsController{
             }
         }
 
-        settings().getMcpServers().put(name, params);
-        saveSettings();
-
-        // 先落盘、立即返回：真实连接（尤其 npx 首次运行需要下载依赖）交给后台单线程串行执行
-        scheduleConnect(currentContext(), name, params);
-        LOG.info("[Settings] MCP server added: {}", name);
-        return Result.succeed();
+        // 重名校验、协议互斥校验、落盘与后台连接统一在配置管理服务里（与 /mcp 命令同一套实现）：
+        // 先落盘、立即返回，真实连接（尤其 npx 首次运行需要下载依赖）交给后台单线程串行执行
+        try {
+            admin().addMcpServer(name, params);
+            return Result.succeed();
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
+        }
     }
 
     /**
@@ -353,13 +351,12 @@ public class McpSettingsController extends BaseSettingsController{
             return Result.failure("name is required");
         }
 
-        settings().getMcpServers().remove(name);
-        saveSettings();
-        engine().removeMcpServer(name);
-        connectService.clear(currentContext(), name);
-        syncMcpServersToOtherWorkspaces();
-        LOG.info("[Settings] MCP server removed: {}", name);
-        return Result.succeed();
+        try {
+            admin().removeMcpServer(name);
+            return Result.succeed();
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
+        }
     }
 
     /**
@@ -486,27 +483,13 @@ public class McpSettingsController extends BaseSettingsController{
             return Result.failure("name is required");
         }
 
-        McpServerDo params = settings().getMcpServers().get(name);
-        if (params == null) {
-            return Result.failure("Server not found: " + name);
-        } else {
-            params.setEnabled(enabled);
+        // 启用：先落盘，连接交给后台；停用：即时断开并同步其它工作区（见配置管理服务）
+        try {
+            admin().setMcpEnabled(name, enabled);
+            return Result.succeed();
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
         }
-
-        if (enabled) {
-            // 启用：先落盘，连接交给后台（与新增/更新同一口径）
-            saveSettings();
-            scheduleConnect(currentContext(), name, params);
-        } else {
-            // 停用：移除连接是即时的（关进程），保持同步；其它工作区同步也很轻
-            engine().removeMcpServer(name);
-            saveSettings();
-            connectService.mark(currentContext(), name, McpConnectService.STATE_DISABLED, null);
-            syncMcpServersToOtherWorkspaces();
-        }
-
-        LOG.info("[Settings] MCP server toggled: {} -> {}", name, enabled);
-        return Result.succeed();
     }
 
     /**
@@ -515,6 +498,7 @@ public class McpSettingsController extends BaseSettingsController{
      * <p>多工作区同步内部也会对每个工作区真实连接，绝不能留在请求线程上——那是保存变慢的另一个乘数。</p>
      */
     private void scheduleConnect(WorkspaceContext wctx, String name, McpServerDo params) {
+        // 更新（含改名）路径：其它工作区尚未重载，按差分同步才能把旧名字一并摘掉
         connectService.connect(wctx, name, params, () -> syncMcpServersToOtherWorkspaces(wctx));
     }
 

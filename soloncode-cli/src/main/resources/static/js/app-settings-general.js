@@ -437,7 +437,6 @@
                 document.dispatchEvent(new Event('soloncode:skill-auto-discovery'));
                 // 后台任务连续自动唤醒上限：0（不限）照实显示 0，避免与「留空显示占位符 3（默认）」混淆
                 $('#generalTaskMaxConsecutiveWakes').val(d.taskMaxConsecutiveWakes != null ? String(d.taskMaxConsecutiveWakes) : '');
-                $('#generalManagerEnabled').prop('checked', d.managerEnabled !== false);
                 $('#generalLoopEnabled').prop('checked', d.loopsEnabled !== false);
                 $('#generalCliPrintSimplified').prop('checked', d.cliPrintSimplified !== false);
                 window.cliPrintSimplified = d.cliPrintSimplified !== false;
@@ -543,7 +542,6 @@
             subagentEnabled: $('#generalSubagentEnabled').is(':checked'),
             skillDiscoveryEnabled: $('#generalSkillDiscoveryEnabled').is(':checked'),
             taskMaxConsecutiveWakes: wakesRaw ? parseInt(wakesRaw, 10) : 0,
-            managerEnabled: $('#generalManagerEnabled').is(':checked'),
             loopsEnabled: $('#generalLoopEnabled').is(':checked'),
             cliPrintSimplified: $('#generalCliPrintSimplified').is(':checked'),
             logLevel: $('#generalLogLevel').val().trim() || null,

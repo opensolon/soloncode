@@ -9,6 +9,9 @@ import org.noear.solon.ai.mount.Mount;
 import org.noear.solon.ai.mount.MountType;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.AgentSettings;
+import org.noear.solon.codecli.config.admin.ConfigAdminService;
+import org.noear.solon.codecli.config.admin.SettingsSync;
+import org.noear.solon.codecli.config.admin.SettingsSync.AssetSyncContext;
 import org.noear.solon.codecli.config.entity.ApiSourceDo;
 import org.noear.solon.codecli.config.entity.LspServerDo;
 import org.noear.solon.codecli.config.entity.McpServerDo;
@@ -134,6 +137,13 @@ public class BaseSettingsController {
     }
 
     /**
+     * 配置管理服务（来源取当前请求工作区；与 /llm、/mcp、/openapi 命令共用同一套实现）
+     */
+    protected ConfigAdminService admin() {
+        return new ConfigAdminService(currentContext(), this::allContexts);
+    }
+
+    /**
      * 将当前配置保存到 settings.json
      */
     protected void saveSettings() {
@@ -152,63 +162,10 @@ public class BaseSettingsController {
     }
 
     // ==================== 多工作区同步：公用（全局）设置 ====================
+    // 同步与差分逻辑统一在 SettingsSync（命令与设置页共用，不依赖请求上下文）
 
     /**
-     * 资产快照：供「重载前 / 重载后」差分使用。
-     * <p>Map 均做浅拷贝：{@link AgentSettings#copyFrom} 是原地 clear + putAll，
-     * 直接持有原 Map 引用会被重载结果覆盖，差分也就失去意义。</p>
-     */
-    protected static final class AssetSnapshot {
-        final String defaultModel;
-        final Map<String, ModelDo> models;
-        final Map<String, McpServerDo> mcpServers;
-        final Map<String, ApiSourceDo> apiServers;
-        final Map<String, LspServerDo> lspServers;
-        final Map<String, MountDo> mountPools;
-        final List<String> disallowedSkills;
-
-        AssetSnapshot(AgentSettings settings) {
-            this.defaultModel = settings.getDefaultModel();
-            this.models = new LinkedHashMap<>(settings.getModels());
-            this.mcpServers = new LinkedHashMap<>(settings.getMcpServers());
-            this.apiServers = new LinkedHashMap<>(settings.getApiServers());
-            this.lspServers = new LinkedHashMap<>(settings.getLspServers());
-            this.mountPools = new LinkedHashMap<>(settings.getMountPools());
-            this.disallowedSkills = new ArrayList<>(settings.getPermission().getDisallowedSkills());
-        }
-    }
-
-    /**
-     * 单个其它工作区的同步上下文：其引擎 + 重载前/后的资产视图。
-     */
-    protected static final class AssetSyncContext {
-        public final WorkspaceContext workspace;
-        public final HarnessEngine engine;
-        public final AssetSnapshot before;
-        public final AssetSnapshot after;
-        public final List<String> warnings;
-
-        AssetSyncContext(WorkspaceContext workspace, HarnessEngine engine,
-                         AssetSnapshot before, AssetSnapshot after, List<String> warnings) {
-            this.workspace = workspace;
-            this.engine = engine;
-            this.before = before;
-            this.after = after;
-            this.warnings = warnings;
-        }
-    }
-
-    /**
-     * 带 scope 的「公用」资产设置（models / providers 关联模型 / mcpServers / apiServers /
-     * lspServers / mountPools）保存后，同步到其它已加载工作区的上下文与引擎。
-     *
-     * <p>这些配置与 general / permission 一样具有全局语义：保存只写一次磁盘，但运行期每个工作区
-     * 各有独立的 {@link AgentSettings} 与 {@link HarnessEngine}。若只更新当前工作区，
-     * 其它工作区必须手动「从磁盘重新加载」或重启才能看到变更——这正是需要补齐的缺口。</p>
-     *
-     * <p>实现与 {@code applyPermissionToAllEngines} 同构：其它工作区先按工作区视角重新读盘
-     * （global + 各自 local 覆盖），再用重载前后的差分热更新各自引擎。
-     * 因此 {@code scope=workspace} 的条目不会外泄，各工作区的 local 覆盖也不会被破坏。</p>
+     * 带 scope 的「公用」资产设置保存后，同步到其它已加载工作区的上下文与引擎（来源取当前请求工作区）。
      *
      * <p>必须在 {@link #saveSettings()} 之后调用：其它工作区 reload 需读到最新磁盘值。</p>
      */
@@ -223,26 +180,7 @@ public class BaseSettingsController {
      * 否则会落到默认工作区上。</p>
      */
     protected void syncAssetsToOtherWorkspaces(String tag, WorkspaceContext cur, Consumer<AssetSyncContext> syncer) {
-        List<String> warnings = new ArrayList<>();
-
-        for (WorkspaceContext ctx : allContexts()) {
-            if (ctx == null || ctx == cur || ctx.getEngine() == null) {
-                continue;
-            }
-            try {
-                AgentSettings ws = ctx.getSettings();
-                AssetSnapshot before = new AssetSnapshot(ws);
-                ws.reloadInPlace();
-                AssetSnapshot after = new AssetSnapshot(ws);
-                syncer.accept(new AssetSyncContext(ctx, ctx.getEngine(), before, after, warnings));
-            } catch (Exception e) {
-                warnings.add(tag + " sync to workspace " + ctx.getMeta().getId() + " failed: " + e.getMessage());
-            }
-        }
-
-        if (warnings.isEmpty() == false) {
-            LOG.warn("[Settings] {} broadcast warnings: {}", tag, warnings);
-        }
+        SettingsSync.syncToOthers(allContexts(), cur, tag, syncer);
     }
 
     /**
@@ -251,17 +189,7 @@ public class BaseSettingsController {
      * 其它工作区只需把最新磁盘值叠加到自身 local 覆盖之上。</p>
      */
     protected void reloadOtherWorkspaces() {
-        WorkspaceContext cur = currentContext();
-        for (WorkspaceContext ctx : allContexts()) {
-            if (ctx == null || ctx == cur || ctx.getEngine() == null) {
-                continue;
-            }
-            try {
-                ctx.getSettings().reloadInPlace();
-            } catch (Exception e) {
-                LOG.warn("[Settings] reload workspace {} failed: {}", ctx.getMeta().getId(), e.getMessage());
-            }
-        }
+        SettingsSync.reloadOthers(allContexts(), currentContext());
     }
 
     /**
@@ -306,12 +234,7 @@ public class BaseSettingsController {
      * 模型（含默认模型）保存后同步到其它工作区。
      */
     protected void syncModelsToOtherWorkspaces() {
-        syncAssetsToOtherWorkspaces("models", sync -> {
-            applyModelsDiff(sync.engine, sync.before.models, sync.after.models, new ArrayList<>(), sync.warnings);
-            if (Objects.equals(sync.before.defaultModel, sync.after.defaultModel) == false) {
-                applyDefaultModel(sync.engine, sync.after.defaultModel, sync.after.models, new ArrayList<>(), sync.warnings);
-            }
-        });
+        SettingsSync.syncModels(allContexts(), currentContext());
     }
 
     /**
@@ -325,16 +248,14 @@ public class BaseSettingsController {
      * MCP 服务器保存后同步到其它工作区（显式来源工作区版本，供后台线程使用）。
      */
     protected void syncMcpServersToOtherWorkspaces(WorkspaceContext cur) {
-        syncAssetsToOtherWorkspaces("mcpServers", cur, sync ->
-                applyMcpDiff(sync.engine, sync.before.mcpServers, sync.after.mcpServers, new ArrayList<>(), sync.warnings));
+        SettingsSync.syncMcpServers(allContexts(), cur);
     }
 
     /**
      * OpenApi 服务器保存后同步到其它工作区。
      */
     protected void syncApiServersToOtherWorkspaces() {
-        syncAssetsToOtherWorkspaces("apiServers", sync ->
-                applyApiDiff(sync.engine, sync.before.apiServers, sync.after.apiServers, new ArrayList<>(), sync.warnings));
+        SettingsSync.syncApiServers(allContexts(), currentContext());
     }
 
     /**
@@ -394,92 +315,29 @@ public class BaseSettingsController {
     }
 
     // ==================== 资产差分应用（引擎为参数，支持任意工作区） ====================
+    // 模型 / MCP / OpenApi 的差分逻辑在 SettingsSync（命令与设置页共用），这里保留原入口委托
 
     /**
      * 默认模型应用（仅当目标模型存在时）。
      */
     protected void applyDefaultModel(HarnessEngine engine, String defaultModel, Map<String, ModelDo> models,
                                      List<String> applied, List<String> warnings) {
-        try {
-            if (Assert.isEmpty(defaultModel)) {
-                warnings.add("defaultModel cleared in settings; engine default kept (no empty default API)");
-                return;
-            }
-            if (models == null || !models.containsKey(defaultModel)) {
-                warnings.add("defaultModel points to missing model: " + defaultModel);
-                return;
-            }
-            engine.setDefaultModel(defaultModel);
-            applied.add("defaultModel");
-        } catch (Exception e) {
-            warnings.add("defaultModel apply failed: " + e.getMessage());
-        }
+        SettingsSync.applyDefaultModel(engine, defaultModel, models, applied, warnings);
     }
 
     /**
      * 模型差分应用。
-     * <p>与 {@code llmModelsToggle} 对齐：仅 enabled/visibled 变化时只改内存标志、不卸引擎模型；
-     * 连接参数等实质内容变更才 remove+add；删除/新增按需处理。</p>
      */
     protected void applyModelsDiff(HarnessEngine engine, Map<String, ModelDo> oldModels, Map<String, ModelDo> newModels,
                                    List<String> applied, List<String> warnings) {
-        try {
-            boolean any = false;
-
-            for (String name : oldModels.keySet()) {
-                if (!newModels.containsKey(name)) {
-                    try {
-                        engine.removeModel(name);
-                        any = true;
-                    } catch (Exception e) {
-                        warnings.add("remove model " + name + " failed: " + e.getMessage());
-                    }
-                }
-            }
-
-            for (Map.Entry<String, ModelDo> e : newModels.entrySet()) {
-                String name = e.getKey();
-                ModelDo config = e.getValue();
-                ModelDo old = oldModels.get(name);
-                try {
-                    if (old == null) {
-                        // 新增：与启动路径一致，始终 add（引擎按 enabled 过滤使用）
-                        engine.addModel(config);
-                        any = true;
-                    } else if (!modelRuntimeFingerprint(old).equals(modelRuntimeFingerprint(config))) {
-                        // 连接/身份等实质内容变更：先删后加
-                        engine.removeModel(name);
-                        engine.addModel(config);
-                        any = true;
-                    }
-                    // 仅 enabled/visibled/scope 等 UI 标志变化：与 toggle 一致，不 rebuild
-                } catch (Exception ex) {
-                    warnings.add("apply model " + name + " failed: " + ex.getMessage());
-                }
-            }
-            if (any) {
-                applied.add("models");
-            }
-        } catch (Exception e) {
-            warnings.add("models diff failed: " + e.getMessage());
-        }
+        SettingsSync.applyModelsDiff(engine, oldModels, newModels, applied, warnings);
     }
 
     /**
-     * 模型“引擎重建”指纹：忽略 enabled/visibled 等仅影响列表展示的字段，
-     * 与 llmModelsToggle（只改 enabled、不卸引擎）语义对齐。
+     * 模型“引擎重建”指纹：忽略 enabled/visibled 等仅影响列表展示的字段。
      */
     protected static String modelRuntimeFingerprint(ModelDo m) {
-        if (m == null) {
-            return "";
-        }
-        ONode n = ONode.ofBean(m);
-        if (n.isObject()) {
-            n.remove("enabled");
-            n.remove("visibled");
-            n.remove("scope");
-        }
-        return n.toJson();
+        return SettingsSync.modelRuntimeFingerprint(m);
     }
 
     /**
@@ -487,47 +345,7 @@ public class BaseSettingsController {
      */
     protected void applyMcpDiff(HarnessEngine engine, Map<String, McpServerDo> oldMap, Map<String, McpServerDo> newMap,
                                 List<String> applied, List<String> warnings) {
-        try {
-            boolean any = false;
-
-            for (String name : oldMap.keySet()) {
-                if (!newMap.containsKey(name)) {
-                    try {
-                        engine.removeMcpServer(name);
-                        any = true;
-                    } catch (Exception e) {
-                        warnings.add("remove mcp " + name + " failed: " + e.getMessage());
-                    }
-                }
-            }
-
-            for (Map.Entry<String, McpServerDo> e : newMap.entrySet()) {
-                String name = e.getKey();
-                McpServerDo params = e.getValue();
-                McpServerDo old = oldMap.get(name);
-                try {
-                    if (old == null) {
-                        if (params.isEnabled()) {
-                            engine.addMcpServer(name, params);
-                            any = true;
-                        }
-                    } else if (!configFingerprint(old).equals(configFingerprint(params))) {
-                        engine.removeMcpServer(name);
-                        if (params.isEnabled()) {
-                            engine.addMcpServer(name, params);
-                        }
-                        any = true;
-                    }
-                } catch (Exception ex) {
-                    warnings.add("apply mcp " + name + " failed: " + ex.getMessage());
-                }
-            }
-            if (any) {
-                applied.add("mcpServers");
-            }
-        } catch (Exception e) {
-            warnings.add("mcpServers diff failed: " + e.getMessage());
-        }
+        SettingsSync.applyMcpDiff(engine, oldMap, newMap, applied, warnings);
     }
 
     /**
@@ -535,53 +353,7 @@ public class BaseSettingsController {
      */
     protected void applyApiDiff(HarnessEngine engine, Map<String, ApiSourceDo> oldMap, Map<String, ApiSourceDo> newMap,
                                 List<String> applied, List<String> warnings) {
-        try {
-            boolean any = false;
-
-            for (Map.Entry<String, ApiSourceDo> e : oldMap.entrySet()) {
-                String name = e.getKey();
-                if (!newMap.containsKey(name)) {
-                    try {
-                        ApiSourceDo src = e.getValue();
-                        if (src != null && Assert.isNotEmpty(src.getDocUrl())) {
-                            engine.removeApiServer(src.getDocUrl());
-                            any = true;
-                        }
-                    } catch (Exception ex) {
-                        warnings.add("remove api " + name + " failed: " + ex.getMessage());
-                    }
-                }
-            }
-
-            for (Map.Entry<String, ApiSourceDo> e : newMap.entrySet()) {
-                String name = e.getKey();
-                ApiSourceDo source = e.getValue();
-                ApiSourceDo old = oldMap.get(name);
-                try {
-                    if (old == null) {
-                        if (source != null && source.isEnabled()) {
-                            engine.addApiServer(source);
-                            any = true;
-                        }
-                    } else if (!configFingerprint(old).equals(configFingerprint(source))) {
-                        if (Assert.isNotEmpty(old.getDocUrl())) {
-                            engine.removeApiServer(old.getDocUrl());
-                        }
-                        if (source != null && source.isEnabled()) {
-                            engine.addApiServer(source);
-                        }
-                        any = true;
-                    }
-                } catch (Exception ex) {
-                    warnings.add("apply api " + name + " failed: " + ex.getMessage());
-                }
-            }
-            if (any) {
-                applied.add("apiServers");
-            }
-        } catch (Exception e) {
-            warnings.add("apiServers diff failed: " + e.getMessage());
-        }
+        SettingsSync.applyApiDiff(engine, oldMap, newMap, applied, warnings);
     }
 
     /**
@@ -735,9 +507,6 @@ public class BaseSettingsController {
     }
 
     protected static String configFingerprint(Object value) {
-        if (value == null) {
-            return "";
-        }
-        return ONode.ofBean(value).toJson();
+        return SettingsSync.configFingerprint(value);
     }
 }

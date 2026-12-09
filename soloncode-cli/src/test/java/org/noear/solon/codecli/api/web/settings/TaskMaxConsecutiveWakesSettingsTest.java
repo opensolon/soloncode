@@ -143,9 +143,9 @@ public class TaskMaxConsecutiveWakesSettingsTest {
         int features = html.indexOf("data-i18n=\"general.features.title\"");
         int subagent = html.indexOf("id=\"generalSubagentEnabled\"");
         int input = html.indexOf("id=\"generalTaskMaxConsecutiveWakes\"");
-        int manager = html.indexOf("id=\"generalManagerEnabled\"");
-        assertTrue(features > 0 && subagent > features && input > subagent && manager > input,
-                "输入框必须在「功能开关」卡内、Subagent 开关与 Manage 开关之间");
+        int loop = html.indexOf("id=\"generalLoopEnabled\"");
+        assertTrue(features > 0 && subagent > features && input > subagent && loop > input,
+                "输入框必须在「功能开关」卡内、Subagent 开关与 Loop 开关之间");
         assertTrue(html.contains("data-i18n-placeholder=\"general.features.taskMaxWakesPlaceholder\""));
         assertTrue(html.contains("data-i18n=\"general.features.taskMaxWakesDesc\""));
 

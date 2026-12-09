@@ -7,9 +7,10 @@ import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.annotation.*;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.AgentSettings;
+import org.noear.solon.codecli.config.admin.ConfigAdminException;
+import org.noear.solon.codecli.config.admin.ModelDoNormalizer;
 import org.noear.solon.codecli.config.entity.ModelDo;
 import org.noear.solon.codecli.config.entity.ProviderDo;
-import org.noear.solon.codecli.model.discovery.ModelApiUrl;
 import org.noear.solon.codecli.model.discovery.ModelInfo;
 import org.noear.solon.codecli.model.discovery.ModelModalities;
 import org.noear.solon.codecli.model.discovery.ModelsAdapter;
@@ -23,8 +24,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  *
@@ -37,8 +36,6 @@ public class LlmSettingController extends BaseSettingsController {
      */
     private static final Logger LOG = LoggerFactory.getLogger(LlmSettingController.class);
 
-    /** 模型名上下文长度后缀正则，如 glm5.2[1m]、glm5.2[256k] */
-    private static final Pattern CONTEXT_SUFFIX_PATTERN = Pattern.compile("^(\\d+(?:\\.\\d+)?)([km])$", Pattern.CASE_INSENSITIVE);
 
     /**
      * 构造函数：支持自定义所有依赖。
@@ -173,23 +170,14 @@ public class LlmSettingController extends BaseSettingsController {
         if (Assert.isEmpty(config.getApiUrl()) || Assert.isEmpty(config.getModel())) {
             return Result.failure("apiUrl and model are required");
         }
-        // 模型名带 [1m]/[256k] 后缀时，服务端统一剥离并回填上下文长度
-        applyModelContextSuffix(config);
-        ModelApiUrl.normalize(config);
-        normalizeInputModalities(config);
 
-        engine().addModel(config);
-
-        if (isDefaultModel) {
-            settings().setDefaultModel(config.getNameOrModel());
+        // 规范化（上下文长度后缀、接口规范、输入类型）、落盘与多工作区同步统一在配置管理服务里，与 /llm 命令同一套实现；
+        // 设置页沿用「同名覆盖」语义
+        try {
+            return Result.succeed(admin().addModel(config, isDefaultModel, true));
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
         }
-
-        settings().getModels().put(config.getNameOrModel(), config);
-        saveSettings();
-        syncModelsToOtherWorkspaces();
-
-        LOG.info("[Settings] Model added: {}", config.getNameOrModel());
-        return Result.succeed(config.getNameOrModel());
     }
 
     /**
@@ -202,14 +190,12 @@ public class LlmSettingController extends BaseSettingsController {
             return Result.failure("name is required");
         }
 
-        engine().removeModel(name);
-
-        settings().getModels().remove(name);
-        saveSettings();
-        syncModelsToOtherWorkspaces();
-
-        LOG.info("[Settings] Model removed: {}", name);
-        return Result.succeed();
+        try {
+            admin().removeModel(name);
+            return Result.succeed();
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
+        }
     }
 
     /**
@@ -272,17 +258,13 @@ public class LlmSettingController extends BaseSettingsController {
         if (Assert.isEmpty(name) || enabled == null) {
             return Result.failure("name and enabled are required");
         }
-        for (ChatConfig config : settings().getModels().values()) {
-            if (name.equals(config.getNameOrModel())) {
-                config.setEnabled(enabled);
-                saveSettings();
-                // enabled 属于公用模型配置：其它工作区需重读以避免设置面板显示过期
-                reloadOtherWorkspaces();
-                LOG.info("[Settings] Model {} {}", name, enabled ? "enabled" : "disabled");
-                return Result.succeed();
-            }
+        // enabled 属于公用模型配置：其它工作区重读以避免设置面板显示过期（见配置管理服务）
+        try {
+            admin().setModelEnabled(name, enabled);
+            return Result.succeed();
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
         }
-        return Result.failure("Model not found: " + name);
     }
 
     /**
@@ -290,18 +272,7 @@ public class LlmSettingController extends BaseSettingsController {
      * 空白与大小写由 {@link ChatConfig#acceptsInput} 比较时处理，这里不改写。
      */
     static void normalizeInputModalities(ChatConfig config) {
-        if (config.getInputModalities() != null) {
-            boolean declared = false;
-            for (String m : config.getInputModalities()) {
-                if (m != null && m.trim().isEmpty() == false) {
-                    declared = true;
-                    break;
-                }
-            }
-            if (declared == false) {
-                config.setInputModalities(null);
-            }
-        }
+        ModelDoNormalizer.normalizeInputModalities(config);
     }
 
     // ==================== 设置：供应商管理 ====================
@@ -842,32 +813,14 @@ public class LlmSettingController extends BaseSettingsController {
      * 支持 k（千）和 m（百万）单位；无有效后缀返回 -1
      */
     private long parseContextLengthSuffix(String modelId) {
-        if (Assert.isEmpty(modelId)) {
-            return -1;
-        }
-        int idx = modelId.lastIndexOf('[');
-        if (idx < 0 || modelId.endsWith("]") == false) {
-            return -1;
-        }
-        String suffix = modelId.substring(idx + 1, modelId.length() - 1).trim();
-        Matcher m = CONTEXT_SUFFIX_PATTERN.matcher(suffix);
-        if (m.matches() == false) {
-            return -1;
-        }
-        double value = Double.parseDouble(m.group(1));
-        String unit = m.group(2).toLowerCase();
-        return (long) Math.round(value * ("m".equals(unit) ? 1_000_000 : 1_000));
+        return ModelDoNormalizer.parseContextLengthSuffix(modelId);
     }
 
     /**
      * 剥离模型名中的上下文长度后缀，如 glm5.2[1m] -> glm5.2；无有效后缀原样返回
      */
     private String stripContextLengthSuffix(String modelId) {
-        if (Assert.isEmpty(modelId) || parseContextLengthSuffix(modelId) < 0) {
-            return modelId;
-        }
-        int idx = modelId.lastIndexOf('[');
-        return modelId.substring(0, idx);
+        return ModelDoNormalizer.stripContextLengthSuffix(modelId);
     }
 
     /**
@@ -876,16 +829,7 @@ public class LlmSettingController extends BaseSettingsController {
      * 后缀为用户在模型名中显式指定，优先级最高，会覆盖已有的上下文长度。
      */
     private void applyModelContextSuffix(ModelDo config) {
-        if (config == null) {
-            return;
-        }
-        String rawModel = config.getModel();
-        long suffixLength = parseContextLengthSuffix(rawModel);
-        if (suffixLength <= 0) {
-            return;
-        }
-        config.setModel(stripContextLengthSuffix(rawModel));
-        config.setContextLength(suffixLength);
+        ModelDoNormalizer.applyContextSuffix(config);
     }
 
 

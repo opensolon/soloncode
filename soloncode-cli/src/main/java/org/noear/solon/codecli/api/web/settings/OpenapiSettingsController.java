@@ -8,6 +8,8 @@ import org.noear.solon.ai.talents.gateway.openapi.ApiTool;
 import org.noear.solon.annotation.*;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.AgentSettings;
+import org.noear.solon.codecli.config.admin.ConfigAdminException;
+import org.noear.solon.codecli.config.admin.ConfigAdminService;
 import org.noear.solon.codecli.config.entity.ApiSourceDo;
 import org.noear.solon.codecli.config.entity.LspServerDo;
 import org.noear.solon.codecli.workspace.WorkspaceManager;
@@ -83,11 +85,6 @@ public class OpenapiSettingsController extends BaseSettingsController{
             return Result.failure("name and apiBaseUrl are required");
         }
 
-        // 检查重名
-        if (settings().getApiServers().containsKey(name)) {
-            return Result.failure("Server name already exists: " + name);
-        }
-
         boolean enabled = root.get("enabled").getBoolean(true);
         String scope = root.hasKey("scope") ? root.get("scope").getString() : AgentFlags.SCOPE_USER;
         if (Assert.isEmpty(scope) || (!AgentFlags.SCOPE_LOCAL.equals(scope))) {
@@ -113,17 +110,15 @@ public class OpenapiSettingsController extends BaseSettingsController{
             source.setHeaders(headersMap);
         }
 
-        settings().getApiServers().put(name, source);
+        source.setEnabled(enabled);
 
-        // 如果启用，同步到引擎
-        if (enabled) {
-            engine().addApiServer(source);
+        // 重名校验、落盘、注册引擎与多工作区同步统一在配置管理服务里（与 /openapi 命令同一套实现）
+        try {
+            admin().addApiServer(name, source);
+            return Result.succeed();
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
         }
-
-        saveSettings();
-        syncApiServersToOtherWorkspaces();
-        LOG.info("[Settings] OpenApi server added: {}", name);
-        return Result.succeed();
     }
 
     /**
@@ -208,17 +203,12 @@ public class OpenapiSettingsController extends BaseSettingsController{
             return Result.failure("name is required");
         }
 
-        ApiSourceDo source = settings().getApiServers().get(name);
-        if (source != null) {
-            // 从引擎移除
-            engine().removeApiServer(source.getDocUrl());
+        try {
+            admin().removeApiServer(name);
+            return Result.succeed();
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
         }
-
-        settings().getApiServers().remove(name);
-        saveSettings();
-        syncApiServersToOtherWorkspaces();
-        LOG.info("[Settings] OpenApi server removed: {}", name);
-        return Result.succeed();
     }
 
     /**
@@ -231,25 +221,16 @@ public class OpenapiSettingsController extends BaseSettingsController{
             return Result.failure("name is required");
         }
 
-        ApiSource source = settings().getApiServers().get(name);
-        if (source == null) {
-            return Result.failure("Server not found: " + name);
-        } else {
-            source.setEnabled(enabled);
+        if (enabled == null) {
+            return Result.failure("enabled is required");
         }
 
-        if (enabled) {
-            // 启用：添加到引擎
-            engine().addApiServer(source);
-        } else {
-            // 停用：从引擎移除
-            engine().removeApiServer(source.getDocUrl());
+        try {
+            admin().setApiEnabled(name, enabled);
+            return Result.succeed();
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
         }
-
-        saveSettings();
-        syncApiServersToOtherWorkspaces();
-        LOG.info("[Settings] OpenApi server toggled: {} -> {}", name, enabled);
-        return Result.succeed();
     }
 
     /**
@@ -314,48 +295,7 @@ public class OpenapiSettingsController extends BaseSettingsController{
      * @return null 表示合法，非 null 为错误描述
      */
     private String validateExternalUrl(String urlStr) {
-        if (Assert.isEmpty(urlStr)) {
-            return "URL 不能为空";
-        }
-
-        try {
-            URL url = new URL(urlStr);
-            String protocol = url.getProtocol();
-            if (!"http".equals(protocol) && !"https".equals(protocol)) {
-                return "仅支持 http/https 协议";
-            }
-
-            String host = url.getHost();
-            if (host == null || host.isEmpty()) {
-                return "URL 缺少主机名";
-            }
-
-            // 拒绝内部主机名
-            String hostLower = host.toLowerCase();
-            if (hostLower.equals("localhost") ||
-                    hostLower.equals("127.0.0.1") ||
-                    hostLower.equals("::1") ||
-                    hostLower.equals("[::1]") ||
-                    hostLower.endsWith(".local") ||
-                    hostLower.endsWith(".localhost")) {
-                return "不允许访问内部网络地址";
-            }
-
-            // 尝试解析 IP 并拒绝私有地址段
-            InetAddress inet = InetAddress.getByName(host);
-            if (inet.isLoopbackAddress() ||
-                    inet.isSiteLocalAddress() ||
-                    inet.isLinkLocalAddress()) {
-                return "不允许访问内部网络地址";
-            }
-
-            return null;
-        } catch (MalformedURLException e) {
-            return "URL 格式错误: " + e.getMessage();
-        } catch (UnknownHostException e) {
-            // 无法解析的主机名不阻止（可能临时不可达），直接放行
-            return null;
-        }
+        return ConfigAdminService.validateExternalUrl(urlStr);
     }
 
 

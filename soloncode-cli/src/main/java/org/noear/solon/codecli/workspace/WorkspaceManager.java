@@ -31,9 +31,9 @@ import org.noear.solon.ai.harness.extension.memory.MemoryExtension;
 import org.noear.solon.codecli.goal.GoalDataMigrator;
 import org.noear.solon.codecli.config.entity.GoalGroupDo;
 import org.noear.solon.codecli.config.AgentFlags;
+import org.noear.solon.codecli.command.admin.ConfigExtension;
 import org.noear.solon.codecli.config.AgentSettings;
 import org.noear.solon.codecli.config.HostLocale;
-import org.noear.solon.codecli.config.ManagerExtension;
 import org.noear.solon.codecli.config.ProxyConfig;
 import org.noear.solon.codecli.config.entity.*;
 import org.noear.solon.codecli.workspace.filer.FileWatchService;
@@ -858,6 +858,11 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .build();
         memoryExtension.setEnabled(wsSettings.getGeneral().isMemoryEnabled());
 
+        // 配置管理命令（/llm、/mcp、/openapi）：取代原 ManagerTalent 的模型工具。命令不进模型上下文，故常驻、不设开关；
+        // 改配置的子命令只在终端 / Web / 桌面执行（IM 只读）。构建期挂接，保证内置命令先于 md 自定义命令注册；
+        // 所属工作区在下方上下文建成后绑定
+        ConfigExtension configExtension = new ConfigExtension(this::getContexts);
+
         HarnessEngine.Builder engineBuilder = HarnessEngine.of(workspacePath, AgentFlags.getHarnessHome())
                 // 宿主级默认语言（只认显式配置的 solon.locale）：管不带语言的入口，IM 回执用同一个来源
                 .locale(HostLocale.configured())
@@ -896,7 +901,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .extensionAdd(new QueueExtension())
                 .extensionAdd(goalExtension)
                 .extensionAdd(loopExtension)
-                .extensionAdd(memoryExtension);
+                .extensionAdd(memoryExtension)
+                .extensionAdd(configExtension);
 
         for (ModelDo model : wsSettings.getModels().values()) {
             engineBuilder.modelAdd(model);
@@ -964,8 +970,6 @@ public class WorkspaceManager implements WorkspaceRegistry {
         goalExtension.setEnabled(wsSettings.getGeneral().isGoalsEnabled());
         loopExtension.setEnabled(wsSettings.getGeneral().isLoopsEnabled());
 
-        engine.addExtension(new ManagerExtension(engine, wsSettings));
-
 
         // 注入 HarnessExtension 扩展
         Solon.context().subBeansOfType(HarnessExtension.class, extension -> {
@@ -1032,6 +1036,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
         AutomationManager automationManager = new AutomationManager(loopExtension, sessionManager, engine);
         WorkspaceContext context = new WorkspaceContext(meta, engine, sessionManager, fileService, gitService, fileWatchService, automationManager, this, wsSettings);
         context.attachGoal(goalExtension);
+        configExtension.bindContext(context);
 
         // 拉起本工作区的 IM 渠道长连接（微信/飞书/钉钉），恢复已持久化的绑定连接。
         // Link.run() 只做一次幂等委托（gateway.startXxx 按连接维度去重），重复调用安全。

@@ -1355,8 +1355,6 @@
   "newchat.onboardingAdd": "Añadir configuración de modelo",
   "newchat.onboardingSkip": "Omitir",
   "newchat.noModelHint": "No hay ningún modelo disponible. Añade un modelo en Ajustes primero",
-  "general.features.managerDesc": "Permite a la IA añadir/gestionar dinámicamente modelos LLM, servidores MCP y fuentes OpenAPI; desactivarlo reduce el consumo de contexto",
-  "general.features.managerName": "Gestión de configuración de Manage",
   "settings.group.users": "Gestión de usuarios",
   "settings.tab.users": "Usuarios",
   "admin.accessControl.title": "Access Control",

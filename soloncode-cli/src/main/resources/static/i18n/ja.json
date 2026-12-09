@@ -1355,8 +1355,6 @@
   "newchat.onboardingAdd": "モデル設定を追加",
   "newchat.onboardingSkip": "スキップ",
   "newchat.noModelHint": "利用可能なモデルがありません。先に設定でモデルを追加してください",
-  "general.features.managerDesc": "有効にすると AI が LLM モデル、MCP サーバー、OpenAPI ソースを動的に追加・管理できます。無効にするとコンテキスト消費を削減できます",
-  "general.features.managerName": "Manage 設定管理サポート",
   "settings.group.users": "ユーザー管理",
   "settings.tab.users": "ユーザー",
   "admin.accessControl.title": "Access Control",

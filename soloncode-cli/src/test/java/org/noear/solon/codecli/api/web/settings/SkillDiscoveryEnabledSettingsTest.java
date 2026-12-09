@@ -120,8 +120,8 @@ public class SkillDiscoveryEnabledSettingsTest {
         String html = resourceText("/static/web.html");
         int features = html.indexOf("data-i18n=\"general.features.title\"");
         int toggle = html.indexOf("id=\"generalSkillDiscoveryEnabled\"");
-        int manager = html.indexOf("id=\"generalManagerEnabled\"");
-        assertTrue(features > 0 && toggle > features && manager > toggle, "开关必须在「功能开关」卡内、Manage 开关之前");
+        int loop = html.indexOf("id=\"generalLoopEnabled\"");
+        assertTrue(features > 0 && toggle > features && loop > toggle, "开关必须在「功能开关」卡内、Loop 开关之前");
         assertTrue(html.contains("data-i18n=\"general.features.skillAutoName\""));
         assertTrue(html.contains("data-i18n=\"general.features.skillAutoDesc\""));
         assertTrue(html.contains("window.skillDiscoveryEnabled = resp.data.skillDiscoveryEnabled !== false;"),

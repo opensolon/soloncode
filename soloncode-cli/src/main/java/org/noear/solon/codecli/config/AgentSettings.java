@@ -406,7 +406,6 @@ public class AgentSettings implements Serializable {
         target.setSubagentEnabled(source.isSubagentEnabled());
         target.setSkillDiscoveryEnabled(source.isSkillDiscoveryEnabled());
         target.setTaskMaxConsecutiveWakes(source.getTaskMaxConsecutiveWakes());
-        target.setManagerEnabled(source.isManagerEnabled());
         target.setCliThinkPrinted(source.isCliThinkPrinted());
         target.setCliPrintSimplified(source.isCliPrintSimplified());
         target.setGoalsEnabled(source.isGoalsEnabled());
@@ -570,6 +569,14 @@ public class AgentSettings implements Serializable {
         } catch (Exception e) {
             LOG.warn("[Settings] Failed to save settings to file: {}", e.getMessage());
         }
+    }
+
+    /**
+     * 保存配置到文件，失败时抛出（供需要向调用方如实报告结果的入口使用，如 /llm、/mcp、/openapi 命令）。
+     * 写入内容与 {@link #saveToFile()} 完全相同。
+     */
+    public synchronized void saveToFileOrThrow() throws Exception {
+        saveToFileStrict0();
     }
 
     /**

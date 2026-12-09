@@ -1350,8 +1350,6 @@
   "newchat.onboardingAdd": "Добавить конфигурацию модели",
   "newchat.onboardingSkip": "Пропустить",
   "newchat.noModelHint": "Нет доступных моделей. Сначала добавьте модель в настройках",
-  "general.features.managerDesc": "Позволяет ИИ динамически добавлять/управлять моделями LLM, серверами MCP и источниками OpenAPI; отключение снижает расход контекста",
-  "general.features.managerName": "Управление конфигурацией Manage",
   "settings.group.users": "Управление пользователями",
   "settings.tab.users": "Пользователи",
   "admin.accessControl.title": "Access Control",

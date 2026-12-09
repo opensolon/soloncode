@@ -1350,8 +1350,6 @@
   "newchat.onboardingAdd": "إضافة تكوين نموذج لغوي كبير",
   "newchat.onboardingSkip": "تخطي",
   "newchat.noModelHint": "لا توجد نماذج متاحة. يرجى إضافة نموذج في الإعدادات أولاً",
-  "general.features.managerDesc": "عند التفعيل يسمح للذكاء الاصطناعي بإضافة/إدارة نماذج LLM وخوادم MCP ومصادر OpenAPI ديناميكيًا؛ الإيقاف يقلل استهلاك السياق",
-  "general.features.managerName": "إدارة تكوين Manage",
   "settings.group.users": "إدارة المستخدمين",
   "settings.tab.users": "المستخدمون",
   "admin.accessControl.title": "Access Control",

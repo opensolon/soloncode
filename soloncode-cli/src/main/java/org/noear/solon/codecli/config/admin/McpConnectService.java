@@ -1,5 +1,6 @@
-package org.noear.solon.codecli.api.web.settings;
+package org.noear.solon.codecli.config.admin;
 
+import org.noear.solon.ai.mcp.McpProtocol;
 import org.noear.solon.ai.mcp.client.McpClientProvider;
 import org.noear.solon.codecli.config.McpTypeResolver;
 import org.noear.solon.codecli.config.entity.McpServerDo;
@@ -19,7 +20,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * MCP 服务器后台连接器。
  *
- * <p>设置页保存/启停 MCP 配置时只写配置并立即返回，真实连接（尤其 {@code npx} 首次运行需要
+ * <p>设置页与 /mcp 命令保存/启停 MCP 配置时只写配置并立即返回，真实连接（尤其 {@code npx} 首次运行需要
  * 下载依赖，可能耗时数十秒）统一交给这里的<b>单线程</b>队列串行执行，避免阻塞 HTTP 请求线程，
  * 也避免多个 {@code npx} 进程并发下载互相拖慢。</p>
  *
@@ -28,7 +29,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 因此这里先自行做一次握手探测，成功后才会真正注册到引擎。</p>
  *
  * <p>线程纪律：后台线程<b>不得</b>调用 {@code BaseSettingsController#currentContext()} 等依赖
- * 请求上下文的方法；所有上下文均由请求线程以参数形式传入。</p>
+ * 请求上下文的方法；所有上下文均由调用线程以参数形式传入。</p>
  *
  * @since 4.3.0
  */
@@ -88,6 +89,12 @@ public class McpConnectService {
             return updatedAt;
         }
     }
+
+    /**
+     * protocol=modern 的失败原因（网关尚不支持新协议）
+     */
+    public static final String MODERN_UNSUPPORTED =
+            "protocol=modern (MCP 2026-07-28) is not supported by the MCP gateway yet; remove \"protocol\" to use the legacy protocol";
 
     private final ExecutorService executor;
     private final Map<String, Status> statusMap = new ConcurrentHashMap<>();
@@ -168,6 +175,12 @@ public class McpConnectService {
         try {
             if (params.isEnabled() == false) {
                 setState(key, attempt, new Status(STATE_DISABLED, 0, null));
+                return;
+            }
+
+            // 新协议（MCP 2026-07-28）：网关目前只能托管旧协议客户端，按旧协议握手只会得到难懂的失败，这里直接说清原因
+            if (McpProtocol.isModern(params.getProtocol())) {
+                setState(key, attempt, new Status(STATE_FAILED, 0, MODERN_UNSUPPORTED));
                 return;
             }
 
