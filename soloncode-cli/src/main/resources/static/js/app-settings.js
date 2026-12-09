@@ -264,8 +264,11 @@
             if (mod('_settingsSkin')) mod('_settingsSkin').load();
         } else if (targetTab === 'logs') {
             $('#settingsTabLogs').addClass('active');
-            // 日志页的表单与通用页同一份存储，走同一套 load/save
-            if (mod('_settingsGeneral')) mod('_settingsGeneral').load();
+            // 日志字段随通用配置读取（保存走独立接口）；另取当前工作区的日志目录路径
+            if (mod('_settingsGeneral')) {
+                mod('_settingsGeneral').load();
+                mod('_settingsGeneral').loadLogDir();
+            }
         } else if (targetTab === 'agents') {
             $('#settingsTabAgents').addClass('active');
             if (mod('_settingsAgents')) mod('_settingsAgents').load();
@@ -322,7 +325,12 @@
             if (mod('_settingsGeneral')) mod('_settingsGeneral').load();
             if (mod('_settingsSkin')) mod('_settingsSkin').load();
         }
-        else if (targetTab === 'logs') { if (mod('_settingsGeneral')) mod('_settingsGeneral').load(); }
+        else if (targetTab === 'logs') {
+            if (mod('_settingsGeneral')) {
+                mod('_settingsGeneral').load();
+                mod('_settingsGeneral').loadLogDir();
+            }
+        }
         else if (targetTab === 'agents') { if (mod('_settingsAgents')) mod('_settingsAgents').load(); }
         else if (targetTab === 'llm' || targetTab === 'providers') {
             if (currentLlmView === 'providers') { if (window.settingsProviders) window.settingsProviders.loadList(); }

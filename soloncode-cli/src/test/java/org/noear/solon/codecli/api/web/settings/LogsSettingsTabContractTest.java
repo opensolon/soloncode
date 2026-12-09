@@ -31,7 +31,11 @@ public class LogsSettingsTabContractTest {
             "general.logging.fileTitle",
             "general.logging.fileDesc",
             "general.logging.fileMaxSizeInvalid",
-            "general.logging.maxHistoryInvalid"
+            "general.logging.maxHistoryInvalid",
+            "general.logging.dirTitle",
+            "general.logging.dirDesc",
+            "general.logging.open",
+            "general.logging.copyPath"
     };
 
     @Test
@@ -54,20 +58,42 @@ public class LogsSettingsTabContractTest {
         assertTrue(generalTab > 0 && appearanceTab > generalTab && logsTab > appearanceTab && nextTab > logsTab);
 
         String[] ids = {"generalLogLevel", "generalLogFileMaxSize", "generalLogMaxHistory",
-                "generalLogOpenDirBtn", "logsSaveBtn"};
+                "logDirPath", "logDirCopyBtn", "generalLogOpenDirBtn", "logsSaveBtn"};
         for (String id : ids) {
             int at = html.indexOf("id=\"" + id + "\"");
             assertTrue(at > logsTab && at < nextTab, id + " 必须在日志 tab 内");
             assertEquals(1, count(html, "id=\"" + id + "\""), id + " 不能重复");
         }
 
-        // 两张卡片：级别在前，文件在后；打开目录按钮在「日志文件」卡头
+        // 三张卡片：日志目录（最前，路径 + 复制 + 打开）→ 日志级别 → 日志文件
+        int dirCard = html.indexOf("data-i18n=\"general.logging.dirTitle\"", logsTab);
+        int path = html.indexOf("id=\"logDirPath\"");
+        int copy = html.indexOf("id=\"logDirCopyBtn\"");
+        int openDir = html.indexOf("id=\"generalLogOpenDirBtn\"");
         int levelCard = html.indexOf("data-i18n=\"general.logging.level\"", logsTab);
         int fileCard = html.indexOf("data-i18n=\"general.logging.fileTitle\"", logsTab);
-        int openDir = html.indexOf("id=\"generalLogOpenDirBtn\"");
-        assertTrue(levelCard > logsTab && fileCard > levelCard && openDir > fileCard);
-        assertTrue(html.contains("data-i18n=\"general.logging.levelDesc\""));
-        assertTrue(html.contains("data-i18n=\"general.logging.fileDesc\""));
+        assertTrue(dirCard > logsTab && path > dirCard && copy > path && openDir > copy && levelCard > openDir
+                && fileCard > levelCard, "目录卡在最前，打开按钮不再挤在「日志文件」卡头");
+
+        // 用户定论：打开按钮文字只写「打开」，完整含义放 title / aria-label；复制按钮保留（仅图标）
+        String openTag = html.substring(html.lastIndexOf("<button", openDir), html.indexOf(">", openDir) + 1);
+        assertTrue(openTag.contains("class=\"log-open-dir-btn\""), openTag);
+        assertTrue(openTag.contains("data-i18n-title=\"general.logging.openDir\""), openTag);
+        assertTrue(openTag.contains("data-i18n-aria=\"general.logging.openDir\""), openTag);
+        int openEnd = html.indexOf("</button>", openDir);
+        assertTrue(html.substring(openDir, openEnd).contains("<span data-i18n=\"general.logging.open\">打开</span>"));
+        assertFalse(html.contains("general-log-open-dir-btn"));
+
+        // 路径与按钮始终同一行：不能换行，路径框可收缩
+        String css = resourceText("/static/css/settings.css");
+        assertTrue(css.contains(".log-dir-row { display: flex; align-items: stretch; gap: 8px; }"), "不允许 flex-wrap");
+        assertTrue(css.contains(".log-open-dir-btn {") && css.contains("border: 1px solid var(--accent);"));
+        assertTrue(css.contains(".log-dir-copy-btn {"));
+        assertFalse(css.contains(".general-log-open-dir-btn"), "旧样式已删");
+
+        // 两项配置都是保存后立即生效，说明里不能再写「重启」
+        assertTrue(html.contains("data-i18n=\"general.logging.levelDesc\">保存后立即生效"));
+        assertTrue(html.contains("data-i18n=\"general.logging.fileDesc\">保存后立即生效"));
 
         assertFalse(html.contains("data-i18n=\"general.logging.title\""), "旧卡片标题已拆掉");
         assertFalse(html.contains("data-i18n=\"general.logging.desc\""), "旧的合并说明已拆成两句");
@@ -79,12 +105,16 @@ public class LogsSettingsTabContractTest {
         String settings = resourceText("/static/js/app-settings.js");
         assertTrue(settings.contains("$('#settingsTabLogs').addClass('active');"));
         assertEquals(2, count(settings, "targetTab === 'logs'"), "tab 点击与重载当前 tab 两处都要处理");
+        assertEquals(2, count(settings, "mod('_settingsGeneral').loadLogDir();"), "两处都要取日志目录路径");
 
         String general = resourceText("/static/js/app-settings-general.js");
         assertTrue(general.contains("$(document).on('click', '#generalSaveBtn, #appearanceSaveBtn', function () {"),
                 "通用/外观的保存入口不再包含日志页按钮");
         assertTrue(general.contains("$(document).on('click', '#logsSaveBtn', function () {"));
         assertTrue(general.contains("url: '/web/settings/logs/save'"));
+        assertTrue(general.contains("$.get('/web/settings/logs/dir')"));
+        assertTrue(general.contains("loadLogDir: loadLogDir,"));
+        assertTrue(general.contains("$(document).on('click', '#logDirCopyBtn'"));
 
         int saveGeneral = general.indexOf("function saveGeneralSettings(");
         int saveGeneralEnd = general.indexOf("function saveLogSettings(");
@@ -119,6 +149,16 @@ public class LogsSettingsTabContractTest {
         assertTrue(zh.contains("\"settings.tab.logs\": \"日志与诊断\""));
         assertTrue(zh.contains("\"general.logging.levelDefault\": \"默认 (INFO)\""), "默认级别与 app.yml 一致");
         assertTrue(zh.contains("\"general.logging.maxHistoryPlaceholder\": \"7（默认）\""), "默认存档周期与 app.yml 一致");
+        assertTrue(zh.contains("\"general.logging.dirTitle\": \"日志目录\""));
+        assertTrue(zh.contains("\"general.logging.open\": \"打开\""));
+
+        // 所有语言的两句生效说明都不能再说要重启（配置保存后会重建日志 appender）
+        for (File f : files) {
+            ONode pack = ONode.ofJson(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            String fileDesc = pack.get("general.logging.fileDesc").getString();
+            assertFalse(fileDesc.contains("重启") || fileDesc.contains("重啓") || fileDesc.toLowerCase().contains("restart"),
+                    f.getName() + ": " + fileDesc);
+        }
         assertTrue(zh.contains("\"general.logging.fileTitle\": \"日志文件\""));
     }
 

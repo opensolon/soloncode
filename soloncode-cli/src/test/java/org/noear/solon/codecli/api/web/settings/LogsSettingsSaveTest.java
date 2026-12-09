@@ -6,12 +6,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.noear.solon.codecli.config.AgentSettings;
 import org.noear.solon.codecli.config.entity.GeneralGroupDo;
 import org.noear.solon.core.handle.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,6 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 任一项不合法整单拒绝、不写盘。通用设置的其它字段一律不碰。</p>
  */
 public class LogsSettingsSaveTest {
+
+    @TempDir
+    Path tempDir;
 
     private AgentSettings settings;
     private WebSettingsController controller;
@@ -59,6 +64,11 @@ public class LogsSettingsSaveTest {
             @Override
             protected AgentSettings settings() {
                 return settings;
+            }
+
+            @Override
+            protected File currentLogDir() {
+                return tempDir.resolve("ws-logs").toFile();
             }
 
             @Override
@@ -167,6 +177,22 @@ public class LogsSettingsSaveTest {
         assertEquals(7, WebSettingsController.normalizeLogMaxHistory(" "));
         assertNull(WebSettingsController.normalizeLogMaxHistory("1.5"));
         assertNull(WebSettingsController.normalizeLogMaxHistory("123456"), "超长数字不接受，避免溢出");
+    }
+
+    @Test
+    @DisplayName("日志目录接口：返回绝对路径，只计算不创建；与「打开日志目录」用同一个目录")
+    void logsDir() throws IOException {
+        File expected = tempDir.resolve("ws-logs").toFile();
+        Result<String> r = controller.logsDir();
+        assertEquals(200, r.getCode(), r.getDescription());
+        assertEquals(expected.getAbsolutePath(), r.getData());
+        assertFalse(expected.exists(), "取路径不应创建目录");
+
+        String src = javaSource("api/web/settings/WebSettingsController.java");
+        int open = src.indexOf("public Result logsOpen()");
+        int openEnd = src.indexOf("public Result<Map<String, Object>> logsSave(");
+        assertTrue(open > 0 && openEnd > open);
+        assertTrue(src.substring(open, openEnd).contains("File dir = currentLogDir();"), "打开与展示必须是同一个目录");
     }
 
     @Test

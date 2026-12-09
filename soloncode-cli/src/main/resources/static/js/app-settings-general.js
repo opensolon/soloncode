@@ -686,6 +686,39 @@
         saveGeneralSettings($btn);
     });
 
+    // 日志目录路径（「日志与诊断」页打开时加载）；取不到时显示 - 并禁用复制
+    function loadLogDir() {
+        var $path = $('#logDirPath');
+        return $.get('/web/settings/logs/dir').done(function (resp) {
+            var dir = resp && resp.code === 200 ? (resp.data || '') : '';
+            $path.text(dir || '-').attr('title', dir);
+            $('#logDirCopyBtn').prop('disabled', !dir);
+        }).fail(function () {
+            $path.text('-').attr('title', '');
+            $('#logDirCopyBtn').prop('disabled', true);
+        });
+    }
+
+    // 复制日志目录路径：远程访问时「打开」开在服务器上，复制路径才是通用做法
+    $(document).on('click', '#logDirCopyBtn', function () {
+        var text = $('#logDirPath').attr('title') || '';
+        if (!text) return;
+        function done() { showToast(I18n.t('msg.copied')); }
+        function fallback() {
+            var $tmp = $('<textarea>').css({ position: 'fixed', opacity: 0 }).val(text).appendTo('body');
+            $tmp[0].select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+            $tmp.remove();
+            if (ok) done(); else showToast(I18n.t('msg.copyFailed'), 'error');
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, fallback);
+        } else {
+            fallback();
+        }
+    });
+
         // 打开日志目录（在系统文件管理器中打开）
         $(document).on('click', '#generalLogOpenDirBtn', function () {
             var $btn = $(this).prop('disabled', true);
@@ -702,6 +735,7 @@
 
         window._settingsGeneral = {
         load: loadGeneralSettings,
+        loadLogDir: loadLogDir,
         revertFont: revertFont
     };
 })();

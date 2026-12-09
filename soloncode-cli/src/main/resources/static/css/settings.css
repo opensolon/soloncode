@@ -135,14 +135,46 @@
 .settings-short-input { width: 120px !important; }
 .settings-icon-btn { display: flex; align-items: center; gap: 4px; }
 .settings-toolbar-save-btn { padding: 6px 16px; font-size: var(--fs-sm); }
-.general-log-open-dir-btn {
-    gap: 7px;
-    padding: 5px 10px;
-    font-size: var(--fs-xs);
+/* 日志与诊断 → 日志目录：路径框 + 复制 + 打开，始终同一行（路径过长时省略号截断；打开按钮用强调色描边，比普通按钮醒目，又不抢「保存」的主按钮位置） */
+.log-dir-row { display: flex; align-items: stretch; gap: 8px; }
+.log-dir-path {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-input-box);
+    color: var(--text-primary);
+    font-family: var(--font-mono, monospace);
+    font-size: var(--fs-sm);
     line-height: 1.4;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    user-select: all;
 }
-.general-log-open-dir-btn svg { flex-shrink: 0; }
+.log-dir-copy-btn { flex-shrink: 0; padding: 6px 10px; }
+.log-open-dir-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: var(--fs-base);
+    font-weight: 500;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+.log-open-dir-btn:hover { background: var(--accent-fill, var(--accent)); color: #fff; }
+.log-open-dir-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.log-open-dir-btn svg { flex-shrink: 0; }
 .form-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .form-label-row label { margin-bottom: 0; }
 .settings-mini-btn { border: 1px solid var(--border-color); border-radius: 6px; padding: 3px 8px; background: none; color: var(--text-secondary); font-size: var(--fs-xs); cursor: pointer; transition: all 0.15s; }

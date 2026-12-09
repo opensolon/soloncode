@@ -472,6 +472,20 @@ public class WebSettingsController extends BaseSettingsController {
     }
 
     /**
+     * 当前请求所属工作区的日志目录（绝对路径，供「日志与诊断」页展示与复制）。
+     * <p>只计算路径，不创建目录；与 {@link #logsOpen()} 打开的是同一个目录。</p>
+     */
+    @Get
+    @Mapping("/web/settings/logs/dir")
+    public Result<String> logsDir() {
+        try {
+            return Result.succeed(currentLogDir().getAbsolutePath());
+        } catch (Exception e) {
+            return Result.failure("获取日志目录失败: " + e.getMessage());
+        }
+    }
+
+    /**
      * 打开当前请求所属工作区的日志目录（~/.soloncode/workspaces/&lt;工作区标识&gt;/logs/）
      * <p>启用 WorkspaceLogRouter 后，每个工作区的日志分流到各自目录，按当前工作区定位即真实写入位置。</p>
      */
@@ -479,8 +493,7 @@ public class WebSettingsController extends BaseSettingsController {
     @Mapping("/web/settings/logs/open")
     public Result logsOpen() {
         try {
-            //按当前工作区定位（WorkspaceFilter 已解析并注入 WORKSPACE_CTX）
-            File dir = LogDirUtil.logDir(currentContext().getMeta().getPath());
+            File dir = currentLogDir();
 
             //尚未产生日志文件时目录可能还不存在，直接建出来再打开
             if (dir.isDirectory() == false && dir.mkdirs() == false) {
@@ -495,6 +508,11 @@ public class WebSettingsController extends BaseSettingsController {
     }
 
     // ==================== 设置：日志与诊断 ====================
+
+    /** 当前请求所属工作区的日志目录（按当前工作区定位：WorkspaceFilter 已解析并注入 WORKSPACE_CTX） */
+    protected File currentLogDir() {
+        return LogDirUtil.logDir(currentContext().getMeta().getPath());
+    }
 
     /** 日志级别默认值（与 app.yml 的 solon.logging.appender.file.level 一致） */
     static final String DEFAULT_LOG_LEVEL = "INFO";

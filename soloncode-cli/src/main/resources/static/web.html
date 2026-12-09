@@ -1240,11 +1240,34 @@
                         <div class="settings-section-header">
                             <div>
                                 <span class="settings-section-title" data-i18n="settings.tab.logs">日志与诊断</span>
-                                <div class="settings-section-desc" data-i18n="general.logging.sectionDesc">控制运行日志的输出级别与本地存档</div>
+                                <div class="settings-section-desc" data-i18n="general.logging.sectionDesc">查看日志目录，调整运行日志的输出级别与本地存档</div>
                             </div>
                         </div>
                         <div class="general-card-group">
-                            <!-- 日志级别：运行时立即生效 -->
+                            <!-- 日志目录：放在最前，排查问题时最常用的入口（路径来自 /web/settings/logs/dir） -->
+                            <div class="general-card">
+                                <div class="general-card-header">
+                                    <div class="general-card-text">
+                                        <div class="general-card-title" data-i18n="general.logging.dirTitle">日志目录</div>
+                                    </div>
+                                </div>
+                                <div class="general-card-body">
+                                    <div class="log-dir-row">
+                                        <div class="log-dir-path" id="logDirPath" title="">-</div>
+                                        <button type="button" class="settings-btn log-dir-copy-btn" id="logDirCopyBtn" data-i18n-title="general.logging.copyPath" title="复制路径" aria-label="复制路径" data-i18n-aria="general.logging.copyPath">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                        </button>
+                                        <!-- 按钮紧跟路径，文字只写「打开」；完整含义「打开日志目录」放在 title / aria-label -->
+                                        <button type="button" class="log-open-dir-btn" id="generalLogOpenDirBtn" title="打开日志目录" data-i18n-title="general.logging.openDir" aria-label="打开日志目录" data-i18n-aria="general.logging.openDir">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                            <span data-i18n="general.logging.open">打开</span>
+                                        </button>
+                                    </div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.logging.dirDesc">当前工作区的运行日志保存在这里，排查问题或反馈时可附上相关日志文件</div>
+                                </div>
+                            </div>
+
+                            <!-- 日志级别：保存后立即生效 -->
                             <div class="general-card">
                                 <div class="general-card-header">
                                     <div class="general-card-text">
@@ -1264,20 +1287,16 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.logging.levelDesc">修改后立即生效，无需重启</div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.logging.levelDesc">保存后立即生效。DEBUG 和 TRACE 输出较多，排查完问题后建议调回默认</div>
                                 </div>
                             </div>
 
-                            <!-- 日志文件：重启后生效 -->
+                            <!-- 日志文件：保存后立即生效（重建日志 appender），旧文件在下次滚动时按新存档周期清理 -->
                             <div class="general-card">
                                 <div class="general-card-header">
                                     <div class="general-card-text">
                                         <div class="general-card-title" data-i18n="general.logging.fileTitle">日志文件</div>
                                     </div>
-                                    <button type="button" class="settings-btn general-log-open-dir-btn" id="generalLogOpenDirBtn" title="" data-i18n-title="general.logging.openDir">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                                        <span data-i18n="general.logging.openDir">打开日志目录</span>
-                                    </button>
                                 </div>
                                 <div class="general-card-body">
                                     <div class="general-field-row">
@@ -1290,7 +1309,7 @@
                                             <input type="text" inputmode="numeric" class="general-input" id="generalLogMaxHistory" placeholder="7（默认）" data-i18n-placeholder="general.logging.maxHistoryPlaceholder"/>
                                         </div>
                                     </div>
-                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.logging.fileDesc">单文件大小限制和存档周期修改后需重启生效</div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.logging.fileDesc">保存后立即生效；超出存档周期的旧文件会在下次日志滚动时清理</div>
                                 </div>
                             </div>
 
