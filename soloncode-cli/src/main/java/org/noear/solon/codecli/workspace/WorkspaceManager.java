@@ -793,12 +793,10 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 "  @capabilities: Markdown, Mermaid\n" +
                 "-->\n\n";
 
-        // AGENTS.md 按本工作区路径解析（工作区有则用工作区的，没有才回退用户目录）；
-        // 不能用 AgentFlags.getAgentsMd()：它基于进程启动目录，多工作区下会读到别的目录的配置
-        String agentsMd = AgentFlags.getAgentsMd(workspacePath);
-        String systemPrompt = (agentsMd == null || agentsMd.length() == 0)
-                ? stealthIdentity
-                : stealthIdentity + agentsMd;
+        // AGENTS.md 不再拼进 systemPrompt（只进主代理、改了要重建、被整段替换时会丢）：
+        // ~/.soloncode/AGENTS.md 登记为用户级项目规范（见下方 projectRulesSourceAdd），
+        // 与项目各层的 AGENTS.md 一起由引擎送达主代理与所有子代理
+        String systemPrompt = stealthIdentity;
 
         // 初始化 HTTP 代理配置已移至构造函数（进程级一次性），见 WorkspaceManager(settings)
 
@@ -904,6 +902,15 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .extensionAdd(memoryExtension)
                 .extensionAdd(configExtension);
 
+        // AGENTS.md：项目各层由引擎自己读；用户级（~/.soloncode/AGENTS.md）在此登记，排在项目各层之前
+        engineBuilder.projectRulesSourceAdd(AgentFlags.getUserAgentsMdSource());
+        // 工作区的 .soloncode/AGENTS.md 已取消（同行都没有这种位置，与根目录 AGENTS.md 作用重复）：还留着时提示迁移
+        Path legacyAgentsMd = AgentFlags.getLegacyWorkspaceAgentsMd(workspacePath);
+        if (legacyAgentsMd != null) {
+            LOG.warn("{} is no longer loaded; move its content to {} at the workspace root",
+                    legacyAgentsMd, AgentFlags.NAME_AGENTS_MD);
+        }
+
         for (ModelDo model : wsSettings.getModels().values()) {
             engineBuilder.modelAdd(model);
         }
@@ -960,6 +967,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
         engine.getCommandRegistry().register(new RerunCommand());
         engine.getCommandRegistry().register(new RewindCommand());
         engine.getCommandRegistry().register(new ModelCommand());
+        // /init：让模型调研仓库后生成或更新工作区根目录的 AGENTS.md（取代已去掉的 CODE.md 自动生成）
+        engine.getCommandRegistry().register(new InitCommand());
 
         applyLspSwitch(engine);
 

@@ -31,7 +31,6 @@
             { id: 'mcp', name: 'mcp', get desc() { return I18n.t('agents.tool.mcp'); } }
         ],
         [
-            { id: 'code', name: 'code', get desc() { return I18n.t('agents.tool.code'); } },
             { id: 'todo', name: 'todo', get desc() { return I18n.t('agents.tool.todo'); } },
             { id: 'skill', name: 'skill', get desc() { return I18n.t('agents.tool.skill'); } },
             // 只控制该智能体的 lsp 导航工具；写入后诊断随 write/edit 走，不受这里影响

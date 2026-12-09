@@ -166,6 +166,8 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 |---|---|---|
 | `systemPrompt` | / | 主代理系统提示词 |
 | `projectRulesEnabled` | `true` | 给主代理与所有子代理注入工作区各层 `AGENTS.md`（4.2.0） |
+| `projectRulesSourceAdd` | 空 | 登记用户级 `AGENTS.md`：`ProjectRulesSource.ofUser(..)`（4.3.0） |
+| `projectRulesMaxBytes` | `65536` | 项目规范一次注入的总预算（UTF-8 字节，`<=0` 不限；4.3.0） |
 | `toolsAdd` / `disallowedToolsAdd` | 空 | 主代理工具权限（见下节） |
 | `modelAdd` / `defaultModel` | / | 模型（`models` 为 Map，按名字）；不指定默认取第一个 |
 | `maxTurns` | `0` | 最大推理回合（0 不限；4.3.0 起缺省改为 0，`autoRethink` 已删除） |
@@ -267,7 +269,7 @@ subagent.prompt(prompt)
 ---
 name: "reviewer"
 description: "代码审查专家：只读不写，专注缺陷识别"
-tools: ["read", "grep", "glob", "code"]
+tools: ["read", "grep", "glob"]
 disallowedTools: ["bash", "write"]
 model: "deepseek"
 maxTurns: 20
@@ -441,7 +443,9 @@ boolean occupied = st.isOccupied();            // 能否接新输入的唯一正
 
 ## 项目规范 AGENTS.md（4.2.0）
 
-`ProjectRulesTalent` 缺省给主代理与所有子代理注入工作区内从本轮工作目录往上到工作区根的各层 `AGENTS.md`（只认这个文件名，不读 `CLAUDE.md`、不读用户级规范；用户级规范由宿主自行并入 `systemPrompt`）；`read` / `ls` 访问子目录时按需注入该目录的 `AGENTS.md`；运行中文件变化会追加变更消息。关闭：`Builder.projectRulesEnabled(false)`。
+`ProjectRulesTalent` 缺省给主代理与所有子代理注入工作区内从本轮工作目录往上到工作区根的各层 `AGENTS.md`（只认这个文件名，不读 `CLAUDE.md`）；`read` / `ls` 访问子目录时按需注入该目录的 `AGENTS.md`；运行中文件变化会追加变更消息。关闭：`Builder.projectRulesEnabled(false)`。
+
+4.3.0 起：用户级规范由宿主用 `Builder.projectRulesSourceAdd(ProjectRulesSource.ofUser(..))` 登记（不要再并入 `systemPrompt`），注入顺序为用户级 → 工作目录由近及远到工作区根（不支持 `.xxx/AGENTS.md` 这类项目内工具目录）；一次注入有总预算（`projectRulesMaxBytes`，缺省 64KB，超出截断并提示读原文）；内置 `/init` 命令（`InitCommand`，宿主注册）让模型生成或更新根目录 `AGENTS.md`。CODE.md 机制已去掉，harness 不再依赖 `solon-ai-talent-code`，代理定义里的 `code` 工具名只告警、不装配。
 
 ## 会话历史策略（4.2.0）
 

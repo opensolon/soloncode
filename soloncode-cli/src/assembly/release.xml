@@ -23,7 +23,6 @@
             <outputDirectory>.</outputDirectory>
             <fileMode>0755</fileMode>
             <includes>
-                <include>AGENTS.md</include>
                 <include>install.sh</include>
                 <include>install.ps1</include>
                 <include>install.window.cmd</include>

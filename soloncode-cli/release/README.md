@@ -56,7 +56,7 @@ run.window.cmd
     * 只认 `jdk` 这一个目录名，不做通配匹配：带版本号的解压目录（如 `jdk-17`）需要手动改名为 `jdk`。
     * 启动器会先跑一次 `java -version` 确认可用；若这个 JDK 跑不起来（比如把 Linux 版拷到了 macOS），会打一条 Warn 并改用系统 `java`。带了 `jdk` 目录时 `JAVA_HOME` 与 `PATH` 也一并指向它。
 * 数据固定写到用户主目录（`~/.soloncode`，Windows 为 `%USERPROFILE%\.soloncode`），和安装版共用同一份配置。
-* 注意：包根的 `AGENTS.md`、`skills/`、`commands/` 是给安装脚本用的，程序运行时只从 `~/.soloncode/` 读取。想在新环境里预置，把它们复制到该目录下即可。
+* 注意：包根的 `skills/`、`commands/` 是给安装脚本用的，程序运行时只从 `~/.soloncode/` 读取。想在新环境里预置，把它们复制到该目录下即可。
 * 如果 macOS 提示“无法验证开发者”，执行一次：`xattr -d com.apple.quarantine run.mac.command install.mac.command run.sh install.sh`。
 * 需要交互式命令行（`cli`）、指定端口（`web 4808`）等用法时，用安装版 `soloncode` 命令，或直接运行 `java -jar bin/soloncode-cli.jar --help`。
 
@@ -65,7 +65,7 @@ run.window.cmd
 
 ```text
 ~/.soloncode/
-+-- AGENTS.md              # 全局智能体提示词
++-- AGENTS.md              # 可选，自己写：用户级规范（所有工作区生效，排在项目各层 AGENTS.md 之前；安装不预置，重装保留）
 +-- settings.json          # Web 设置页维护的全局配置
 +-- bin/
 |   +-- soloncode-cli.jar

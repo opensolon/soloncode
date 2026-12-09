@@ -121,11 +121,6 @@ if exist "%RELEASE_DIR%\config.yml" (
         copy /Y "%RELEASE_DIR%\config.yml" "%TARGET_CONFIG%" >nul
     )
 )
-if exist "%RELEASE_DIR%\AGENTS.md" (
-    if not exist "%TARGET_AGENTS%" (
-        copy /Y "%RELEASE_DIR%\AGENTS.md" "%TARGET_AGENTS%" >nul
-    )
-)
 
 if exist "%RELEASE_DIR%\skills" (
     echo [soloncode] Copying skills/ ...
@@ -250,7 +245,7 @@ echo.
 echo   Directory structure:
 echo     %USERPROFILE%\.soloncode\
 echo     +-- config.yml      ^(configuration^)
-echo     +-- AGENTS.md       ^(agents config^)
+echo     +-- AGENTS.md       ^(optional, written by you^)
 echo     +-- bin\
 echo     ^|   +-- soloncode-cli.jar
 echo     ^|   +-- soloncode.ps1   ^(PowerShell^)

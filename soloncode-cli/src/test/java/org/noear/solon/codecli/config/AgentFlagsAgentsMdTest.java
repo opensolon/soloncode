@@ -3,21 +3,30 @@ package org.noear.solon.codecli.config;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.noear.solon.ai.chat.prompt.Prompt;
+import org.noear.solon.ai.harness.agent.ProjectRulesSource;
+import org.noear.solon.ai.harness.agent.ProjectRulesTalent;
+import org.noear.solon.ai.mount.source.FileMountSource;
 
-import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 工作区上下文的 AGENTS.md 解析契约测试：
+ * soloncode 的 AGENTS.md 契约：
  *
- * <p>多工作区场景下按工作区路径解析（{@link AgentFlags#getAgentsMd(String)}），
- * 优先级必须是「工作区 .soloncode/AGENTS.md &gt; ~/.soloncode/AGENTS.md &gt; 无」，
- * 且不受进程启动目录（user.dir）影响——否则通过 web/API 打开非启动目录的项目时
- * 会错误读到启动目录的配置。</p>
+ * <ul>
+ *   <li>用户级 {@code ~/.soloncode/AGENTS.md}（{@link AgentFlags#getUserAgentsMdSource()}）登记给引擎，
+ *   排在项目各层（工作区根 {@code AGENTS.md} 等）之前；</li>
+ *   <li>工作区的 {@code .soloncode/AGENTS.md} 已取消：不再加载，只在存在时供启动告警
+ *   （{@link AgentFlags#getLegacyWorkspaceAgentsMd(String)}）；</li>
+ *   <li>工作区部分跟随引擎的工作区来源，不受进程启动目录（user.dir）影响；用户目录下没有 .soloncode 时不报错。</li>
+ * </ul>
  */
 public class AgentFlagsAgentsMdTest {
 
@@ -56,62 +65,88 @@ public class AgentFlagsAgentsMdTest {
     }
 
     @Test
-    void workspaceAgentsMdWinsOverUserHome() throws Exception {
-        writeAgentsMd(workspaceA, "# workspace A agents");
-        writeAgentsMd(tempHome, "# user home agents");
+    void userSourceIsUnderUserHarnessHome() {
+        ProjectRulesSource source = AgentFlags.getUserAgentsMdSource();
 
-        assertEquals("# workspace A agents", AgentFlags.getAgentsMd(workspaceA.toString()));
+        assertEquals("~/" + AgentFlags.getHarnessHome() + AgentFlags.NAME_AGENTS_MD, source.getPath());
     }
 
     @Test
-    void fallsBackToUserHomeWhenWorkspaceHasNone() throws Exception {
-        // workspaceA 无 AGENTS.md，用户目录有
-        writeAgentsMd(tempHome, "# user home agents");
+    void userLevelComesBeforeWorkspaceRoot() throws Exception {
+        writeHarnessAgentsMd(tempHome, "# user home agents");
+        write(workspaceA.resolve(AgentFlags.NAME_AGENTS_MD), "# workspace A root agents");
 
-        assertEquals("# user home agents", AgentFlags.getAgentsMd(workspaceA.toString()));
+        String ins = instructionOf(workspaceA);
+
+        int user = ins.indexOf("# user home agents");
+        int root = ins.indexOf("# workspace A root agents");
+        assertTrue(user >= 0 && root > user, "用户级 → 工作区根: " + ins);
     }
 
     @Test
-    void returnsNullWhenNeitherWorkspaceNorUserHomeHasIt() throws Exception {
-        // 用户目录只有 .soloncode 目录本身，没有 AGENTS.md
-        Files.createDirectories(tempHome.resolve(AgentFlags.getHarnessHome()));
+    void workspaceHarnessHomeAgentsMdIsNoLongerLoaded() throws Exception {
+        writeHarnessAgentsMd(workspaceA, "# workspace A tool agents");
+        write(workspaceA.resolve(AgentFlags.NAME_AGENTS_MD), "# workspace A root agents");
 
-        assertNull(AgentFlags.getAgentsMd(workspaceA.toString()));
+        String ins = instructionOf(workspaceA);
+        assertTrue(ins.contains("# workspace A root agents"), ins);
+        assertFalse(ins.contains("# workspace A tool agents"), "工作区 .soloncode/AGENTS.md 已取消: " + ins);
+
+        assertEquals(workspaceA.resolve(AgentFlags.getHarnessHome()).resolve(AgentFlags.NAME_AGENTS_MD),
+                AgentFlags.getLegacyWorkspaceAgentsMd(workspaceA.toString()), "存在时供启动告警");
+        assertNull(AgentFlags.getLegacyWorkspaceAgentsMd(workspaceB.toString()));
+        assertNull(AgentFlags.getLegacyWorkspaceAgentsMd(""));
     }
 
     @Test
-    void ignoresStartupDirWhenWorkspaceGiven() throws Exception {
-        // 启动目录有 AGENTS.md，但工作区解析不应读它
-        writeAgentsMd(startupDir, "# startup agents");
-        Files.createDirectories(tempHome.resolve(AgentFlags.getHarnessHome()));
+    void userLevelAppliesWhenWorkspaceHasNone() throws Exception {
+        writeHarnessAgentsMd(tempHome, "# user home agents");
 
-        assertNull(AgentFlags.getAgentsMd(workspaceB.toString()));
+        assertTrue(instructionOf(workspaceA).contains("# user home agents"));
     }
 
     @Test
-    void differentWorkspacesLoadTheirOwnAgentsMd() throws Exception {
-        writeAgentsMd(workspaceA, "# workspace A agents");
-        writeAgentsMd(workspaceB, "# workspace B agents");
+    void nothingWhenNeitherExistsAndMissingUserDirIsFine() throws Exception {
+        // 用户目录下连 .soloncode 都没有
+        assertFalse(Files.exists(tempHome.resolve(AgentFlags.getHarnessHome())));
 
-        assertEquals("# workspace A agents", AgentFlags.getAgentsMd(workspaceA.toString()));
-        assertEquals("# workspace B agents", AgentFlags.getAgentsMd(workspaceB.toString()));
+        assertNull(instructionOf(workspaceA));
     }
 
     @Test
-    void emptyWorkspacePathDegradesToStartupDirResolution() throws Exception {
-        // 空串退化为按启动目录解析（与无参版本同语义）
-        writeAgentsMd(startupDir, "# startup agents");
+    void ignoresStartupDir() throws Exception {
+        write(startupDir.resolve(AgentFlags.NAME_AGENTS_MD), "# startup agents");
 
-        assertEquals("# startup agents", AgentFlags.getAgentsMd(""));
+        assertNull(instructionOf(workspaceB), "工作区来源跟随引擎，不读启动目录");
     }
 
-    private static void writeAgentsMd(Path baseDir, String content) throws Exception {
-        Path dir = Paths.get(baseDir.toString(), AgentFlags.getHarnessHome());
-        Files.createDirectories(dir);
-        Path file = dir.resolve(AgentFlags.NAME_AGENTS_MD);
-        try (InputStream in = new java.io.ByteArrayInputStream(content.getBytes("utf-8"))) {
-            Files.copy(in, file);
-        }
+    @Test
+    void differentWorkspacesLoadTheirOwn() throws Exception {
+        write(workspaceA.resolve(AgentFlags.NAME_AGENTS_MD), "# workspace A agents");
+        write(workspaceB.resolve(AgentFlags.NAME_AGENTS_MD), "# workspace B agents");
+
+        String a = instructionOf(workspaceA);
+        String b = instructionOf(workspaceB);
+        assertTrue(a.contains("# workspace A agents") && a.contains("# workspace B agents") == false, a);
+        assertTrue(b.contains("# workspace B agents") && b.contains("# workspace A agents") == false, b);
+    }
+
+    /** 按 soloncode 的登记方式构建项目规范才能，取本轮注入的规范段 */
+    private static String instructionOf(Path workspace) {
+        ProjectRulesTalent talent = new ProjectRulesTalent(FileMountSource.of(workspace), workspace.toString(),
+                Collections.singletonList(AgentFlags.getUserAgentsMdSource()), ProjectRulesTalent.DEFAULT_MAX_BYTES);
+        Prompt prompt = Prompt.of("x");
+        prompt.locale(Locale.ENGLISH);
+        return talent.getInstruction(prompt);
+    }
+
+    private static void writeHarnessAgentsMd(Path baseDir, String content) throws Exception {
+        write(baseDir.resolve(AgentFlags.getHarnessHome()).resolve(AgentFlags.NAME_AGENTS_MD), content);
+    }
+
+    private static void write(Path file, String content) throws Exception {
+        Files.createDirectories(file.getParent());
+        Files.write(file, content.getBytes(StandardCharsets.UTF_8));
     }
 
     private static void deleteRecursively(Path root) throws Exception {
@@ -119,7 +154,7 @@ public class AgentFlagsAgentsMdTest {
             return;
         }
         Files.walk(root)
-                .sorted(java.util.Comparator.reverseOrder())
+                .sorted(Comparator.reverseOrder())
                 .forEach(p -> {
                     try {
                         Files.delete(p);

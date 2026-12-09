@@ -121,9 +121,6 @@ cp "$JAR_SOURCE" "$TARGET_BIN/soloncode-cli.jar"
 if [ -f "$RELEASE_DIR/config.yml" ] && [ ! -f "$TARGET_CONFIG" ]; then
     cp "$RELEASE_DIR/config.yml" "$TARGET_CONFIG"
 fi
-if [ -f "$RELEASE_DIR/AGENTS.md" ] && [ ! -f "$TARGET_AGENTS" ]; then
-    cp "$RELEASE_DIR/AGENTS.md" "$TARGET_AGENTS"
-fi
 
 if [ -d "$RELEASE_DIR/skills" ]; then
     info "Copying skills/..."
@@ -274,7 +271,7 @@ echo ""
 echo "  Directory structure:"
 echo "    ~/.soloncode/"
 echo "    ├── config.yml      (configuration)"
-echo "    ├── AGENTS.md       (agents config)"
+echo "    ├── AGENTS.md       (optional, written by you)"
 echo "    ├── bin/"
 echo "    │   ├── soloncode-cli.jar"
 echo "    │   └── soloncode       (launcher)"

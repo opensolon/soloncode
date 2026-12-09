@@ -352,7 +352,7 @@ public ChatModel chatModel(WeatherTalent weatherTalent) {
 | `solon-ai-talent-mail` | `MailTalent` | 邮件发送 |
 | `solon-ai-talent-social` | `DingTalkTalent` / `FeishuTalent` / `WeComTalent` | 钉钉/飞书/企业微信推送 |
 | `solon-ai-talent-sys` | `NodejsTalent` / `PythonTalent` / `ShellTalent` / `SystemClockTalent` | 脚本与系统运维 |
-| `solon-ai-talent-code` | 代码工程规范才能 | 4.0.3+，从 harness 拆出 |
+| `solon-ai-talent-code` | 代码工程规范才能（CODE.md） | 4.0.3+，从 harness 拆出；4.3.0 起 harness 不再依赖，需要时自行挂载 |
 | `solon-ai-talent-diff` | `ApplyDiffTalent` / `ApplyPatchTalent` | 差异/补丁应用（4.0.4+） |
 | `solon-ai-talent-lucene` | `LuceneTalent` | Lucene 全文索引才能（4.0.4+） |
 | `solon-ai-talent-lsp` | `LspTalent` | LSP 代码导航才能（4.0.4+） |
@@ -399,7 +399,7 @@ LoopResult result = session.getResult();
 | `solon-ai-loop` | 循环执行引擎（4.0.3+） |
 | `solon-ai-talent-cli` | CLI 才能 |
 | `solon-ai-talent-todo` | 任务清单才能（4.2.0+） |
-| `solon-ai-talent-code` | 代码工程规范才能（4.0.3+） |
+| `solon-ai-talent-code` | 代码工程规范才能（4.0.3+；4.3.0 起 harness 不再依赖） |
 | `solon-ai-talent-web` | Web 才能 |
 | `solon-ai-talent-gateway` | 网关才能 |
 | `solon-ai-talent-diff` | 差异/补丁应用才能（4.0.4+） |
@@ -416,7 +416,7 @@ LoopResult result = session.getResult();
 | 能力 | 说明 |
 |---|---|
 | `solon-ai-loop` | 循环执行引擎（借鉴 oh-my-claudecode 设计；依赖 flow/expression/ai/harness） |
-| `solon-ai-talent-code` | 代码工程规范才能（从 harness 拆出） |
+| `solon-ai-talent-code` | 代码工程规范才能（从 harness 拆出；4.3.0 起 harness 不再依赖） |
 | `GenerateTalent` | 原 harness 内 `GenerateTool` 更名为 `GenerateTalent`，便于动态启停（4.2.0 已移除） |
 | `Talent.setEnabled` | 接口级开关 |
 | A2A | 团队内置入口为 `TeamProtocols.A2A`（不是独立 artifact） |
@@ -493,7 +493,7 @@ LoopResult result = session.getResult();
 | `HarnessEngine.handle(HarnessInput)` | 统一受理入口（命令、HITL、附件、子代理提及、忙时排队）；`prompt` / `resume` 标弃用，`createSubagent` → `getAgentBuilder` |
 | 后台子任务 | `task_start` / `task_wait` / `task_stop` 替代 `multitask`；`multitaskMaxTasks` → `subagentDefaultConcurrency`；`AiConfig.concurrency` 模型级并发 |
 | 移除 `generate` | `GenerateTalent` / `TOOL_GENERATE` 移除，需要特定角色时委派 `general` |
-| `AGENTS.md` | `ProjectRulesTalent` 注入项目规范（开关 `projectRulesEnabled`） |
+| `AGENTS.md` | `ProjectRulesTalent` 注入项目规范（开关 `projectRulesEnabled`；4.3.0 起宿主可用 `projectRulesSourceAdd` 登记用户级规范，`/init` 生成） |
 | 会话历史 | `HistoryMode` / `HistoryPolicy`（simple / digest / tiered / full） |
 | 国际化 | `AiI18n`、`Prompt.locale()`、请求级 `locale`；工具方法末尾 `__locale` 参数 |
 | Agent 配置 | `role` / `instruction` / `systemPrompt` / `locale` 移到 `XxxOptions`（可请求级设置）；`AgentSessionProvider.getSession(sessionId, parentSessionId, createIfAbsent)`；`SimpleRequest.options(Consumer<SimpleOptions>)` |

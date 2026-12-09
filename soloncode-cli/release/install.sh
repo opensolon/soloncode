@@ -67,7 +67,6 @@ TARGET_COMMANDS_DIR="$TARGET_DIR/commands"
 SOURCE_BIN_DIR="$SOURCE_DIR/bin"
 SOURCE_SKILLS_DIR="$SOURCE_DIR/skills"
 SOURCE_COMMANDS_DIR="$SOURCE_DIR/commands"
-SOURCE_AGENTS="$SOURCE_DIR/AGENTS.md"
 
 # =============================================
 # 检查源目录是否存在
@@ -122,12 +121,6 @@ echo "[3/5] Copying files..."
 # 复制 bin 目录内容
 cp -R "$SOURCE_BIN_DIR/"* "$TARGET_BIN_DIR/" 2>/dev/null || true
 echo "      Copied bin/ directory"
-
-# 复制 AGENTS.md（从根目录）
-if [ -f "$SOURCE_AGENTS" ]; then
-    cp "$SOURCE_AGENTS" "$TARGET_AGENTS" 2>/dev/null || true
-    echo "      Copied AGENTS.md"
-fi
 
 # 复制 skills 目录（仅同名目录替换，保留用户自行安装的 skill）
 if [ -d "$SOURCE_SKILLS_DIR" ]; then
@@ -485,8 +478,7 @@ fi
 echo ""
 echo -e "  ${CYAN}Directory structure:${NC}"
 echo "    ~/.soloncode/"
-
-echo "    ├── AGENTS.md       (agents config, preserved if exists)"
+echo "    ├── AGENTS.md       (optional, written by you; preserved if exists)"
 echo "    ├── bin/            (executables)"
 echo "    │   ├── soloncode-cli.jar"
 echo "    │   ├── soloncode       (launcher)"

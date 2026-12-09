@@ -121,7 +121,6 @@ if ($env:SOLONCODE_INSTALL_DIR -and (Test-Path -LiteralPath $env:SOLONCODE_INSTA
 $SOURCE_BIN_DIR = Join-Path $SOURCE_DIR "bin"
 $SOURCE_SKILLS_DIR = Join-Path $SOURCE_DIR "skills"
 $SOURCE_COMMANDS_DIR = Join-Path $SOURCE_DIR "commands"
-$SOURCE_AGENTS = Join-Path $SOURCE_DIR "AGENTS.md"
 $TARGET_DIR = Join-Path $env:USERPROFILE ".soloncode"
 $TARGET_BIN_DIR = Join-Path $TARGET_DIR "bin"
 $TARGET_SKILLS_DIR = Join-Path $TARGET_DIR "skills"
@@ -183,11 +182,6 @@ Get-ChildItem -LiteralPath $SOURCE_BIN_DIR -Force | Where-Object { $_.Name -ne "
 }
 Write-Host "      Copied bin/ directory" -ForegroundColor Gray
 
-# 复制 AGENTS.md（从根目录）
-if (-not (Test-Path -LiteralPath $TARGET_AGENTS) -and (Test-Path -LiteralPath $SOURCE_AGENTS)) {
-    Copy-Item -LiteralPath $SOURCE_AGENTS -Destination $TARGET_AGENTS
-    Write-Host "      Copied AGENTS.md" -ForegroundColor Gray
-}
 # 复制 skills 目录（仅同名目录替换，保留用户自行安装的 skill）
 if (Test-Path -LiteralPath $SOURCE_SKILLS_DIR -PathType Container) {
     # 仅遍历安装包自带的 skill 子目录，逐个替换同名目录
@@ -559,7 +553,7 @@ Write-Host "    2. Run: 'soloncode cli' or 'soloncode web'"
 Write-Host ""
 Write-Host "  Directory structure:" -ForegroundColor Cyan
 Write-Host "    $env:USERPROFILE\.soloncode\"
-Write-Host "    +-- AGENTS.md       (agents config, preserved)"
+Write-Host "    +-- AGENTS.md       (optional, written by you; preserved)"
 Write-Host "    +-- bin/            (executables)"
 Write-Host "    |   +-- soloncode-cli.jar"
 Write-Host "    |   +-- soloncode.ps1   (PowerShell launcher)"

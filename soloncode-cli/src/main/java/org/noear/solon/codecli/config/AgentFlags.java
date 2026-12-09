@@ -1,13 +1,13 @@
 package org.noear.solon.codecli.config;
 
 import org.noear.snack4.ONode;
+import org.noear.solon.ai.harness.agent.ProjectRulesSource;
+import org.noear.solon.ai.mount.source.FileMountSource;
 import org.noear.solon.core.util.DateUtil;
-import org.noear.solon.core.util.IoUtil;
 import org.noear.solon.net.http.HttpUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Files;
@@ -132,79 +132,28 @@ public class AgentFlags {
         return null;
     }
 
-    public static URL getAgentsUrl() throws MalformedURLException {
-        //1. 工作区配置
-        Path path = Paths.get(getUserDir(), getHarnessHome(), NAME_AGENTS_MD);
-        if (Files.exists(path)) {
-            return path.toUri().toURL();
-        }
-
-        //2. 用户目录区配置
-        path = Paths.get(getUserHome(), getHarnessHome(), NAME_AGENTS_MD);
-
-        if (Files.exists(path)) {
-            return path.toUri().toURL();
-        }
-
-        return null;
+    /**
+     * 用户级 AGENTS.md（{@code ~/.soloncode/AGENTS.md}，所有工作区生效，排在项目各层之前）：
+     * 登记给引擎的项目规范机制，主代理与所有子代理都带上、每次运行现读、运行中途的变更以消息追加。
+     *
+     * <p>项目各层的 AGENTS.md 由引擎自己读。工作区的 {@code .soloncode/AGENTS.md} 已取消（同行都没有这种位置，
+     * 与根目录 AGENTS.md 作用重复），见 {@link #getLegacyWorkspaceAgentsMd(String)}。</p>
+     */
+    public static ProjectRulesSource getUserAgentsMdSource() {
+        Path userHarnessHome = Paths.get(getUserHome(), getHarnessHome());
+        return ProjectRulesSource.ofUser("~/" + getHarnessHome() + NAME_AGENTS_MD,
+                FileMountSource.of(userHarnessHome, true), NAME_AGENTS_MD);
     }
 
     /**
-     * 按指定工作区路径解析 AGENTS.md：工作区有则用工作区的，没有才回退用户目录。
-     *
-     * <p>多工作区场景下必须用本方法（而不是 {@link #getAgentsUrl()}）：后者基于进程启动目录
-     * （user.dir），通过 web/API 打开非启动目录的项目时，会错误地读到启动目录的配置。</p>
+     * 工作区里已取消的 {@code .soloncode/AGENTS.md}（存在时返回其路径，供启动时告警；不再加载）
      */
-    public static URL getAgentsUrl(String workspacePath) throws MalformedURLException {
-        if (workspacePath != null && workspacePath.length() > 0) {
-            //1. 工作区配置
-            Path path = Paths.get(workspacePath, getHarnessHome(), NAME_AGENTS_MD);
-            if (Files.exists(path)) {
-                return path.toUri().toURL();
-            }
+    public static Path getLegacyWorkspaceAgentsMd(String workspacePath) {
+        if (workspacePath == null || workspacePath.trim().isEmpty()) {
+            return null;
         }
-
-        //2. 用户目录区配置
-        Path path = Paths.get(getUserHome(), getHarnessHome(), NAME_AGENTS_MD);
-
-        if (Files.exists(path)) {
-            return path.toUri().toURL();
-        }
-
-        return null;
-    }
-
-    public static String getAgentsMd() {
-        return getAgentsMd("");
-    }
-
-    /**
-     * 按指定工作区路径加载 AGENTS.md（工作区优先，没有才回退用户目录），用于工作区上下文创建。
-     *
-     * @param workspacePath 工作区物理路径；null 或空串时退化为按进程启动目录解析（与 {@link #getAgentsMd()} 同语义）
-     */
-    public static String getAgentsMd(String workspacePath) {
-        boolean byStartupDir = workspacePath == null || workspacePath.trim().length() == 0;
-
-        try {
-            URL agentsUrl = byStartupDir ? getAgentsUrl() : getAgentsUrl(workspacePath);
-
-            if (agentsUrl != null) {
-                try (InputStream is = agentsUrl.openStream()) {
-                    String content = IoUtil.transferToString(is, "utf-8").trim();
-
-                    if (content.length() > 10000) { // 例如限制在 1万字符以内
-                        LOG.warn("AGENTS.md is too large, truncating...");
-                        return content.substring(0, 10000);
-                    }
-                    return content;
-                }
-            }
-        } catch (Throwable e) {
-            LOG.warn("AGENTS.md load failure: {}", e.getMessage(), e);
-        }
-
-        return null;
+        Path path = Paths.get(workspacePath, getHarnessHome(), NAME_AGENTS_MD);
+        return Files.isRegularFile(path) ? path : null;
     }
 
     /**
