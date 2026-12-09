@@ -16,6 +16,7 @@
 package org.noear.solon.codecli.config.admin;
 
 import org.noear.solon.ai.harness.HarnessEngine;
+import org.noear.solon.ai.mcp.McpProtocol;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.AgentSettings;
 import org.noear.solon.codecli.config.McpTypeResolver;
@@ -33,6 +34,7 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -246,6 +248,28 @@ public class ConfigAdminService {
     // ==================== MCP ====================
 
     /**
+     * 规范化 MCP 协议：不填或 auto 归为 null（自动协商，不写进配置）；legacy / modern 转小写。
+     *
+     * @param type 标准化后的通道（sse 只支持旧协议）
+     * @throws ConfigAdminException 取值无法识别，或 sse 搭配 modern
+     */
+    public static @Nullable String normalizeProtocol(@Nullable String protocol, @Nullable String type) {
+        if (McpProtocol.isValid(protocol) == false) {
+            throw new ConfigAdminException("protocol must be auto, legacy or modern: " + protocol);
+        }
+
+        if (McpProtocol.isAuto(protocol)) {
+            return null;
+        }
+
+        String value = protocol.trim().toLowerCase(Locale.ROOT);
+        if (McpProtocol.MODERN.equals(value) && McpTypeResolver.TYPE_SSE.equals(McpTypeResolver.standardize(type))) {
+            throw new ConfigAdminException("the sse transport only supports the legacy protocol");
+        }
+        return value;
+    }
+
+    /**
      * 本工作区可见的 MCP 服务（只读视图）
      */
     public Map<String, McpServerDo> mcpServers() {
@@ -294,6 +318,7 @@ public class ConfigAdminService {
             }
         }
 
+        params.setProtocol(normalizeProtocol(params.getProtocol(), type));
         params.setScope(normalizeScope(params.getScope()));
         AgentSettings settings = settings();
 

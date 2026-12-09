@@ -33,6 +33,8 @@
         $mcpTypeBtns.filter('[data-type="' + type + '"]').addClass('active');
         $('#mcpConfigStdio').toggle(type === 'stdio');
         $('#mcpConfigRemote').toggle(type === 'sse' || type === 'streamable');
+        // sse 只支持旧协议：不给选择
+        $('#mcpProtocolGroup').toggle(type !== 'sse');
     }
 
     // ==================== MCP 管理 ====================
@@ -127,7 +129,7 @@
                 html += '<div class="settings-list-item' + (item.enabled === false ? ' disabled' : '') + '" data-name="' + escapeAttr(name) + '">'
                     + '<div class="settings-list-icon">' + escapeHtml(icon) + '</div>'
                     + '<div class="settings-list-info">'
-                    + '<div class="settings-list-title">' + escapeHtml(name) + ' <span class="settings-inline-tag">[' + escapeHtml(type) + ']</span>' + (item.scope === 'workspace' ? ' <span class="mounts-scope-badge scope-workspace">' + I18n.t('mcp.scope.workspace') + '</span>' : '') + stateHtml + '</div>'
+                    + '<div class="settings-list-title">' + escapeHtml(name) + ' <span class="settings-inline-tag">[' + escapeHtml(type) + (item.negotiatedProtocol ? ' · ' + escapeHtml(item.negotiatedProtocol) : '') + ']</span>' + (item.scope === 'workspace' ? ' <span class="mounts-scope-badge scope-workspace">' + I18n.t('mcp.scope.workspace') + '</span>' : '') + stateHtml + '</div>'
                     + '<div class="settings-list-desc">' + detailHtml + stateErrorHtml + '</div>'
                     + '</div><div class="settings-list-actions">'
                     + '<button class="settings-action-btn edit mcp-edit-btn" data-name="' + escapeAttr(name) + '" title="' + I18n.t('mcp.edit') + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'
@@ -288,6 +290,7 @@
         $('#mcpMarketHint').hide().empty();
         setScopeValue('mcpScope', 'user');
         setScopeReadonly('mcpScope', false);
+        $('#mcpProtocol').val('auto');
         setMcpType('stdio');
     }
 
@@ -296,6 +299,7 @@
         setMcpType(type);
         setScopeValue('mcpScope', server.scope || 'user');
         $('#mcpDescription').val(server.description || '');
+        $('#mcpProtocol').val(server.protocol || 'auto');
 
         if (type === 'stdio') {
             $('#mcpCommand').val(server.command || '');
@@ -501,7 +505,9 @@
         var enabled = editing ? editing.enabled !== false : true;
         // 描述总是发送：空串表示清除
         var bodyObj = { name: name, type: type, enabled: enabled, scope: $('#mcpScope').val() || 'user',
-            description: $('#mcpDescription').val().trim() };
+            description: $('#mcpDescription').val().trim(),
+            // sse 只支持旧协议，按 auto 提交即可（服务端对 sse 直接用旧协议）；其它类型不选即自动协商
+            protocol: type === 'sse' ? 'auto' : ($('#mcpProtocol').val() || 'auto') };
 
         if (type === 'stdio') {
             var command = $('#mcpCommand').val().trim();

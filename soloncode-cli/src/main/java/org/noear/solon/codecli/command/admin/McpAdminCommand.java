@@ -15,6 +15,7 @@
  */
 package org.noear.solon.codecli.command.admin;
 
+import org.noear.solon.ai.mcp.McpProtocol;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.McpTypeResolver;
 import org.noear.solon.codecli.config.admin.McpConnectService;
@@ -33,6 +34,7 @@ import java.util.TreeMap;
  * /mcp 命令：管理 MCP 服务。子命令与 claude-code 的 {@code /mcp} 对齐，
  * {@code add} 的参数与官方 {@code claude mcp add} 一致（-t/--transport、-s/--scope、-e/--env、-H/--header、{@code -- <command>}），
  * MCP 服务说明里的安装命令把 {@code claude mcp add} 换成 {@code /mcp add} 即可直接使用。
+ * 另有 {@code --protocol auto|legacy|modern}（MCP 2026-07-28 新协议；缺省 auto，与 opencode、ZCode 一致：先探测新协议，不支持时回退旧协议）。
  *
  * <pre>
  * /mcp [list]
@@ -54,6 +56,7 @@ public class McpAdminCommand extends AdminCommand {
     private static final String OPT_DESCRIPTION = "description";
     private static final String OPT_TIMEOUT = "timeout";
     private static final String OPT_DISABLED = "disabled";
+    private static final String OPT_PROTOCOL = "protocol";
 
     private static final CommandArgs.Spec NO_OPTIONS = new CommandArgs.Spec();
 
@@ -64,6 +67,7 @@ public class McpAdminCommand extends AdminCommand {
             .value(OPT_HEADER, "-H", "--header")
             .value(OPT_DESCRIPTION, "--description")
             .value(OPT_TIMEOUT, "--timeout")
+            .value(OPT_PROTOCOL, "--protocol")
             .flag(OPT_DISABLED, "--disabled");
 
     public McpAdminCommand(AdminHost host) {
@@ -150,7 +154,11 @@ public class McpAdminCommand extends AdminCommand {
             McpConnectService.Status status = ctx.admin().mcpStatus(e.getKey());
             StringBuilder line = new StringBuilder("  ").append(e.getKey()).append(' ').append(stateTag(e.getValue(), status));
             if (status != null && McpConnectService.STATE_CONNECTED.equals(status.getState())) {
-                line.append(DIM).append("  ").append(status.getToolCount()).append(" tools").append(RESET);
+                line.append(DIM).append("  ").append(status.getToolCount()).append(" tools");
+                if (Assert.isNotEmpty(status.getProtocol())) {
+                    line.append(" · ").append(status.getProtocol());
+                }
+                line.append(RESET);
             }
             ctx.println(line.toString());
             if (status != null && Assert.isNotEmpty(status.getMessage())) {
@@ -176,6 +184,12 @@ public class McpAdminCommand extends AdminCommand {
         if (timeout != null) {
             params.setTimeout(Duration.ofSeconds(parseSeconds(timeout)));
         }
+
+        String protocol = args.value(OPT_PROTOCOL);
+        if (protocol != null && McpProtocol.isValid(protocol) == false) {
+            throw new CommandArgs.ArgsException("protocol must be auto, legacy or modern: " + protocol);
+        }
+        params.setProtocol(protocol);
 
         String rawTransport = args.value(OPT_TRANSPORT);
         String transport = rawTransport == null ? null : McpTypeResolver.standardize(rawTransport.trim());
@@ -234,7 +248,7 @@ public class McpAdminCommand extends AdminCommand {
         ctx.admin().addMcpServer(name, params);
 
         ctx.ok(ctx.t("已添加 MCP 服务 ", "Added MCP server ") + name
-                + " (" + McpTypeResolver.displayName(params.getType()) + ", " + scope + ")");
+                + " (" + McpTypeResolver.displayName(params.getType()) + ", " + protocolLabel(params.getProtocol()) + ", " + scope + ")");
         ctx.dim(ctx.t("写入：", "Saved to: ") + scopeFile(ctx, scope));
         if (params.isEnabled()) {
             ctx.dim(ctx.t("正在后台连接，查看结果：/mcp status " + name,
@@ -285,6 +299,7 @@ public class McpAdminCommand extends AdminCommand {
         ctx.println(DIM + "  -s, --scope <user|workspace>" + RESET + "      " + ctx.t("作用域；缺省 user（全部工作区）", "Scope; defaults to user (all workspaces)"));
         ctx.println(DIM + "  -e, --env KEY=VALUE" + RESET + "               " + ctx.t("环境变量（stdio，可重复）", "Environment variable (stdio, repeatable)"));
         ctx.println(DIM + "  -H, --header \"Name: Value\"" + RESET + "        " + ctx.t("请求头（http/sse，可重复）", "Request header (http/sse, repeatable)"));
+        ctx.println(DIM + "  --protocol <auto|legacy|modern>" + RESET + "   " + ctx.t("协议版本；缺省 auto（先探测 2026-07-28 新协议，不支持时回退旧协议）", "Protocol; defaults to auto (probes the 2026-07-28 revision, falls back to legacy)"));
         ctx.println(DIM + "  --description <text>" + RESET + "              " + ctx.t("服务描述", "Server description"));
         ctx.println(DIM + "  --timeout <seconds>" + RESET + "               " + ctx.t("超时秒数", "Timeout in seconds"));
         ctx.println(DIM + "  --disabled" + RESET + "                        " + ctx.t("添加但不启用", "Add without enabling"));
@@ -320,9 +335,10 @@ public class McpAdminCommand extends AdminCommand {
         }
 
         if (detail) {
-            if (Assert.isNotEmpty(server.getProtocol())) {
-                ctx.println("    " + DIM + "protocol:" + RESET + " " + server.getProtocol());
-            }
+            String negotiated = status == null ? null : status.getProtocol();
+            ctx.println("    " + DIM + "protocol:" + RESET + " " + protocolLabel(server.getProtocol())
+                    + (Assert.isNotEmpty(negotiated) && McpProtocol.isAuto(server.getProtocol())
+                    ? " " + DIM + "(" + ctx.t("协商结果：", "negotiated: ") + negotiated + ")" + RESET : ""));
             if (Assert.isNotEmpty(server.getDescription())) {
                 ctx.println("    " + DIM + "description:" + RESET + " " + server.getDescription());
             }
@@ -364,6 +380,10 @@ public class McpAdminCommand extends AdminCommand {
             }
         }
         return buf.toString();
+    }
+
+    private static String protocolLabel(@Nullable String protocol) {
+        return McpProtocol.isAuto(protocol) ? McpProtocol.AUTO : protocol.trim().toLowerCase(Locale.ROOT);
     }
 
     private static McpServerDo requireServer(Ctx ctx, String name) {

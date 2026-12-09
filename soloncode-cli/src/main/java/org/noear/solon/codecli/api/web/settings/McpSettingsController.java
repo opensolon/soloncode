@@ -3,14 +3,15 @@ package org.noear.solon.codecli.api.web.settings;
 import org.noear.snack4.ONode;
 import org.noear.snack4.codec.TypeRef;
 import org.noear.solon.ai.chat.tool.FunctionTool;
-import org.noear.solon.ai.mcp.McpChannel;
 import org.noear.solon.ai.mcp.client.McpClientProvider;
 import org.noear.solon.ai.mcp.client.McpClientProviders;
 import org.noear.solon.ai.mcp.client.McpServerParameters;
 import org.noear.solon.annotation.*;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.McpTypeResolver;
+import org.noear.solon.ai.mcp.McpProtocol;
 import org.noear.solon.codecli.config.admin.ConfigAdminException;
+import org.noear.solon.codecli.config.admin.ConfigAdminService;
 import org.noear.solon.codecli.config.admin.McpConnectService;
 import org.noear.solon.codecli.config.entity.McpServerDo;
 import org.noear.solon.codecli.market.mcp.McpMarket;
@@ -30,7 +31,6 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  *
@@ -226,6 +226,8 @@ public class McpSettingsController extends BaseSettingsController{
             item.put("type", params.getTypeOrTransport() != null ? params.getTypeOrTransport() : "stdio");
             item.put("enabled", params.isEnabled());
             item.put("scope", params.getScope() != null ? params.getScope() : AgentFlags.SCOPE_USER);
+            // 配置的协议（不填为自动协商）
+            item.put("protocol", Assert.isEmpty(params.getProtocol()) ? McpProtocol.AUTO : params.getProtocol());
             if (Assert.isNotEmpty(params.getDescription())) {
                 item.put("description", params.getDescription());
             }
@@ -252,6 +254,10 @@ public class McpSettingsController extends BaseSettingsController{
             if (status != null) {
                 item.put("state", status.getState());
                 item.put("toolCount", status.getToolCount());
+                if (Assert.isNotEmpty(status.getProtocol())) {
+                    // 实际使用的协议（自动协商的结果）
+                    item.put("negotiatedProtocol", status.getProtocol());
+                }
                 if (Assert.isNotEmpty(status.getMessage())) {
                     item.put("statusMessage", status.getMessage());
                 }
@@ -297,6 +303,7 @@ public class McpSettingsController extends BaseSettingsController{
         params.setScope(scope);
         params.setEnabled(enabled);
         params.setDescription(descriptionOf(root));
+        params.setProtocol(root.get("protocol").getString());
 
         if (McpTypeResolver.isStdio(type)) {
             params.setCommand(root.get("command").getString());
@@ -381,6 +388,16 @@ public class McpSettingsController extends BaseSettingsController{
             return Result.failure("Server not found: " + lookupName);
         }
 
+        // 协议：请求里有该键就覆盖（auto/空=自动协商），没有就保留原值；先校验，再动引擎与配置
+        final String protocol;
+        try {
+            String typeForCheck = McpTypeResolver.standardize(root.hasKey("type") ? root.get("type").getString() : existing.getTypeOrTransport());
+            protocol = ConfigAdminService.normalizeProtocol(
+                    root.hasKey("protocol") ? root.get("protocol").getString() : existing.getProtocol(), typeForCheck);
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
+        }
+
         // 如果名称变更，先从引擎移除旧名称
         if (!lookupName.equals(name)) {
             settings().getMcpServers().remove(lookupName);
@@ -407,6 +424,7 @@ public class McpSettingsController extends BaseSettingsController{
         params.setType(type);
         params.setScope(scope);
         params.setEnabled(enabled);
+        params.setProtocol(protocol);
         // 描述：请求里有该键就覆盖（空串=清除），没有就保留原值
         params.setDescription(root.hasKey("description") ? descriptionOf(root) : existing.getDescription());
         // 工具白/黑名单由单独的工具管理接口维护，编辑连接信息时原样保留
@@ -504,102 +522,86 @@ public class McpSettingsController extends BaseSettingsController{
 
     /**
      * 检测 MCP 服务器连接（不保存配置，仅测试）
+     *
+     * <p>与保存后的后台连接走同一个工厂：按 protocol 选择客户端，不填即自动协商（先探测新协议 2026-07-28，
+     * 不支持时回退旧协议），成功时报告实际使用的协议。</p>
      */
     @Post
     @Mapping("/web/settings/mcp/servers/check")
     public Result mcpServersCheck(@Body String json) {
+        McpClientProvider client = null;
         try {
             ONode root = ONode.ofJson(json);
-            String rawType = root.get("type").getString();
-            String type = McpTypeResolver.standardize(rawType);
+            String type = McpTypeResolver.standardize(root.get("type").getString());
             if (type == null) type = McpTypeResolver.TYPE_STDIO;
+
+            McpServerParameters params = new McpServerParameters();
+            params.setType(type);
+            params.setProtocol(ConfigAdminService.normalizeProtocol(root.get("protocol").getString(), type));
+            // 显式给超时：npx 冷启动常超过库默认的 30 秒
+            params.setTimeout(Duration.ofSeconds(120));
 
             if (McpTypeResolver.isStdio(type)) {
                 String command = root.get("command").getString();
                 if (Assert.isEmpty(command)) {
                     return Result.failure("命令不能为空");
                 }
+                params.setCommand(command);
 
-                // 使用 McpClientProvider 进行真实的 MCP 初始化连接测试
-                // 显式给超时：stdio 分支不传超时会落回库默认 30s，npx 冷启动必然超时（且超时会被重试一次）
-                McpClientProvider.Builder builder = McpClientProvider.builder()
-                        .channel(McpChannel.STDIO)
-                        .timeout(Duration.ofSeconds(120))
-                        .command(command);
-
-                // 设置参数
                 List<String> argsList = root.get("args").toBean(TypeRef.listOf(String.class));
                 if (Assert.isNotEmpty(argsList)) {
-                    builder.args(argsList);
+                    params.setArgs(argsList);
                 }
 
-                // 设置环境变量
                 Map<String, String> envMap = root.get("env").toBean(TypeRef.mapOf(String.class, String.class));
                 if (Assert.isNotEmpty(envMap)) {
-                    builder.env(envMap);
+                    params.setEnv(envMap);
                 }
-
-                McpClientProvider client = builder.build();
-                try {
-                    // 通过 getTools() 触发 MCP 初始化握手，验证连接有效性
-                    client.getTools();
-                    return Result.succeed("连接成功：MCP 初始化握手完成（stdio）");
-                } finally {
-                    client.close();
-                }
-
             } else if (McpTypeResolver.isHttpType(type)) {
                 String url = root.get("url").getString();
                 if (Assert.isEmpty(url)) {
                     return Result.failure("URL 不能为空");
                 }
+                params.setUrl(url);
 
-                // 使用 McpClientProvider 进行真实的 MCP 初始化连接测试
-                String channel = McpTypeResolver.toChannel(type);
-
-                McpClientProvider.Builder builder = McpClientProvider.builder()
-                        .channel(channel)
-                        .timeout(Duration.ofSeconds(120))
-                        .url(url);
-
-                // 设置自定义 headers
                 Map<String, String> headersMap = root.get("headers").toBean(TypeRef.mapOf(String.class, String.class));
                 if (Assert.isNotEmpty(headersMap)) {
-                    builder.headers(headersMap);
+                    params.setHeaders(headersMap);
                 }
-
-                McpClientProvider client = builder.build();
-                AtomicReference<Throwable> errorRef = new AtomicReference<>();
-                try {
-                    // 通过 getTools() 触发 MCP 初始化握手，验证连接有效性
-                    client.getClient().listTools()
-                            .doOnError(err -> {
-                                errorRef.set(err);
-                            })
-                            .block();
-
-                    return Result.succeed("连接成功：MCP 初始化握手完成（" + type + "）");
-                } catch (Exception e) {
-                    if (errorRef.get() != null) {
-                        throw errorRef.get();
-                    } else {
-                        throw e;
-                    }
-                } finally {
-                    client.close();
-                }
+            } else {
+                return Result.failure("不支持检测的类型: " + type);
             }
 
-            return Result.failure("不支持检测的类型: " + type);
-        } catch (java.net.ConnectException e) {
-            return Result.failure("连接被拒绝，请检查地址和端口是否正确");
-        } catch (java.net.SocketTimeoutException e) {
-            return Result.failure("连接超时，请检查地址是否可达");
-        } catch (java.io.IOException e) {
-            return Result.failure("连接失败: " + e.getMessage());
+            client = McpClientProviders.fromMcpServer(params);
+            int toolCount = client.getTools().size();
+            return Result.succeed("连接成功：" + toolCount + " 个工具（" + type + "，" + client.getProtocol() + " 协议）");
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
         } catch (Throwable e) {
-            return Result.failure("检测失败: " + e.getMessage());
+            return Result.failure(checkFailure(e));
+        } finally {
+            if (client != null) {
+                try {
+                    client.close();
+                } catch (Throwable ignored) {
+                }
+            }
         }
+    }
+
+    /**
+     * 检测失败的说明：常见网络错误给出提示，自动协商两边都失败时保留两边的原因
+     */
+    private static String checkFailure(Throwable e) {
+        for (Throwable cur = e; cur != null; cur = cur.getCause() == cur ? null : cur.getCause()) {
+            if (cur instanceof java.net.ConnectException) {
+                return "连接被拒绝，请检查地址和端口是否正确";
+            }
+            if (cur instanceof java.net.SocketTimeoutException) {
+                return "连接超时，请检查地址是否可达";
+            }
+        }
+        return "检测失败: " + McpConnectService.errorMessage(e);
     }
 
     // ==================== 设置：MCP 导入解析（后端解析） ====================

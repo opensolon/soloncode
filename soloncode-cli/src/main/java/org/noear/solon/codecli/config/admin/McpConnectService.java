@@ -1,15 +1,20 @@
 package org.noear.solon.codecli.config.admin;
 
 import org.noear.solon.ai.mcp.McpProtocol;
+import org.noear.solon.ai.mcp.client.McpClientProviders;
+import org.noear.solon.ai.mcp.client.McpProtocolProbeException;
 import org.noear.solon.ai.mcp.client.McpClientProvider;
-import org.noear.solon.codecli.config.McpTypeResolver;
+import org.noear.solon.ai.mcp.client.McpServerParameters;
 import org.noear.solon.codecli.config.entity.McpServerDo;
 import org.noear.solon.codecli.workspace.WorkspaceContext;
 import org.noear.solon.core.util.Assert;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -64,13 +69,26 @@ public class McpConnectService {
         private final String state;
         private final int toolCount;
         private final String message;
+        private final String protocol;
         private final long updatedAt;
 
         Status(String state, int toolCount, String message) {
+            this(state, toolCount, message, null);
+        }
+
+        Status(String state, int toolCount, String message, String protocol) {
             this.state = state;
             this.toolCount = toolCount;
             this.message = message;
+            this.protocol = protocol;
             this.updatedAt = System.currentTimeMillis();
+        }
+
+        /**
+         * 连接成功时实际使用的协议（legacy / modern；其它状态为 null）
+         */
+        public String getProtocol() {
+            return protocol;
         }
 
         public String getState() {
@@ -89,12 +107,6 @@ public class McpConnectService {
             return updatedAt;
         }
     }
-
-    /**
-     * protocol=modern 的失败原因（网关尚不支持新协议）
-     */
-    public static final String MODERN_UNSUPPORTED =
-            "protocol=modern (MCP 2026-07-28) is not supported by the MCP gateway yet; remove \"protocol\" to use the legacy protocol";
 
     private final ExecutorService executor;
     private final Map<String, Status> statusMap = new ConcurrentHashMap<>();
@@ -178,20 +190,17 @@ public class McpConnectService {
                 return;
             }
 
-            // 新协议（MCP 2026-07-28）：网关目前只能托管旧协议客户端，按旧协议握手只会得到难懂的失败，这里直接说清原因
-            if (McpProtocol.isModern(params.getProtocol())) {
-                setState(key, attempt, new Status(STATE_FAILED, 0, MODERN_UNSUPPORTED));
-                return;
-            }
-
             setState(key, attempt, new Status(STATE_CONNECTING, 0, null));
 
             String error = null;
             int toolCount = 0;
+            String protocol = null;
             McpClientProvider probe = null;
             try {
                 probe = buildProvider(params);
                 toolCount = probe.getTools().size();
+                // 自动协商（protocol 不填）的结果：注册引擎时钉住它，免得网关再探测一遍（stdio 每探测一次就多拉起一个进程）
+                protocol = probe.getProtocol();
             } catch (Throwable e) {
                 error = errorMessage(e);
             } finally {
@@ -210,7 +219,7 @@ public class McpConnectService {
 
             try {
                 // 探测通过后再正式注册：走参数重载以保证 options 快照同步更新
-                ctx.getEngine().addMcpServer(name, params);
+                ctx.getEngine().addMcpServer(name, pinProtocol(params, protocol));
             } catch (Throwable e) {
                 String message = "注册失败: " + errorMessage(e);
                 LOG.warn("[Settings] MCP server '{}' register failed: {}", name, message);
@@ -218,8 +227,8 @@ public class McpConnectService {
                 return;
             }
 
-            setState(key, attempt, new Status(STATE_CONNECTED, toolCount, null));
-            LOG.info("[Settings] MCP server '{}' connected ({} tools)", name, toolCount);
+            setState(key, attempt, new Status(STATE_CONNECTED, toolCount, null, protocol));
+            LOG.info("[Settings] MCP server '{}' connected ({} tools, {})", name, toolCount, protocol);
         } catch (Throwable e) {
             LOG.warn("[Settings] MCP server '{}' connect task failed", name, e);
             setState(key, attempt, new Status(STATE_FAILED, 0, errorMessage(e)));
@@ -235,44 +244,58 @@ public class McpConnectService {
     }
 
     /**
-     * 构建一次性探测客户端：显式带上 120 秒预算。
+     * 构建一次性探测客户端：按 protocol 选择（不填即自动协商），未配置超时时带上 120 秒预算。
      *
-     * <p>与 {@code McpClientProviders.fromMcpServer} 保持同一套字段映射，区别只在超时——
-     * 库里的 stdio 分支不设置超时，会落回默认 30 秒并在超时后重试一次。</p>
+     * <p>与网关注册走同一个工厂（{@code McpClientProviders.fromMcpServer}），探测通过就说明网关也连得上。</p>
      */
-    private static McpClientProvider buildProvider(McpServerDo params) {
-        String type = params.getTypeOrTransport();
-        if (Assert.isEmpty(type)) {
-            type = McpTypeResolver.TYPE_STDIO;
+    static McpClientProvider buildProvider(McpServerParameters params) throws IOException {
+        McpServerParameters probe = copyOf(params);
+        if (probe.getTimeout() == null) {
+            probe.setTimeout(PROBE_TIMEOUT);
+        }
+        // 只拉一次工具：探测阶段不在乎白/黑名单，统一按全集计数
+        probe.setAllowedTools(new ArrayList<>());
+        probe.setDisallowedTools(new ArrayList<>());
+        return McpClientProviders.fromMcpServer(probe);
+    }
+
+    /**
+     * 注册引擎用的配置：自动协商的服务钉住探测得到的协议（不改动 settings 里的原配置）
+     */
+    static McpServerParameters pinProtocol(McpServerDo params, String negotiated) {
+        if (negotiated == null || McpProtocol.isAuto(params.getProtocol()) == false) {
+            return params;
         }
 
-        McpClientProvider.Builder builder = McpClientProvider.builder()
-                .channel(type)
-                .description(params.getDescription())
-                .timeout(PROBE_TIMEOUT);
+        McpServerDo pinned = copyOf(params);
+        pinned.setProtocol(negotiated);
+        return pinned;
+    }
 
-        if (McpTypeResolver.isStdio(type)) {
-            builder.command(params.getCommand());
-            if (Assert.isNotEmpty(params.getArgs())) {
-                builder.args(params.getArgs());
-            }
-            if (Assert.isNotEmpty(params.getEnv())) {
-                builder.env(params.getEnv());
-            }
-        } else {
-            builder.url(params.getUrl());
-            if (Assert.isNotEmpty(params.getEnv())) {
-                builder.headers(params.getEnv());
-            }
-            if (Assert.isNotEmpty(params.getHeaders())) {
-                builder.headers(params.getHeaders());
-            }
+    /**
+     * 浅拷贝（集合字段另建，互不影响）
+     */
+    static McpServerDo copyOf(McpServerParameters src) {
+        McpServerDo copy = new McpServerDo();
+        copy.setTransport(src.getTransport());
+        copy.setType(src.getType());
+        copy.setProtocol(src.getProtocol());
+        copy.setDescription(src.getDescription());
+        copy.setUrl(src.getUrl());
+        copy.setHeaders(src.getHeaders() == null ? new LinkedHashMap<>() : new LinkedHashMap<>(src.getHeaders()));
+        copy.setAllowedTools(src.getAllowedTools() == null ? new ArrayList<>() : new ArrayList<>(src.getAllowedTools()));
+        copy.setDisallowedTools(src.getDisallowedTools() == null ? new ArrayList<>() : new ArrayList<>(src.getDisallowedTools()));
+        copy.setTimeout(src.getTimeout());
+        if (src.getCommand() != null) {
+            copy.setCommand(src.getCommand());
         }
-
-        McpClientProvider provider = builder.build();
-        provider.setAllowedTools(params.getAllowedTools());
-        provider.setDisallowedTools(params.getDisallowedTools());
-        return provider;
+        copy.setArgs(src.getArgs() == null ? new ArrayList<>() : new ArrayList<>(src.getArgs()));
+        copy.setEnv(src.getEnv() == null ? new LinkedHashMap<>() : new LinkedHashMap<>(src.getEnv()));
+        copy.setEnabled(src.isEnabled());
+        if (src instanceof McpServerDo) {
+            copy.setScope(((McpServerDo) src).getScope());
+        }
+        return copy;
     }
 
     private void setState(String key, long attempt, Status status) {
@@ -305,7 +328,19 @@ public class McpConnectService {
         }
     }
 
-    private static String errorMessage(Throwable e) {
+    public static String errorMessage(Throwable e) {
+        String message = rootMessage(e);
+
+        // 自动协商两种协议都失败时：抛出的是旧协议的异常，新协议探测失败的原因挂在 suppressed 上，一并给出
+        McpProtocolProbeException probe = McpProtocolProbeException.findIn(e);
+        if (probe != null) {
+            message = message + " (modern probe: " + rootMessage(probe) + ")";
+        }
+
+        return message.length() > MESSAGE_MAX ? message.substring(0, MESSAGE_MAX) + "..." : message;
+    }
+
+    private static String rootMessage(Throwable e) {
         Throwable root = e;
         while (root.getCause() != null && root.getCause() != root) {
             root = root.getCause();

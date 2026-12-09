@@ -375,23 +375,29 @@ class AdminCommandsTest {
     }
 
     @Test
-    @DisplayName("protocol=modern 的服务：启用时给出「网关尚不支持新协议」的明确失败原因，/mcp get 显示 protocol")
-    void modernProtocolFailsWithClearReason() throws Exception {
-        a.run("/mcp add -t http modern-svc https://example.com/modern/mcp --disabled");
-        a.settings.getMcpServers().get("modern-svc").setProtocol("modern");
+    @DisplayName("/mcp add --protocol：缺省 auto（不写进配置）；legacy/modern 原样保存；非法值与 sse+modern 被拒绝")
+    void mcpAddProtocol() throws Exception {
+        a.run("/mcp add -t http auto-svc https://example.com/mcp --disabled");
+        assertNull(a.settings.getMcpServers().get("auto-svc").getProtocol(), "缺省自动协商，不写 protocol");
+        assertFalse(fx.globalJson().contains("\"protocol\""), fx.globalJson());
+        assertTrue(a.run("/mcp get auto-svc").contains("protocol: auto"));
 
-        a.run("/mcp enable modern-svc");
-        String status = "";
-        for (int i = 0; i < 100; i++) {
-            status = a.run("/mcp status modern-svc");
-            if (status.contains("FAILED")) {
-                break;
-            }
-            Thread.sleep(50);
-        }
-        assertTrue(status.contains("FAILED"), status);
-        assertTrue(status.contains("2026-07-28"), status);
+        a.run("/mcp add --protocol modern -t http modern-svc https://example.com/modern/mcp --disabled");
+        assertEquals("modern", a.settings.getMcpServers().get("modern-svc").getProtocol());
         assertTrue(a.run("/mcp get modern-svc").contains("protocol: modern"));
+
+        a.run("/mcp add --protocol LEGACY --disabled legacy-svc -- npx -y some-server");
+        assertEquals("legacy", a.settings.getMcpServers().get("legacy-svc").getProtocol());
+
+        String bad = a.run("/mcp add --protocol v2 x https://example.com/mcp");
+        assertTrue(bad.contains("protocol"), bad);
+        assertFalse(a.settings.getMcpServers().containsKey("x"));
+
+        String sse = a.run("/mcp add --protocol modern -t sse y https://example.com/sse");
+        assertTrue(sse.contains("sse"), sse);
+        assertFalse(a.settings.getMcpServers().containsKey("y"));
+
+        assertTrue(a.run("/mcp help").contains("--protocol"));
     }
 
     @Test

@@ -1902,6 +1902,15 @@
                                         <button class="mcp-type-btn" data-type="streamable">http streamable</button>
                                     </div>
                                 </div>
+                                <div class="form-group" id="mcpProtocolGroup">
+                                    <label data-i18n="mcp.protocol">协议版本</label>
+                                    <select id="mcpProtocol" class="form-select-custom">
+                                        <option value="auto" data-i18n="mcp.protocolAuto">自动协商（推荐）</option>
+                                        <option value="legacy" data-i18n="mcp.protocolLegacy">旧协议（2025-11-25 及更早）</option>
+                                        <option value="modern" data-i18n="mcp.protocolModern">新协议（2026-07-28）</option>
+                                    </select>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="mcp.protocolDesc">自动协商：先用 2026-07-28 新协议探测，服务端不支持时回退旧协议</div>
+                                </div>
                                 <div class="mcp-config-stdio" id="mcpConfigStdio">
                                     <div class="form-group">
                                         <label data-i18n="form.command">命令 <span class="required">*</span></label>
