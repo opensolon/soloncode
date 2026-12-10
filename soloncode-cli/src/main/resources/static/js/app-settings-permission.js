@@ -30,6 +30,9 @@
             // 第三列：任务管理
             [
                 { id: 'todo', name: 'todo', desc: I18n.t('permission.tool.todo'), risk: 'low' },
+                // 子代理委派（task / task_start / task_wait / task_stop）。只在全局工具权限里出现：
+                // 智能体自己的工具列表不给（子代理不能再委派，只允许一层，给了会误导）。
+                { id: 'task', name: 'task', desc: I18n.t('permission.tool.task'), risk: 'low' },
                 { id: 'skill', name: 'skill', desc: I18n.t('permission.tool.skill'), risk: 'low' },
                 // 全局禁用 lsp 时宿主一并关闭语言服务（写入后诊断、读取预热），见 WorkspaceManager.applyLspSwitch
                 { id: 'lsp', name: 'lsp', desc: I18n.t('permission.tool.lsp'), risk: 'low' }

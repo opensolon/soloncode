@@ -1033,6 +1033,8 @@
   "permission.tool.skill": "Invocar habilidades expertas",
   "permission.tool.lsp": "Inteligencia de código (navegación y diagnóstico tras escribir)",
   "permission.tool.todo": "Gestión de listas de tareas",
+  "permission.tool.task": "Delegar tareas a subagentes",
+
   "permission.tool.webfetch": "Obtener contenido web",
   "permission.tool.websearch": "Búsqueda web",
   "permission.tool.write": "Escribir contenido de archivos",

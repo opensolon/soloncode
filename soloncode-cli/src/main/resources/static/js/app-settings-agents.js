@@ -12,7 +12,9 @@
     var setScopeValue = core.setScopeValue;
     var setScopeReadonly = core.setScopeReadonly;
 
-    // 与“设置 / 工具权限”保持一致，避免两处可选工具内容不一致。
+    // 与“设置 / 工具权限”基本一致，但有意不含 task：
+    // 子代理不能再委派（只允许一层），给智能体可选 task 会误导。
+    // task 只能在全局「设置 / 工具权限」里关掉整个子代理委派。
     var TOOLS_COLUMNS = [
         [
             { id: 'bash', name: 'bash', get desc() { return I18n.t('agents.tool.bash'); } },
@@ -32,6 +34,8 @@
         ],
         [
             { id: 'todo', name: 'todo', get desc() { return I18n.t('agents.tool.todo'); } },
+            // 这里没有 task：子代理不能再委派（只允许一层），给智能体可选 task 会误导。
+            // 整个子代理委派只能在全局「设置 / 工具权限」里关。
             { id: 'skill', name: 'skill', get desc() { return I18n.t('agents.tool.skill'); } },
             // 只控制该智能体的 lsp 导航工具；写入后诊断随 write/edit 走，不受这里影响
             { id: 'lsp', name: 'lsp', get desc() { return I18n.t('agents.tool.lsp'); } }

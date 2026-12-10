@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "專家技能呼叫",
   "permission.tool.lsp": "程式碼智慧（導航與寫入後診斷）",
   "permission.tool.todo": "任務清單管理",
+  "permission.tool.task": "子代理任務委派",
+
   "permission.tool.webfetch": "網頁內容抓取",
   "permission.tool.websearch": "網路搜尋",
   "permission.tool.write": "寫入檔案內容",

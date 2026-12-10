@@ -1036,6 +1036,8 @@
   "permission.tool.skill": "Invoke expert skills",
   "permission.tool.lsp": "Code intelligence (navigation and post-write diagnostics)",
   "permission.tool.todo": "Task list management",
+  "permission.tool.task": "Delegate tasks to subagents",
+
   "permission.tool.webfetch": "Fetch web content",
   "permission.tool.websearch": "Web search",
   "permission.tool.write": "Write file contents",

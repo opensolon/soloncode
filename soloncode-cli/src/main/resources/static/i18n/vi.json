@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "Gọi kỹ năng chuyên gia",
   "permission.tool.lsp": "Trí tuệ mã (điều hướng và chẩn đoán sau khi ghi)",
   "permission.tool.todo": "Quản lý danh sách nhiệm vụ",
+  "permission.tool.task": "Ủy thác nhiệm vụ cho tác tử con",
+
   "permission.tool.webfetch": "Lấy nội dung trang web",
   "permission.tool.websearch": "Tìm kiếm web",
   "permission.tool.write": "Ghi nội dung tệp",

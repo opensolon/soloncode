@@ -1033,6 +1033,8 @@
   "permission.tool.skill": "専門スキルの呼び出し",
   "permission.tool.lsp": "コードインテリジェンス（ナビゲーションと書き込み後の診断）",
   "permission.tool.todo": "タスクリスト管理",
+  "permission.tool.task": "サブエージェントへのタスク委任",
+
   "permission.tool.webfetch": "Web コンテンツの取得",
   "permission.tool.websearch": "Web 検索",
   "permission.tool.write": "ファイル内容の書き込み",

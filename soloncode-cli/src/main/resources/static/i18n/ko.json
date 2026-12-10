@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "전문가 스킬 호출",
   "permission.tool.lsp": "코드 인텔리전스(탐색 및 쓰기 후 진단)",
   "permission.tool.todo": "작업 목록 관리",
+  "permission.tool.task": "하위 에이전트에 작업 위임",
+
   "permission.tool.webfetch": "웹 콘텐츠 가져오기",
   "permission.tool.websearch": "웹 검색",
   "permission.tool.write": "파일 내용 쓰기",

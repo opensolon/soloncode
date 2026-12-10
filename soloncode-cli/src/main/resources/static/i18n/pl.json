@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "Wywoływanie umiejętności eksperckich",
   "permission.tool.lsp": "Inteligencja kodu (nawigacja i diagnostyka po zapisie)",
   "permission.tool.todo": "Zarządzanie listą zadań",
+  "permission.tool.task": "Delegowanie zadań do podagentów",
+
   "permission.tool.webfetch": "Pobieranie treści ze stron",
   "permission.tool.websearch": "Wyszukiwanie w sieci",
   "permission.tool.write": "Zapis zawartości plików",

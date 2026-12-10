@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "Вызов экспертных навыков",
   "permission.tool.lsp": "Анализ кода (навигация и диагностика после записи)",
   "permission.tool.todo": "Управление списком задач",
+  "permission.tool.task": "Делегирование задач субагентам",
+
   "permission.tool.webfetch": "Получение содержимого веб-страницы",
   "permission.tool.websearch": "Веб-поиск",
   "permission.tool.write": "Запись содержимого файла",

@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "Uzman becerileri çağır",
   "permission.tool.lsp": "Kod zekâsı (gezinme ve yazma sonrası tanılama)",
   "permission.tool.todo": "Görev listesi yönetimi",
+  "permission.tool.task": "Görevleri alt ajanlara devretme",
+
   "permission.tool.webfetch": "Web içeriği getir",
   "permission.tool.websearch": "Web araması",
   "permission.tool.write": "Dosya içeriklerini yaz",

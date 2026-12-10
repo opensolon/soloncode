@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "เรียกใช้ทักษะผู้เชี่ยวชาญ",
   "permission.tool.lsp": "ความฉลาดด้านโค้ด (การนำทางและการวินิจฉัยหลังเขียน)",
   "permission.tool.todo": "จัดการรายการงาน",
+  "permission.tool.task": "มอบหมายงานให้เอเจนต์ย่อย",
+
   "permission.tool.webfetch": "ดึงเนื้อหาเว็บ",
   "permission.tool.websearch": "ค้นหาเว็บ",
   "permission.tool.write": "เขียนเนื้อหาไฟล์",

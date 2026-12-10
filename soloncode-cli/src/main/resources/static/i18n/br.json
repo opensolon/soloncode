@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "Invocar habilidades especializadas",
   "permission.tool.lsp": "Inteligência de código (navegação e diagnóstico após gravação)",
   "permission.tool.todo": "Gerenciamento de lista de tarefas",
+  "permission.tool.task": "Delegañ an trevelloù d'an is-aozourien",
+
   "permission.tool.webfetch": "Buscar conteúdo da web",
   "permission.tool.websearch": "Pesquisa na web",
   "permission.tool.write": "Gravar conteúdo de arquivo",

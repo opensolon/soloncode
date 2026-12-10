@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "استدعاء المهارات المتخصصة",
   "permission.tool.lsp": "ذكاء الشيفرة (التنقل والتشخيص بعد الكتابة)",
   "permission.tool.todo": "إدارة قائمة المهام",
+  "permission.tool.task": "تفويض المهام إلى الوكلاء الفرعيين",
+
   "permission.tool.webfetch": "جلب محتوى الويب",
   "permission.tool.websearch": "البحث على الويب",
   "permission.tool.write": "كتابة محتوى الملفات",

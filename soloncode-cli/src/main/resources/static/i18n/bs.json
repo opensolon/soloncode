@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "Pozivanje stručnih vještina",
   "permission.tool.lsp": "Inteligencija koda (navigacija i dijagnostika nakon pisanja)",
   "permission.tool.todo": "Upravljanje listom zadataka",
+  "permission.tool.task": "Delegiranje zadataka podagentima",
+
   "permission.tool.webfetch": "Dohvaćanje web sadržaja",
   "permission.tool.websearch": "Web pretraga",
   "permission.tool.write": "Upisivanje sadržaja datoteka",

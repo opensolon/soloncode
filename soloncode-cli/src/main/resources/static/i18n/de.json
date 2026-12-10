@@ -1033,6 +1033,8 @@
   "permission.tool.skill": "Experten-Skills aufrufen",
   "permission.tool.lsp": "Code-Intelligenz (Navigation und Diagnose nach dem Schreiben)",
   "permission.tool.todo": "Aufgabenlistenverwaltung",
+  "permission.tool.task": "Aufgaben an Unteragenten delegieren",
+
   "permission.tool.webfetch": "Webinhalte abrufen",
   "permission.tool.websearch": "Websuche",
   "permission.tool.write": "Dateiinhalte schreiben",

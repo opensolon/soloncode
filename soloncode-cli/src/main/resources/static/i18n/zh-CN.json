@@ -1036,6 +1036,8 @@
   "permission.tool.skill": "专家技能调用",
   "permission.tool.lsp": "代码智能（导航与写入后诊断）",
   "permission.tool.todo": "任务清单管理",
+  "permission.tool.task": "子代理任务委派",
+
   "permission.tool.webfetch": "网页内容抓取",
   "permission.tool.websearch": "网络搜索",
   "permission.tool.write": "写入文件内容",

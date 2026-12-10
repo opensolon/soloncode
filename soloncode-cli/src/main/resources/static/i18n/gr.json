@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "Κλήση εξειδικευμένων δεξιοτήτων",
   "permission.tool.lsp": "Ευφυΐα κώδικα (πλοήγηση και διαγνωστικά μετά την εγγραφή)",
   "permission.tool.todo": "Διαχείριση λίστας εργασιών",
+  "permission.tool.task": "Ανάθεση εργασιών σε υποπράκτορες",
+
   "permission.tool.webfetch": "Λήψη περιεχομένου ιστοσελίδας",
   "permission.tool.websearch": "Διαδικτυακή αναζήτηση",
   "permission.tool.write": "Εγγραφή περιεχομένου αρχείου",

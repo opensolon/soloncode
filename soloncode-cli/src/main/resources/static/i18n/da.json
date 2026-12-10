@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "Kald ekspertfærdigheder",
   "permission.tool.lsp": "Kodeintelligens (navigation og diagnostik efter skrivning)",
   "permission.tool.todo": "Administrer opgaveliste",
+  "permission.tool.task": "Uddelegér opgaver til underagenter",
+
   "permission.tool.webfetch": "Hent webindhold",
   "permission.tool.websearch": "Websøgning",
   "permission.tool.write": "Skriv filindhold",

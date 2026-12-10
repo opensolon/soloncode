@@ -1028,6 +1028,8 @@
   "permission.tool.skill": "বিশেষজ্ঞ স্কিল আহ্বান",
   "permission.tool.lsp": "কোড ইন্টেলিজেন্স (নেভিগেশন ও লেখার পরে ডায়াগনস্টিক)",
   "permission.tool.todo": "টাস্ক তালিকা পরিচালনা",
+  "permission.tool.task": "সাবএজেন্ট টাস্ক ডেলিগেশন",
+
   "permission.tool.webfetch": "ওয়েব কনটেন্ট সংগ্রহ",
   "permission.tool.websearch": "ওয়েব অনুসন্ধান",
   "permission.tool.write": "ফাইলে বিষয়বস্তু লিখুন",
