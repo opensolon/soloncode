@@ -103,8 +103,10 @@ final class WebHostSink implements HostSink {
             if (Assert.isNotEmpty(input.getSelectedModel())) {
                 ctx.getEngine().setSessionModel(session, input.getSelectedModel());
             }
-            // IM 等未携带该字段的输入为 null，不能把 web 端已选的子代理清空
-            if (input.getSelectedAgent() != null) {
+            // 没带代理的输入（IM、程序轮）为 null：引擎已回退到会话级选择，这里不能把它清空。
+            // 队列续发的消息带的是入队时的代理，只管它自己那一轮：不能改写面板上的选择
+            // （用户可能已切换，写回去会让前后端不一致）。续跑与找轨迹由引擎按实际执行的代理处理。
+            if (input.getSelectedAgent() != null && input.isDispatched() == false) {
                 ctx.getEngine().setSessionAgent(session, input.getSelectedAgent());
             }
             String effort = input.getAttr(WebInputAttrs.REASONING_EFFORT);

@@ -84,7 +84,9 @@ final class DesktopHostSink implements HostSink {
             return;
         }
         Disposition disposition = input.getDisposition();
-        if (disposition == Disposition.STARTED || disposition == Disposition.REPLY) {
+        // 程序轮（后台任务通知、goal 等）不是用户的选择：不改写会话级选择
+        //（否则没带代理的程序轮会把子代理选择冲成主代理，goal 配置的代理也会被冲掉）
+        if ((disposition == Disposition.STARTED || disposition == Disposition.REPLY) && input.isProgram() == false) {
             applySelection(gate.engine, session, input.getSelectedModel(),
                     input.getAttr(DesktopInputRouter.ATTR_REASONING_EFFORT),
                     input.getAttr(DesktopInputRouter.ATTR_RUN_MODE),

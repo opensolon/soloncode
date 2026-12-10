@@ -243,13 +243,14 @@ final class DesktopInputRouter {
         // 会话级选择（模型 / 推理强度 / 运行模式 / 子代理）作为输入属性交出去，受理后才写进会话（DesktopHostSink#admitted）：
         // 被排队或拒绝的输入不得改写正在运行会话的选择；排队的条目带着这些属性，续发时再生效。
         // agent 已在此前解析（桌面端需先做 Goal 拦截与格式校验），用 explicitAgent 透传避免二次判断。
+        // 桌面端是「每条消息显式」：没带就是主代理，传空串告诉引擎不要回退到会话级选择（排队续发时同样生效）。
         final String agent = agentName;
         final String text = currentInput;
         gate.hostSink.bind(sessionId, socket);
         SubmitResult result;
         try {
             result = gate.host.submit(WsGate.TENANT, sessionId, HarnessInput.of(text)
-                    .explicitAgent(agent)
+                    .explicitAgent(agent == null ? "" : agent)
                     .selectedModel(modelName)
                     .attachments(attachResult)
                     .attr(ATTR_REASONING_EFFORT, reasoningEffort)

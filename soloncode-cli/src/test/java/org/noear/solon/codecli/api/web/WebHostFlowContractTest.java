@@ -10,6 +10,7 @@ import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.agent.TaskTalent;
 import org.noear.solon.ai.harness.host.HarnessHost;
 import org.noear.solon.ai.harness.input.HarnessInput;
+import org.noear.solon.ai.harness.session.SessionSelections;
 import org.noear.solon.ai.harness.extension.goal.GoalExtension;
 import org.noear.solon.ai.harness.extension.loop.LoopExtension;
 import org.noear.solon.ai.harness.extension.queue.QueueExtension;
@@ -182,6 +183,30 @@ class WebHostFlowContractTest {
         List<String> seq = compact();
         assertEquals(WebEventNames.SYSTEM_USER_INPUT, seq.get(0), "IM / 外部输入受理后先回放用户消息：" + seq);
         assertEquals(WebEventNames.SYSTEM_RESET, seq.get(1), seq.toString());
+    }
+
+    @Test
+    void externalInputFollowsPanelSelectionWithoutTouchingIt() throws Exception {
+        WorkspaceContext ctx = workspace();
+        WebGate gate = gate(ctx);
+        AgentSession session = engine.getSession("web-im-agent");
+        // Web 面板选了 explore（/web/chat/agents/select 写入会话级选择）
+        engine.setSessionAgent(session, "explore");
+
+        assertTrue(gate.safeChatInput(ctx, session.getSessionId(), "from im", "feishu"));
+
+        await(() -> count(WebEventNames.SYSTEM_DONE) >= 1, "本轮应以 done 收尾");
+        await(() -> engine.isIdle(session), "本轮结束后会话应空闲");
+        assertEquals("explore", SessionSelections.effectiveAgentOf(session), "IM 消息交给面板选的子代理");
+        assertEquals("explore", SessionSelections.agentOf(session), "IM 消息不改写面板选择");
+
+        // 面板切回 main（清掉选择）：IM 消息交给主代理
+        events.clear();
+        engine.setSessionAgent(session, null);
+        assertTrue(gate.safeChatInput(ctx, session.getSessionId(), "again", "feishu"));
+        await(() -> count(WebEventNames.SYSTEM_DONE) >= 1, "本轮应以 done 收尾");
+        await(() -> engine.isIdle(session), "本轮结束后会话应空闲");
+        assertEquals("main", SessionSelections.effectiveAgentOf(session));
     }
 
     @Test
