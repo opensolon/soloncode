@@ -1,13 +1,14 @@
 
 ### vNEXT
 
-* 调整 soloncode 去掉 LSP（随 solon-ai-harness 4.3.0，harness 不再依赖 solon-ai-talent-lsp）：语言服务器有缓存、感知不到 bash / git 改动与 pom 变化，写入后诊断在 Java 下经常误报，模型会去“修”不存在的错误。去掉 `lsp` 工具、write / edit 后自动附带的诊断与 read 后的预热，不再启动 jdtls 等语言服务器进程；Web 设置去掉 LSP 服务器管理（`/web/settings/lsp/*`），「工具权限」与智能体编辑去掉 `lsp` 选项，工具卡片去掉 LSP 徽标与诊断区；桌面端设置去掉 LSP 菜单与「LSP 代码智能」开关。旧配置里的 `lspServers`、`general.lspEnabled` 加载时忽略、保存时不再写回；智能体定义里的 `lsp` 只告警、不装配。需要校验代码时，把项目的编译 / 检查命令（如 `mvn -q compile`、`tsc --noEmit`）写进 `AGENTS.md`，由模型在改完后运行。旧版留下的 jdtls 索引目录（macOS 的 `Library/Caches/solon-lsp`、Linux 的 `.cache/solon-lsp`、Windows 的 `LOCALAPPDATA\solon-lsp`，常见几百 MB）不再使用，可自行删除（**有行为变化**）
 
 ### v2026.12.10
 
-* 调整 soloncode 去掉 CODE.md 机制（随 solon-ai-harness 4.3.0）：不再每轮扫描工作区、生成 `.soloncode/CODE.md` 并往 `.gitignore` 里追加条目，主代理与子代理也不再被要求开工前先读它；已生成的 `.soloncode/CODE.md` 不再使用，可自行删除。设置页「工具权限」与智能体编辑去掉 `code` 选项，旧配置里的 `code` 忽略（**有行为变化**）
-* 调整 soloncode AGENTS.md 加载方式（参考 opencode / pi / deepseek-harness）：用户级 `~/.soloncode/AGENTS.md` 与项目各层的 `AGENTS.md` 一起由引擎注入，主代理与所有子代理都带上，文件改了下一步就生效（原来只拼进主代理的系统提示词、改了要重开工作区、超过 1 万字符截断）；注入顺序为用户级 → 工作目录由近及远到工作区根，合计超过 64KB 时截断并提示读原文。取消 `<工作区>/.soloncode/AGENTS.md`（同行都没有这种位置，与根目录 `AGENTS.md` 作用重复；原来它存在时还会屏蔽用户级）：不再加载，还留着时启动日志提示把内容移到工作区根目录的 `AGENTS.md`。注意用户级 AGENTS.md 里的人设等内容现在也会带给子代理（**有行为变化**）
-* 调整 soloncode 安装时不再预置 `~/.soloncode/AGENTS.md`（参考 opencode / pi / deepseek-harness，都不预置）：发布包去掉 `AGENTS.md` 模板（原内容是「小花」人设，用户级规范现在会带给所有子代理，不适合作为默认内容），需要时自己写；已有的 `~/.soloncode/AGENTS.md` 重装时照旧保留（**有行为变化**）
+* 调整 soloncode 去掉 CODE.md 机制：不再生成 `.soloncode/CODE.md`、不再改 `.gitignore`，「工具权限」去掉 `code` 选项；已有的 `.soloncode/CODE.md` 可自行删除（**有行为变化**）
+* 调整 soloncode AGENTS.md 加载方式：用户级 `~/.soloncode/AGENTS.md` 与项目各层 `AGENTS.md` 现在主代理和子代理都会带上，修改后立即生效；不再加载 `<工作区>/.soloncode/AGENTS.md`，请把内容移到工作区根目录的 `AGENTS.md`（**有行为变化**）
+* 调整 soloncode 安装时不再预置 `~/.soloncode/AGENTS.md`，已有的照旧保留（**有行为变化**）
+* 调整 soloncode 去掉 LSP（诊断常误报，模型会去“修”不存在的错误）：去掉 `lsp` 工具及相关设置，旧配置自动忽略。需要校验代码时，把编译命令（如 `mvn -q compile`）写进 `AGENTS.md`；旧版留下的 `solon-lsp` 缓存目录可自行删除（**有行为变化**）
+
 
 ### v2026.12.8
 
