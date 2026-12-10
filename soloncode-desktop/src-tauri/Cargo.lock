@@ -3786,7 +3786,7 @@ dependencies = [
 
 [[package]]
 name = "soloncode-desktop"
-version = "2026.12.8"
+version = "2026.12.10"
 dependencies = [
  "base64 0.22.1",
  "portable-pty",
