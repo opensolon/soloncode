@@ -112,6 +112,26 @@ public class LastTraceServiceTest {
     }
 
     @Test
+    public void top_level_subagent_tool_title_should_have_agent_prefix() {
+        /* 输入面板选了子代理时，顶层就是它在跑：实时流的工具标题带 "explore/" 前缀，
+         * 刷新后的回放必须一致，否则看起来像落回了主代理；main 不加前缀。 */
+        for (String agent : Arrays.asList("explore", "main")) {
+            ReActTrace trace = new ReActTrace() {
+                @Override
+                public String getAgentName() {
+                    return agent;
+                }
+            };
+            ToolCall call = new ToolCall("0", "call_1", "read", "{}", new HashMap<>());
+            trace.getWorkingMemory().addMessage(newToolCallMessage(null, call));
+            trace.getWorkingMemory().addMessage(ChatMessage.ofTool("ok", "read", "call_1"));
+
+            List<Map<?, ?>> events = events(service.buildLastTrace(newSession(trace), false, null));
+            assertEquals("main".equals(agent) ? "read" : "explore/read", events.get(0).get("title"), agent);
+        }
+    }
+
+    @Test
     public void rejected_delegation_should_not_be_replayed() {
         /* 没启动子任务就被拒的 task_start（如续跑撞车）实时流里没有卡片，刷新后也不能多出一张；
          * 不带索引但成功的（4.1.1 旧数据）仍按普通工具卡显示；别的工具的错误照常显示。 */
@@ -674,6 +694,7 @@ public class LastTraceServiceTest {
         }
         assertEquals(Arrays.asList("tool", "note"), kinds(subEvents), "子代理的最终回答正文也要回放");
         assertEquals("子任务结论", subEvents.get(1).get("text"));
+        assertEquals("explore/read", subEvents.get(0).get("title"), "子代理的工具标题与实时流一致，带代理前缀");
 
         // 子会话取不到（过期 / 未落盘）：退回普通工具卡
         List<Map<?, ?>> fallback = events(service.buildLastTrace(newSession(trace), false, null,

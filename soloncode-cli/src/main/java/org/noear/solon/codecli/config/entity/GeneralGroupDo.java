@@ -42,7 +42,7 @@ public class GeneralGroupDo implements Serializable {
     private boolean memoryEnabled = true;
     //心智记忆-每轮结束后后台自动提取（每轮多一次模型调用，缺省关）
     private boolean memoryExtractEnabled = false;
-    //心智记忆-后台提取用的模型（为空时用缺省模型）
+    //心智记忆-后台提取用的模型（为空时与本轮对话同一模型，可命中提示词缓存；设置页不提供，只在 settings.json 里配置）
     private String memoryExtractModel;
 
     //是否接入 OpenAPI 服务
@@ -63,7 +63,7 @@ public class GeneralGroupDo implements Serializable {
     private boolean subagentEnabled = true; // true
     //技能自动发现（关闭后只提供会话选中或智能体声明的技能；未选择时不加载技能清单）
     private boolean skillDiscoveryEnabled = true; // true
-    //后台任务完成后连续自动唤醒（自动开任务通知轮）的上限（0 = 不限；用户输入后重新计数；旧配置没有该键时为 3）
+    //后台任务完成后连续自动唤醒（自动开任务通知轮）的上限（0 = 不限；用户输入后重新计数；旧配置没有该键时为 3；设置页不提供，只在 settings.json 里配置）
     private int taskMaxConsecutiveWakes = 3;
 
     //内心思考，是否打印

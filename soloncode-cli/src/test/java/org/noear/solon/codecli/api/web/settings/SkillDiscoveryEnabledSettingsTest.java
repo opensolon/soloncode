@@ -155,7 +155,7 @@ public class SkillDiscoveryEnabledSettingsTest {
         }
 
         String zh = resourceText("/static/i18n/zh-CN.json");
-        assertTrue(zh.contains("\"general.features.skillAutoName\": \"技能自动发现\""));
+        assertTrue(zh.contains("\"general.features.skillAutoName\": \"Skill 技能自动发现\""));
         assertTrue(zh.contains("\"chatcap.clearSelection\": \"清空选择\""));
         assertEquals(1, count(zh, "\"general.features.skillAutoName\""), "键不能重复");
     }

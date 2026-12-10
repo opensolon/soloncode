@@ -173,7 +173,7 @@ public class LastTraceService {
 
         List<Map<String, Object>> events = new ArrayList<>();
         Budget budget = new Budget();
-        extractEvents(workingMemory.getMessages(), trace.getRunId(), events, budget, false, subtaskOf,
+        extractEvents(workingMemory.getMessages(), trace.getRunId(), trace.getAgentName(), events, budget, false, subtaskOf,
                 trace.getExtra(TaskTalent.EXTRA_RUNNING_SUBTASKS));
         extractPendingStep(trace, events, budget, subtaskOf);
         boolean truncated = budget.truncated;
@@ -241,11 +241,12 @@ public class LastTraceService {
      *
      * @param messages     WorkingMemory 消息（子代理过程为按调用切出的那一段）
      * @param currentRunId 当前 trace 的 runId，用于判别历史消息与最终回答
+     * @param agentName    执行这段过程的代理（工具标题前缀，与实时流同一口径；main 或 null 不加）
      * @param subtask      是否为子代理过程（子会话无历史渲染，最终回答正文也要回放）
      * @param subtaskOf    按 task_id 只读取本会话子会话（null 表示不展开子代理过程）
      * @param running      父 trace 的运行中索引（{@link TaskTalent#EXTRA_RUNNING_SUBTASKS}，可为 null）：结果上没有子任务索引时的兜底
      */
-    private void extractEvents(List<ChatMessage> messages, String currentRunId, List<Map<String, Object>> events,
+    private void extractEvents(List<ChatMessage> messages, String currentRunId, String agentName, List<Map<String, Object>> events,
                                Budget budget, boolean subtask, Function<String, AgentSession> subtaskOf,
                                Object running) {
         int group = 0;
@@ -338,7 +339,7 @@ public class LastTraceService {
                 turn.put("group", group);
                 turn.put("callId", callId);
                 turn.put("name", call.getName());
-                turn.put("title", ToolViewUtil.buildToolTitle(call.getName(), call.getArguments(), null, null));
+                turn.put("title", ToolViewUtil.buildToolTitle(call.getName(), call.getArguments(), null, agentName));
                 // tool.start 用模型给的原始参数（与实时流一致：展示层过滤只作用于 tool.end）
                 turn.put("args", copyArgs(call.getArguments()));
 
@@ -463,7 +464,7 @@ public class LastTraceService {
             turn.put("group", group);
             turn.put("callId", call.getUuid());
             turn.put("name", call.getName());
-            turn.put("title", ToolViewUtil.buildToolTitle(call.getName(), call.getArguments(), null, null));
+            turn.put("title", ToolViewUtil.buildToolTitle(call.getName(), call.getArguments(), null, trace.getAgentName()));
             turn.put("args", copyArgs(call.getArguments()));
             turn.put("done", false);
             turn.put("subtasks", subtasks);
@@ -602,7 +603,7 @@ public class LastTraceService {
             }
 
             List<Map<String, Object>> subEvents = new ArrayList<>();
-            extractEvents(sliceByCall(memory.getMessages(), callId, latestCallId), subTrace.getRunId(),
+            extractEvents(sliceByCall(memory.getMessages(), callId, latestCallId), subTrace.getRunId(), agentName,
                     subEvents, budget, true, null, null);
 
             Map<String, Object> st = new LinkedHashMap<>();

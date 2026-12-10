@@ -18,22 +18,25 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 「通用 - 功能开关 - 后台任务连续自动唤醒上限」（general.taskMaxConsecutiveWakes）全链路测试。
+ * 「后台任务连续自动唤醒上限」（general.taskMaxConsecutiveWakes）全链路测试。
  *
  * <p>语义：后台子任务完成后会话空闲时，引擎会自动开「任务通知轮」；连续自动开轮达到上限后
  * 不再自动开，结果留到用户下一次输入时送达；用户输入清零计数。默认 3，0 或不填 = 不限。</p>
  *
  * <p>链路：实体默认值 → 构建期 {@code Builder#taskMaxConsecutiveWakes} → 保存时归一 →
  * 运行期 {@code engine.setTaskMaxConsecutiveWakes} 热下发（不可变引擎与并发数同样抛错，
- * 由 applyGeneralToEngine 记入 warnings）→ 前端读写 → 22 个语言包。</p>
+ * 由 applyGeneralToEngine 记入 warnings）。设置页不提供该项（只在 settings.json 里配置），
+ * 前端保存通用设置时不能带这个键，否则会冲掉用户手配的值。</p>
  */
 public class TaskMaxConsecutiveWakesSettingsTest {
 
-    private static final String[] I18N_KEYS = {
+    /** 设置页已去掉该项，这些键不应再出现在语言包里 */
+    private static final String[] REMOVED_I18N_KEYS = {
             "general.features.taskMaxWakes",
             "general.features.taskMaxWakesPlaceholder",
             "general.features.taskMaxWakesDesc",
@@ -137,44 +140,40 @@ public class TaskMaxConsecutiveWakesSettingsTest {
     }
 
     @Test
-    @DisplayName("前端：放在「功能开关」卡 Subagent 开关下方；留空提交 0，非法输入拒绝保存；0 照实回显")
-    void frontend() throws IOException {
+    @DisplayName("前端：设置页不提供该项，保存体也不带该键（保留 settings.json 里手配的值）")
+    void frontendDoesNotExposeOrOverwrite() throws IOException {
         String html = resourceText("/static/web.html");
-        int features = html.indexOf("data-i18n=\"general.features.title\"");
-        int subagent = html.indexOf("id=\"generalSubagentEnabled\"");
-        int input = html.indexOf("id=\"generalTaskMaxConsecutiveWakes\"");
-        int loop = html.indexOf("id=\"generalLoopEnabled\"");
-        assertTrue(features > 0 && subagent > features && input > subagent && loop > input,
-                "输入框必须在「功能开关」卡内、Subagent 开关与 Loop 开关之间");
-        assertTrue(html.contains("data-i18n-placeholder=\"general.features.taskMaxWakesPlaceholder\""));
-        assertTrue(html.contains("data-i18n=\"general.features.taskMaxWakesDesc\""));
+        assertFalse(html.contains("id=\"generalTaskMaxConsecutiveWakes\""), "设置页已去掉该输入框");
+        assertFalse(html.contains("general.features.taskMaxWakes"));
 
         String js = resourceText("/static/js/app-settings-general.js");
-        assertTrue(js.contains("taskMaxConsecutiveWakes: wakesRaw ? parseInt(wakesRaw, 10) : 0"),
-                "留空必须提交 0（不限）");
-        assertTrue(js.contains("if (wakesRaw && !/^\\d+$/.test(wakesRaw))"),
-                "与并发数同样：非法（负数/非数字）拒绝保存");
-        assertTrue(js.contains("I18n.t('general.features.taskMaxWakesInvalid')"));
-        assertTrue(js.contains("d.taskMaxConsecutiveWakes != null ? String(d.taskMaxConsecutiveWakes) : ''"),
-                "0 照实回显为 0，不与「留空 = 默认 3」的占位符混淆");
+        assertFalse(js.contains("taskMaxConsecutiveWakes:"),
+                "保存体带上该键会把 settings.json 里手配的值冲掉");
+        assertFalse(js.contains("taskMaxWakes"));
     }
 
     @Test
-    @DisplayName("i18n：22 个语言包都有 4 个新键")
-    void i18nComplete() throws IOException {
+    @DisplayName("保存：请求体里没有该键时，已有的值保持不变")
+    void saveWithoutKeyKeepsValue() {
+        GeneralGroupDo g = new GeneralGroupDo();
+        g.setTaskMaxConsecutiveWakes(7);
+        ONode.ofJson("{\"subagentEnabled\":true,\"memoryExtractEnabled\":true}").bindTo(g);
+        assertEquals(7, g.getTaskMaxConsecutiveWakes());
+    }
+
+    @Test
+    @DisplayName("i18n：22 个语言包都已去掉该项的键")
+    void i18nKeysRemoved() throws IOException {
         File dir = new File("src/main/resources/static/i18n");
         File[] files = dir.listFiles((d, n) -> n.endsWith(".json"));
         assertTrue(files != null && files.length == 22, "i18n 语言包数量应为 22");
         for (File f : files) {
             String txt = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
             ONode.ofJson(txt);
-            for (String key : I18N_KEYS) {
-                assertTrue(txt.contains("\"" + key + "\""), f.getName() + " 缺少键: " + key);
+            for (String key : REMOVED_I18N_KEYS) {
+                assertFalse(txt.contains("\"" + key + "\""), f.getName() + " 仍有已去掉的键: " + key);
             }
         }
-
-        String zh = resourceText("/static/i18n/zh-CN.json");
-        assertTrue(zh.contains("\"general.features.taskMaxWakesPlaceholder\": \"3（默认），0 或留空为不限制\""));
     }
 
     /** 读主源码（java 文件不在 classpath，按 user.dir 相对定位） */

@@ -859,20 +859,16 @@
                                             <span class="toggle-slider"></span>
                                         </label>
                                     </div>
-                                    <div class="general-toggle-row" style="margin-top: 12px;">
+                                    <!-- 后台提取跟随本轮对话的模型（接着本轮上下文，可命中提示词缓存）；
+                                         要换模型可在 settings.json 的 general.memoryExtractModel 里配置，设置页不提供 -->
+                                    <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
-                                            <span class="general-toggle-desc" data-i18n="general.memory.extractDesc">每轮对话结束后在后台自动提取记忆（每轮多一次模型调用）</span>
+                                            <span class="general-toggle-desc" data-i18n="general.memory.extractDesc">每轮对话结束后，在后台接着本轮上下文、用对话同一模型补记记忆（可命中提示词缓存；每轮多一次模型调用）</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalMemoryExtractEnabled"/>
                                             <span class="toggle-slider"></span>
                                         </label>
-                                    </div>
-                                    <div class="general-field-row" style="margin-top: 12px;">
-                                        <div class="general-field">
-                                            <label class="general-field-label" data-i18n="general.memory.extractModel">提取用模型</label>
-                                            <input type="text" class="general-input" id="generalMemoryExtractModel" placeholder="留空用默认模型" data-i18n-placeholder="general.memory.extractModelPlaceholder"/>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -931,16 +927,10 @@
                                             <span class="toggle-slider"></span>
                                         </label>
                                     </div>
-                                    <div class="general-field-row settings-gap-top-sm">
-                                        <div class="general-field">
-                                            <label class="general-field-label" data-i18n="general.features.taskMaxWakes">后台任务连续自动唤醒上限</label>
-                                            <input type="text" inputmode="numeric" class="general-input" id="generalTaskMaxConsecutiveWakes" placeholder="3（默认），0 或留空为不限制" data-i18n-placeholder="general.features.taskMaxWakesPlaceholder" autocomplete="off"/>
-                                        </div>
-                                    </div>
-                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.features.taskMaxWakesDesc">后台子任务完成后，自动开新一轮通知模型的连续次数上限；达到上限后，结果留到你下次发消息时送达；你发消息后重新计数</div>
+                                    <!-- 后台任务连续自动唤醒上限：设置页不提供，默认 3；需要时在 settings.json 的 general.taskMaxConsecutiveWakes 里配置（0 = 不限） -->
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
-                                            <span class="general-toggle-name" data-i18n="general.features.skillAutoName">技能自动发现</span>
+                                            <span class="general-toggle-name" data-i18n="general.features.skillAutoName">Skill 技能自动发现</span>
                                              <span class="general-toggle-desc" data-i18n="general.features.skillAutoDesc">关闭后，只有在输入框技能选择器中选中或智能体声明的技能才会提供给模型；未选择时不加载技能清单，可节省上下文。对所有入口生效：终端、IM 等没有技能选择器的入口只能使用智能体声明的技能</span>
                                         </div>
                                         <label class="toggle-switch">
