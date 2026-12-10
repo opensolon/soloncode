@@ -70,10 +70,10 @@ class AdminCommandsTest {
     void legacyManagerEnabledKeyIgnored() throws Exception {
         Path global = fx.home.resolve(".soloncode").resolve("settings.json");
         Files.createDirectories(global.getParent());
-        Files.write(global, "{\"general\": {\"managerEnabled\": false, \"subagentEnabled\": false}}".getBytes("UTF-8"));
+        Files.write(global, "{\"general\": {\"managerEnabled\": false, \"taskAsyncEnabled\": false}}".getBytes("UTF-8"));
 
         AgentSettings loaded = AgentSettings.loadForWorkspace(Files.createDirectories(tmp.resolve("ws-d")).toString());
-        assertFalse(loaded.getGeneral().isSubagentEnabled(), "同一分组里的其它键照常读取（未因未知键整体失败）");
+        assertFalse(loaded.getGeneral().isTaskAsyncEnabled(), "同一分组里的其它键照常读取（未因未知键整体失败）");
         assertTrue(a.settings.reloadInPlace());
 
         a.run("/llm add m https://api.example.com/v1 gpt");

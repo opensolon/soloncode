@@ -163,7 +163,7 @@ export interface GeneralSettings {
   webAuthUser: string;
   webAuthPass: string;
   bashAsyncEnabled: boolean;
-  subagentEnabled: boolean;
+  taskAsyncEnabled: boolean;
   mcpEnabled: boolean;
   openApiEnabled: boolean;
   lspEnabled: boolean;
@@ -448,8 +448,8 @@ const defaultGeneral: GeneralSettings = {
   cliPrintSimplified: true,
   webAuthUser: '',
   webAuthPass: '',
-  bashAsyncEnabled: false,
-  subagentEnabled: true,
+  bashAsyncEnabled: true,
+  taskAsyncEnabled: true,
   mcpEnabled: true,
   openApiEnabled: true,
   lspEnabled: true,
@@ -549,7 +549,7 @@ function mapGeneralToBackend(settings: AppSettings) {
     mcpEnabled: settings.mcpEnabled,
     openApiEnabled: settings.openApiEnabled,
     bashAsyncEnabled: settings.bashAsyncEnabled,
-    subagentEnabled: settings.subagentEnabled,
+    taskAsyncEnabled: settings.taskAsyncEnabled,
     lspEnabled: settings.lspEnabled,
     cliPrintSimplified: settings.cliPrintSimplified,
     webAuthUser: settings.webAuthUser || null,
@@ -674,8 +674,8 @@ export const settingsService = {
           memoryIsolation: general.memoryIsolation !== false,
           mcpEnabled: general.mcpEnabled !== false,
           openApiEnabled: general.openApiEnabled !== false,
-          bashAsyncEnabled: !!general.bashAsyncEnabled,
-          subagentEnabled: general.subagentEnabled !== false,
+          bashAsyncEnabled: general.bashAsyncEnabled !== false,
+          taskAsyncEnabled: general.taskAsyncEnabled !== false,
           lspEnabled: !!general.lspEnabled,
           cliPrintSimplified: general.cliPrintSimplified !== false,
           webAuthUser: general.webAuthUser || '',

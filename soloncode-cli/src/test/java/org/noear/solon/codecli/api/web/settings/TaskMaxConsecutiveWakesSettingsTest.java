@@ -61,7 +61,7 @@ public class TaskMaxConsecutiveWakesSettingsTest {
         assertEquals(3, new GeneralGroupDo().getTaskMaxConsecutiveWakes());
 
         GeneralGroupDo legacy = new GeneralGroupDo();
-        ONode.ofJson("{\"subagentEnabled\":true}").bindTo(legacy);
+        ONode.ofJson("{\"hitlEnabled\":false}").bindTo(legacy);
         assertEquals(3, legacy.getTaskMaxConsecutiveWakes(), "缺键时保持默认 3");
 
         GeneralGroupDo unlimited = new GeneralGroupDo();
@@ -157,7 +157,7 @@ public class TaskMaxConsecutiveWakesSettingsTest {
     void saveWithoutKeyKeepsValue() {
         GeneralGroupDo g = new GeneralGroupDo();
         g.setTaskMaxConsecutiveWakes(7);
-        ONode.ofJson("{\"subagentEnabled\":true,\"memoryExtractEnabled\":true}").bindTo(g);
+        ONode.ofJson("{\"hitlEnabled\":false,\"memoryExtractEnabled\":true}").bindTo(g);
         assertEquals(7, g.getTaskMaxConsecutiveWakes());
     }
 

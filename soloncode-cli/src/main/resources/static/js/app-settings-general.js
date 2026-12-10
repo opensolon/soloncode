@@ -428,8 +428,8 @@
                 $('#generalMemoryEnabled').prop('checked', d.memoryEnabled !== false);
                 $('#generalMemoryExtractEnabled').prop('checked', !!d.memoryExtractEnabled);
                 $('#generalOpenApiEnabled').prop('checked', d.openApiEnabled !== false);
-                $('#generalBashAsyncEnabled').prop('checked', !!d.bashAsyncEnabled);
-                $('#generalSubagentEnabled').prop('checked', d.subagentEnabled !== false);
+                $('#generalBashAsyncEnabled').prop('checked', d.bashAsyncEnabled !== false);
+                $('#generalTaskAsyncEnabled').prop('checked', d.taskAsyncEnabled !== false);
                 $('#generalSkillDiscoveryEnabled').prop('checked', d.skillDiscoveryEnabled !== false);
                 // 供输入框技能选择器判断「未选择」的含义（不限制 / 不提供技能）
                 window.skillDiscoveryEnabled = d.skillDiscoveryEnabled !== false;
@@ -536,7 +536,7 @@
             memoryExtractEnabled: $('#generalMemoryExtractEnabled').is(':checked'),
             openApiEnabled: $('#generalOpenApiEnabled').is(':checked'),
             bashAsyncEnabled: $('#generalBashAsyncEnabled').is(':checked'),
-            subagentEnabled: $('#generalSubagentEnabled').is(':checked'),
+            taskAsyncEnabled: $('#generalTaskAsyncEnabled').is(':checked'),
             skillDiscoveryEnabled: $('#generalSkillDiscoveryEnabled').is(':checked'),
             loopsEnabled: $('#generalLoopEnabled').is(':checked'),
             cliPrintSimplified: $('#generalCliPrintSimplified').is(':checked'),

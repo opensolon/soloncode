@@ -572,9 +572,9 @@ function GeneralSettings({ settings, updateSetting, backendPort }: {
         <input type="checkbox" checked={settings.bashAsyncEnabled}
           onChange={e => updateSetting('bashAsyncEnabled', e.target.checked)} />
       </SettingRow>
-      <SettingRow label="Subagent 子代理">
-        <input type="checkbox" checked={settings.subagentEnabled}
-          onChange={e => updateSetting('subagentEnabled', e.target.checked)} />
+      <SettingRow label="Task 子代理任务异步机制">
+        <input type="checkbox" checked={settings.taskAsyncEnabled}
+          onChange={e => updateSetting('taskAsyncEnabled', e.target.checked)} />
       </SettingRow>
       <SettingRow label="MCP 工具网关">
         <input type="checkbox" checked={settings.mcpEnabled}

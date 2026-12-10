@@ -54,7 +54,7 @@ public class SkillDiscoveryEnabledSettingsTest {
         assertTrue(new GeneralGroupDo().isSkillDiscoveryEnabled());
 
         GeneralGroupDo legacy = new GeneralGroupDo();
-        ONode.ofJson("{\"subagentEnabled\":true}").bindTo(legacy);
+        ONode.ofJson("{\"hitlEnabled\":false}").bindTo(legacy);
         assertTrue(legacy.isSkillDiscoveryEnabled(), "缺键时保持默认开启（升级不改变行为）");
 
         GeneralGroupDo off = new GeneralGroupDo();

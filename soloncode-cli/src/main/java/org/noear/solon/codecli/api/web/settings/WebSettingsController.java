@@ -282,7 +282,8 @@ public class WebSettingsController extends BaseSettingsController {
                 memory.setExtractEnabled(g.isMemoryExtractEnabled());
                 memory.setExtractModel(g.getMemoryExtractModel());
             });
-            engine.setSubagentEnabled(g.isSubagentEnabled());
+            // Task 子代理任务异步机制：下一轮生效（关闭后只留同步的 task；已在后台的任务照常送达）
+            engine.setTaskAsyncEnabled(g.isTaskAsyncEnabled());
             // 技能自动发现：下一轮生效（关闭时只提供会话选中或智能体声明的技能）
             engine.setSkillDiscoveryEnabled(g.isSkillDiscoveryEnabled());
             engine.setHitlEnabled(g.isHitlEnabled());

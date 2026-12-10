@@ -180,8 +180,9 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 | `sandboxAllowUserHome` | `false` | 沙盒下允许访问用户主目录（4.2.0 起缺省 false） |
 | `sandboxSystemRestrict` | `true` | 禁止访问系统路径 |
 | `hitlEnabled` | `false` | 人工审批总开关（三条件之一） |
-| `subagentEnabled` | `true` | 子代理委派（`task` / `task_start` / `task_wait` / `task_stop`） |
-| `subagentDefaultConcurrency` | `5` | 子代理默认并发上限（原 `multitaskMaxTasks`，现为真实上限，超出排队） |
+| `taskAsyncEnabled` | `true` | 后台子代理任务（`task_start` / `task_wait` / `task_stop`）；关闭后只留同步的 `task`（4.3.0） |
+| `subagentEnabled` | `true` | 已弃用（4.3.0）：要完全去掉子代理用 `disallowedToolsAdd(ToolName.TOOL_TASK)`，只关后台并行用 `taskAsyncEnabled(false)` |
+| `subagentDefaultConcurrency` | `5` | 子代理默认并发上限（原 `multitaskMaxTasks`，现为真实上限，超出排队；只对后台任务生效） |
 | `disallowedAgentsAdd(...)` | 空 | 按名字禁用子代理 |
 | `bashAsyncEnabled` | `false` | Bash 异步会话（`bash_start` / `bash_wait` / `bash_stop`） |
 | `apiRetries` / `mcpRetries` / `modelRetries` | `3` | 重试次数 |

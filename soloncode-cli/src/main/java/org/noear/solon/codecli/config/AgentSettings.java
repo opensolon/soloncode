@@ -257,7 +257,8 @@ public class AgentSettings implements Serializable {
 
         List<String> legacyDisallowed = legacyDisallowedTools(oNode.get("general"));
         //旧版 general.maxTurns / autoRethink 已删（回合不限；单次上限走 --max-turns 或接口 max_turns），
-        //general.compressionThresholdMessages 已删（只按 Token 比例压缩）；绑定时忽略，保存时不再写回
+        //general.compressionThresholdMessages 已删（只按 Token 比例压缩），
+        //general.subagentEnabled 已删（子代理为必选能力；只关后台并行用 taskAsyncEnabled）；绑定时忽略，保存时不再写回
         oNode.bindTo(agentSettings);
 
         // 只加不减：已经在禁用列表里的不重复加；下次保存时旧开关不再写回，迁移自然只发生一次
@@ -403,7 +404,7 @@ public class AgentSettings implements Serializable {
         target.setOpenApiEnabled(source.isOpenApiEnabled());
         target.setUserAgent(source.getUserAgent());
         target.setHitlEnabled(source.isHitlEnabled());
-        target.setSubagentEnabled(source.isSubagentEnabled());
+        target.setTaskAsyncEnabled(source.isTaskAsyncEnabled());
         target.setSkillDiscoveryEnabled(source.isSkillDiscoveryEnabled());
         target.setTaskMaxConsecutiveWakes(source.getTaskMaxConsecutiveWakes());
         target.setCliThinkPrinted(source.isCliThinkPrinted());

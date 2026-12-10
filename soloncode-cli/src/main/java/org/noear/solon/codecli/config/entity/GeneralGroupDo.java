@@ -36,8 +36,8 @@ public class GeneralGroupDo implements Serializable {
     //模型重试次数
     private int modelRetries = 3;
 
-    //启用异步终端（增加上下文消耗，非编码用户建议关闭）
-    private boolean bashAsyncEnabled = false;
+    //Bash 异步机制（bash_start / bash_wait / bash_stop；增加上下文消耗，非编码用户可关闭）
+    private boolean bashAsyncEnabled = true;
     //启用心智记忆
     private boolean memoryEnabled = true;
     //心智记忆-每轮结束后后台自动提取（每轮多一次模型调用，缺省关）
@@ -59,8 +59,9 @@ public class GeneralGroupDo implements Serializable {
 
     //是否启用人工审核危险操作
     private boolean hitlEnabled = false; //false
-    //是否启用子代理模式
-    private boolean subagentEnabled = true; // true
+    //Task 子代理任务异步机制（task_start / task_wait / task_stop；关闭后只能逐个同步委派）。
+    //子代理本身为必选能力：旧版 subagentEnabled 已删，绑定时忽略、保存时不再写回
+    private boolean taskAsyncEnabled = true; // true
     //技能自动发现（关闭后只提供会话选中或智能体声明的技能；未选择时不加载技能清单）
     private boolean skillDiscoveryEnabled = true; // true
     //后台任务完成后连续自动唤醒（自动开任务通知轮）的上限（0 = 不限；用户输入后重新计数；旧配置没有该键时为 3；设置页不提供，只在 settings.json 里配置）

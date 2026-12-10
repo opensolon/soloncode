@@ -878,7 +878,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .sandboxSystemRestrict(wsSettings.getGeneral().isSandboxSystemRestrict())
                 .ignoreRules(resolveIgnoreRules(wsSettings.getGeneral()))
                 .bashAsyncEnabled(wsSettings.getGeneral().isBashAsyncEnabled())
-                .subagentEnabled(wsSettings.getGeneral().isSubagentEnabled())
+                // 子代理为必选能力，这里只控制后台并行（task_start / task_wait / task_stop）
+                .taskAsyncEnabled(wsSettings.getGeneral().isTaskAsyncEnabled())
                 // 技能自动发现：对本引擎的所有入口生效（网页、终端、ACP、IM）
                 .skillDiscoveryEnabled(wsSettings.getGeneral().isSkillDiscoveryEnabled())
                 .subagentDefaultConcurrency(wsSettings.getGeneral().getModelDefaultConcurrency())

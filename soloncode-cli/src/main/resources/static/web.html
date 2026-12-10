@@ -910,7 +910,7 @@
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
                                             <span class="general-toggle-name" data-i18n="general.features.bashAsyncName">Bash 异步机制</span>
-                                             <span class="general-toggle-desc" data-i18n="general.features.bashAsyncDesc">开启后可支持 Bash 异步机制（一般没必要）；关闭可减少上下文消耗</span>
+                                             <span class="general-toggle-desc" data-i18n="general.features.bashAsyncDesc">开启后 AI 可将耗时较长的命令（开发服务器、文件监听、长时间构建等）放到后台运行，之后查看输出、回应提示或终止；关闭可减少上下文消耗</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalBashAsyncEnabled"/>
@@ -919,11 +919,11 @@
                                     </div>
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
-                                            <span class="general-toggle-name" data-i18n="general.features.subagentName">Subagent 子代理机制</span>
-                                             <span class="general-toggle-desc" data-i18n="general.features.subagentDesc">开启后可支持 Subagent 子代理机制，允许委派任务给专项子代理；关闭可减少上下文消耗</span>
+                                            <span class="general-toggle-name" data-i18n="general.features.taskAsyncName">Task 子代理任务异步机制</span>
+                                             <span class="general-toggle-desc" data-i18n="general.features.taskAsyncDesc">开启后主代理可将多个子代理任务放到后台并行执行，之后统一收回结果或停止任务；关闭后只能逐个同步委派，可减少上下文消耗</span>
                                         </div>
                                         <label class="toggle-switch">
-                                            <input type="checkbox" id="generalSubagentEnabled"/>
+                                            <input type="checkbox" id="generalTaskAsyncEnabled"/>
                                             <span class="toggle-slider"></span>
                                         </label>
                                     </div>
