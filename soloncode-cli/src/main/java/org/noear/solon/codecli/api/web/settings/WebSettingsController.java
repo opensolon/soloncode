@@ -299,7 +299,7 @@ public class WebSettingsController extends BaseSettingsController {
             // AiConfig.concurrency 的唯一消费方就是子代理并行调度
             //（0 = 未设置，harness 侧会归一到自身缺省值）
             if (g.getModelDefaultConcurrency() >= 0) {
-                engine.setSubagentDefaultConcurrency(g.getModelDefaultConcurrency());
+                engine.setTaskDefaultConcurrency(g.getModelDefaultConcurrency());
             }
 
             // 后台任务连续自动唤醒上限：无条件下发（0 = 不限），与并发数同样受引擎可变性约束

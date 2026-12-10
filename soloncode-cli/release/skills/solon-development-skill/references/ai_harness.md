@@ -180,9 +180,10 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 | `sandboxAllowUserHome` | `false` | 沙盒下允许访问用户主目录（4.2.0 起缺省 false） |
 | `sandboxSystemRestrict` | `true` | 禁止访问系统路径 |
 | `hitlEnabled` | `false` | 人工审批总开关（三条件之一） |
+| `taskEnabled` | `true` | 子代理任务总开关；关闭后不提供 `task` / `task_start` / `task_wait` / `task_stop`（4.3.0）。框架层是合法开关，是否允许关由宿主决定 |
 | `taskAsyncEnabled` | `true` | 后台子代理任务（`task_start` / `task_wait` / `task_stop`）；关闭后只留同步的 `task`（4.3.0） |
-| `subagentEnabled` | `true` | 已弃用（4.3.0）：要完全去掉子代理用 `disallowedToolsAdd(ToolName.TOOL_TASK)`，只关后台并行用 `taskAsyncEnabled(false)` |
-| `subagentDefaultConcurrency` | `5` | 子代理默认并发上限（原 `multitaskMaxTasks`，现为真实上限，超出排队；只对后台任务生效） |
+| `taskDefaultConcurrency` | `5` | 子代理默认并发上限（原 `multitaskMaxTasks`→`subagentDefaultConcurrency`，现为真实上限，超出排队；只对后台任务生效） |
+| `subagentEnabled` / `subagentDefaultConcurrency` | — | 已弃用（4.3.0）：改用 `taskEnabled` / `taskDefaultConcurrency` |
 | `disallowedAgentsAdd(...)` | 空 | 按名字禁用子代理 |
 | `bashAsyncEnabled` | `false` | Bash 异步会话（`bash_start` / `bash_wait` / `bash_stop`） |
 | `apiRetries` / `mcpRetries` / `modelRetries` | `3` | 重试次数 |
@@ -196,7 +197,7 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 | `extensionAdd(HarnessExtension)` | 空 | 扩展（含会话插件） |
 | `commandAdd` / `commandLoad(source, dir)` | 空 | 构建期注册命令 |
 
-> v4 更名与移除：`maxSteps`→`maxTurns`；`autoRethink`（原 `maxStepsAutoExtensible`）4.3.0 删除；`compressionMaxMessages`（原 `summaryWindowSize`）4.3.0 删除，`compressionThreshold` 只剩比例参数；`compressionModel` 4.2.0 移除；`sandboxMode`→`sandboxEnabled`；`mountPools`→`mounts`/`mountAdd`；`getModelOrMain`→`getModelOrDefInstance`→`getChatModelOrDefault`（4.3.0，另有 `getModelOrNull` / `getModelOrDefault` / `getChatModelOrNull`，旧 `OrNil` / `OrDef` 名标弃用）；`getHarnessSkills()` 等目录方法→`getHarnessSkillsDir()` 等（4.3.0）；`getMcpServer` / `getApiServer`→`getMcpClient` / `getApiClient`（4.3.0）；`multitaskMaxTasks`→`subagentDefaultConcurrency`；`ToolPermission` 4.2.0 移除（用 `ToolName`）。
+> v4 更名与移除：`maxSteps`→`maxTurns`；`autoRethink`（原 `maxStepsAutoExtensible`）4.3.0 删除；`compressionMaxMessages`（原 `summaryWindowSize`）4.3.0 删除，`compressionThreshold` 只剩比例参数；`compressionModel` 4.2.0 移除；`sandboxMode`→`sandboxEnabled`；`mountPools`→`mounts`/`mountAdd`；`getModelOrMain`→`getModelOrDefInstance`→`getChatModelOrDefault`（4.3.0，另有 `getModelOrNull` / `getModelOrDefault` / `getChatModelOrNull`，旧 `OrNil` / `OrDef` 名标弃用）；`getHarnessSkills()` 等目录方法→`getHarnessSkillsDir()` 等（4.3.0）；`getMcpServer` / `getApiServer`→`getMcpClient` / `getApiClient`（4.3.0）；`multitaskMaxTasks`→`subagentDefaultConcurrency`→`taskDefaultConcurrency`（4.3.0，`subagentEnabled` / `get`+`setSubagentDefaultConcurrency` 一并改名为 `taskEnabled` / `get`+`setTaskDefaultConcurrency`，各含 Builder 同名方法，旧名标弃用）；`ToolPermission` 4.2.0 移除（用 `ToolName`）。
 
 ## 工具权限（ToolName）
 

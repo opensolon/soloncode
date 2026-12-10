@@ -107,7 +107,7 @@ public class TaskMaxConsecutiveWakesSettingsTest {
         GeneralGroupDo g = new GeneralGroupDo();
         g.setTaskMaxConsecutiveWakes(0);
         assertThrows(IllegalStateException.class, () -> WebSettingsController.applyTaskMaxConsecutiveWakes(engine, g));
-        assertThrows(IllegalStateException.class, () -> engine.setSubagentDefaultConcurrency(1),
+        assertThrows(IllegalStateException.class, () -> engine.setTaskDefaultConcurrency(1),
                 "参照项并发数的行为一致");
         assertEquals(3, engine.getTaskTalent().getMaxConsecutiveWakes());
     }
@@ -126,8 +126,11 @@ public class TaskMaxConsecutiveWakesSettingsTest {
         String applyBody = controller.substring(applyStart, applyEnd);
         assertTrue(applyBody.contains("applyTaskMaxConsecutiveWakes(engine, g);"),
                 "applyGeneralToEngine 必须热下发（它被 applyGeneralToAllEngines 用于所有已加载工作区）");
-        assertTrue(applyBody.indexOf("applyTaskMaxConsecutiveWakes(engine, g);")
-                        > applyBody.indexOf("engine.setSubagentDefaultConcurrency("),
+        // 锚点必须真的存在：indexOf 返回 -1 时「正数 > -1」恒真，断言会静默失效
+        int wakeAnchor = applyBody.indexOf("applyTaskMaxConsecutiveWakes(engine, g);");
+        int concurrencyAnchor = applyBody.indexOf("engine.setTaskDefaultConcurrency(");
+        assertTrue(concurrencyAnchor > 0, "并发数锚点在 applyGeneralToEngine 里必须存在（改名后要同步）");
+        assertTrue(wakeAnchor > concurrencyAnchor,
                 "与并发数放在同一 try 块，不可变引擎抛错时统一记入 warnings");
         assertTrue(controller.contains("g.setTaskMaxConsecutiveWakes(normalizeTaskMaxConsecutiveWakes(g.getTaskMaxConsecutiveWakes()));"),
                 "保存时必须归一（负数 → 0）");

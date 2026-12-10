@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>背景：{@code AiConfig.concurrency} 的唯一消费方是 harness 的子代理并行调度
  * （{@code TaskTalent}，按当前会话模型取值，未设置才回退
- * {@code subagentDefaultConcurrency}）。因此「并发数」如果只做持久化而不同时热更新引擎，
+ * {@code taskDefaultConcurrency}）。因此「并发数」如果只做持久化而不同时热更新引擎，
  * 就是一个看不出问题的摆设 —— 本测试把这条接线钉住。</p>
  *
  * <p>同时锁定两个字段的「0 = 未设置」语义。注意「超时」一列已移除：{@code AiConfig.timeout}
@@ -91,7 +91,7 @@ public class GeneralModelDefaultsContractTest {
                 "保存通用设置时必须把上下文长度推给引擎压缩拦截器");
         assertTrue(controller.contains("WorkspaceManager.resolveCompressionDefaultContextLength("),
                 "上下文长度 0 = 未设置时必须回退 CLI 缺省值（拦截器要求正值）");
-        assertTrue(controller.contains("engine.setSubagentDefaultConcurrency(g.getModelDefaultConcurrency())"),
+        assertTrue(controller.contains("engine.setTaskDefaultConcurrency(g.getModelDefaultConcurrency())"),
                 "保存通用设置时必须把并发数推给引擎，否则配置不生效");
         assertFalse(controller.contains("setModelDefaultTimeoutSeconds"),
                 "默认超时已撤掉：AiConfig.timeout 恒非空，无法表达「未设置」");
@@ -99,7 +99,7 @@ public class GeneralModelDefaultsContractTest {
         String manager = javaSource("workspace/WorkspaceManager.java");
         assertTrue(manager.contains(".compressionDefaultContextLength(resolveCompressionDefaultContextLength("),
                 "启动构建引擎时必须带上上下文长度，否则重启后回落到硬编码 1m");
-        assertTrue(manager.contains(".subagentDefaultConcurrency(wsSettings.getGeneral().getModelDefaultConcurrency())"),
+        assertTrue(manager.contains(".taskDefaultConcurrency(wsSettings.getGeneral().getModelDefaultConcurrency())"),
                 "启动构建引擎时必须带上并发数，否则重启后回落到引擎缺省值");
         assertFalse(manager.contains("modelDefaultTimeoutSeconds"),
                 "默认超时已撤掉，引擎侧不得再有该接线");

@@ -491,7 +491,7 @@ LoopResult result = session.getResult();
 |---|---|
 | Harness 拆分 | 源码迁入 `solon-ai-harness-core`（包名不变），`solon-ai-harness` 改为聚合包；新增 `-goal` / `-queue` / `-steer` / `-loop` 会话插件与 `-host` 宿主骨架 |
 | `HarnessEngine.handle(HarnessInput)` | 统一受理入口（命令、HITL、附件、子代理提及、忙时排队）；`prompt` / `resume` 标弃用，`createSubagent` → `getAgentBuilder` |
-| 后台子任务 | `task_start` / `task_wait` / `task_stop` 替代 `multitask`；`multitaskMaxTasks` → `subagentDefaultConcurrency`；`AiConfig.concurrency` 模型级并发 |
+| 后台子任务 | `task_start` / `task_wait` / `task_stop` 替代 `multitask`；`multitaskMaxTasks` → `subagentDefaultConcurrency` → `taskDefaultConcurrency`（4.3.0）；`AiConfig.concurrency` 模型级并发 |
 | 移除 `generate` | `GenerateTalent` / `TOOL_GENERATE` 移除，需要特定角色时委派 `general` |
 | `AGENTS.md` | `ProjectRulesTalent` 注入项目规范（开关 `projectRulesEnabled`；4.3.0 起宿主可用 `projectRulesSourceAdd` 登记用户级规范；内容由人维护，引擎不提供生成命令） |
 | 会话历史 | `HistoryMode` / `HistoryPolicy`（simple / digest / tiered / full） |

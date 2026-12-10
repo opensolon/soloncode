@@ -882,7 +882,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
                 .taskAsyncEnabled(wsSettings.getGeneral().isTaskAsyncEnabled())
                 // 技能自动发现：对本引擎的所有入口生效（网页、终端、ACP、IM）
                 .skillDiscoveryEnabled(wsSettings.getGeneral().isSkillDiscoveryEnabled())
-                .subagentDefaultConcurrency(wsSettings.getGeneral().getModelDefaultConcurrency())
+                .taskDefaultConcurrency(wsSettings.getGeneral().getModelDefaultConcurrency())
                 // 后台任务完成后连续自动唤醒上限（0 = 不限；手改配置写了负数按不限处理，避免构建期抛错起不来）
                 .taskMaxConsecutiveWakes(Math.max(0, wsSettings.getGeneral().getTaskMaxConsecutiveWakes()))
                 .hitlEnabled(wsSettings.getGeneral().isHitlEnabled())
