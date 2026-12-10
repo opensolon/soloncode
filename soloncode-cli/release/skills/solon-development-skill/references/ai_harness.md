@@ -193,7 +193,7 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 | `stateSource(MountSource)` | `<workspace>/<harnessHome>` | harness 自身状态存储（模型不可见） |
 | `deployMode(DeployMode)` | `STANDALONE` | `SERVER` 为多租户：构建期强校验、运行期不可变 |
 | `scopeResolver` / `sessionOwnership` / `cwdPolicy` / `protectedStatePaths` | / | 服务端边界：输入作用域、多节点归属、工作目录策略、受保护状态路径 |
-| `mountAdd` / `mcpServerAdd` / `apiServerAdd` / `lspServerAdd` | 空 | 挂载与外部服务（4.3.0：`apiServerAdd(ApiSource)` 以 docUrl 为键） |
+| `mountAdd` / `mcpServerAdd` / `apiServerAdd` | 空 | 挂载与外部服务（4.3.0：`apiServerAdd(ApiSource)` 以 docUrl 为键） |
 | `extensionAdd(HarnessExtension)` | 空 | 扩展（含会话插件） |
 | `commandAdd` / `commandLoad(source, dir)` | 空 | 构建期注册命令 |
 
@@ -204,10 +204,11 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 | 标识 | 枚举 | 实际展开 |
 |---|---|---|
 | `pi` | `TOOL_PI` | `read, write, edit, bash` |
-| `*` | `TOOL_ALL_PUBLIC` | `read, write, edit, glob, grep, ls, bash, skill, todo, code, codesearch, websearch, webfetch, lsp` |
+| `*` | `TOOL_ALL_PUBLIC` | `read, write, edit, glob, grep, ls, bash, skill, todo, code, codesearch, websearch, webfetch` |
 | `**` | `TOOL_ALL_FULL` | `*` + `task, mcp, openapi, hitl` |
 
 - 4.2.0 起 `*` **不再包含 `task`**（`task` 归私域，只在 `**`）。
+- 4.3.0 起 harness 不再依赖 `solon-ai-talent-lsp`：去掉 `lsp` 工具与写入后诊断，引擎上的 `lspServerAdd` / `addLspServer` / `getLspTalent` 等已删除；代理定义里的 `lsp` 只告警、不装配。需要校验代码时让模型运行项目的编译/检查命令（写进 `AGENTS.md`）。
 - 4.2.0 移除 `generate`（`GenerateTalent`）：模型不能运行时创建子代理，需要特定角色时委派 `general` 并在 prompt 里写明角色。
 - 单个工具枚举：`TOOL_` + 大写名（如 `TOOL_WEBSEARCH`、`TOOL_BASH`）；需要字符串时用 `ToolName.TOOL_READ.getName()`。
 
@@ -219,8 +220,8 @@ engine.setSessionModel(session, "gpt-4o");            // 会话级模型选择�
 |---|---|---|
 | `general` | `*` | 通用，其它不合适时的默认解 |
 | `bash` | `list, read, bash` | 命令行执行 |
-| `explore` | `code, list, read, grep, glob, lsp, bash, skill, webfetch, websearch, codesearch` | 信息探索（bash 只放行只读 git 等命令） |
-| `plan` | `code, todo, list, read, grep, glob, lsp, bash, ...` | 方案规划（只读） |
+| `explore` | `code, list, read, grep, glob, bash, skill, webfetch, websearch, codesearch` | 信息探索（bash 只放行只读 git 等命令） |
+| `plan` | `code, todo, list, read, grep, glob, bash, ...` | 方案规划（只读） |
 | `git-summary` | 无（hidden） | 生成提交摘要 |
 
 ```java
@@ -344,12 +345,11 @@ engine.addApiServer(new ApiSource().then(s -> {
     s.setApiBaseUrl("http://xx.xx.xx/");
 }));
 engine.addMcpServer("slack", mcpServerParams);
-engine.addLspServer("java-lsp", lspServerParams);
 engine.addMount(Mount.builder().alias("@project-agents").type(MountType.AGENTS)
         .source(FileMountSource.of(Paths.get("project-agents"))).build());   // 包 org.noear.solon.ai.mount
 engine.refreshMount("@project-agents");   // 局部刷新挂载（原 refreshSkills / refreshAgents 已移除）
 
-engine.shutdown();   // 幂等：回调各扩展 onDetach，关闭 LSP / MCP / 子代理执行器
+engine.shutdown();   // 幂等：回调各扩展 onDetach，关闭 MCP 连接 / 子代理执行器
 ```
 
 ## 内置拦截器

@@ -10,7 +10,6 @@ import {
   type GeneralSettings,
   type MountConfig,
   type OpenApiServerConfig,
-  type LspServerConfig,
   PROVIDER_PRESETS,
   DEFAULT_PROMPTS,
   createProvider,
@@ -33,7 +32,7 @@ export interface Settings extends GeneralSettings {
   agents: AgentConfig[];
 }
 
-type SettingsMenuKey = 'general' | 'permission' | 'mounts' | 'model' | 'channels' | 'mcp' | 'openapi' | 'lsp' | 'skills' | 'prompts' | 'about' | 'logs' | 'audit';
+type SettingsMenuKey = 'general' | 'permission' | 'mounts' | 'model' | 'channels' | 'mcp' | 'openapi' | 'skills' | 'prompts' | 'about' | 'logs' | 'audit';
 
 interface SettingsPanelProps {
   visible: boolean;
@@ -54,7 +53,6 @@ const menuItems: { key: SettingsMenuKey; icon: IconName; label: string }[] = [
   { key: 'channels', icon: 'channels', label: '渠道绑定' },
   { key: 'mcp', icon: 'extensions', label: 'MCP 服务器' },
   { key: 'openapi', icon: 'code', label: 'OpenAPI' },
-  { key: 'lsp', icon: 'code', label: 'LSP' },
   { key: 'skills', icon: 'skills', label: 'Skills' },
   { key: 'about', icon: 'info', label: '关于' },
   { key: 'prompts', icon: 'edit', label: 'AI 提示词' },
@@ -112,16 +110,16 @@ export function SettingsPanel({ visible, settings, onSettingsChange, onClose, on
       mcpServers: prev.mcpServers.map((s, i) => i === index ? { ...s, ...updates } : s),
     }));
   }
-  function updateList<K extends 'mounts' | 'openApiServers' | 'lspServers'>(key: K, index: number, updates: Partial<Settings[K][number]>) {
+  function updateList<K extends 'mounts' | 'openApiServers'>(key: K, index: number, updates: Partial<Settings[K][number]>) {
     setLocalSettings(prev => ({
       ...prev,
       [key]: (prev[key] as any[]).map((item, i) => i === index ? { ...item, ...updates } : item),
     }));
   }
-  function addListItem<K extends 'mounts' | 'openApiServers' | 'lspServers'>(key: K, item: Settings[K][number]) {
+  function addListItem<K extends 'mounts' | 'openApiServers'>(key: K, item: Settings[K][number]) {
     setLocalSettings(prev => ({ ...prev, [key]: [...(prev[key] as any[]), item] }));
   }
-  function removeListItem<K extends 'mounts' | 'openApiServers' | 'lspServers'>(key: K, index: number) {
+  function removeListItem<K extends 'mounts' | 'openApiServers'>(key: K, index: number) {
     setLocalSettings(prev => ({ ...prev, [key]: (prev[key] as any[]).filter((_, i) => i !== index) }));
   }
 
@@ -227,14 +225,6 @@ export function SettingsPanel({ visible, settings, onSettingsChange, onClose, on
                 onRemove={index => removeListItem('openApiServers', index)}
                 onUpdate={(index, updates) => updateList('openApiServers', index, updates)}
                 backendPort={backendPort}
-              />
-            )}
-            {activeMenu === 'lsp' && (
-              <LspSettings
-                servers={localSettings.lspServers}
-                onAdd={() => addListItem('lspServers', { name: '', command: '', extensions: [], scope: 'user', env: {}, enabled: true })}
-                onRemove={index => removeListItem('lspServers', index)}
-                onUpdate={(index, updates) => updateList('lspServers', index, updates)}
               />
             )}
             {activeMenu === 'skills' && (
@@ -583,10 +573,6 @@ function GeneralSettings({ settings, updateSetting, backendPort }: {
       <SettingRow label="OpenAPI 网关">
         <input type="checkbox" checked={settings.openApiEnabled}
           onChange={e => updateSetting('openApiEnabled', e.target.checked)} />
-      </SettingRow>
-      <SettingRow label="LSP 代码智能">
-        <input type="checkbox" checked={settings.lspEnabled}
-          onChange={e => updateSetting('lspEnabled', e.target.checked)} />
       </SettingRow>
 
       <div className="settings-section-title">访问认证</div>
@@ -1193,41 +1179,6 @@ function OpenApiSettings({ servers, onAdd, onRemove, onUpdate, backendPort }: {
             <div className="mcp-field"><label>API 基地址</label><input className="setting-input" value={server.baseUrl} onChange={e => onUpdate(index, { baseUrl: e.target.value })} placeholder="https://api.example.com/app" /></div>
             <div className="mcp-field"><label>接口文档地址</label><input className="setting-input" value={server.docUrl} onChange={e => onUpdate(index, { docUrl: e.target.value })} placeholder="https://api.example.com/openapi.json" /></div>
             <div className="mcp-field"><label>请求头</label><textarea className="setting-input" value={kvToText(server.headers)} onChange={e => onUpdate(index, { headers: parseKvText(e.target.value) })} rows={3} placeholder="Authorization=Bearer xxx" /></div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function LspSettings({ servers, onAdd, onRemove, onUpdate }: {
-  servers: LspServerConfig[];
-  onAdd: () => void;
-  onRemove: (index: number) => void;
-  onUpdate: (index: number, updates: Partial<LspServerConfig>) => void;
-}) {
-  return (
-    <div className="settings-section-content">
-      <div className="settings-section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>LSP 服务器</span>
-        <button className="mcp-add-btn" onClick={onAdd}>+ 添加</button>
-      </div>
-      {servers.length === 0 && <div className="mcp-empty">暂无 LSP 服务器配置</div>}
-      {servers.map((server, index) => (
-        <div key={index} className="mcp-server-card">
-          <div className="mcp-server-header">
-            <label className="checkbox-label">
-              <input type="checkbox" checked={server.enabled} onChange={e => onUpdate(index, { enabled: e.target.checked })} />
-              <span>启用</span>
-            </label>
-            <button className="mcp-remove-btn" onClick={() => onRemove(index)}><Icon name="close" size={12} /></button>
-          </div>
-          <div className="mcp-server-fields">
-            <div className="mcp-field"><label>名称</label><input className="setting-input" value={server.name} onChange={e => onUpdate(index, { name: e.target.value })} placeholder="typescript" /></div>
-            <div className="mcp-field"><label>作用域</label><select className="setting-select" value={server.scope} onChange={e => onUpdate(index, { scope: e.target.value as LspServerConfig['scope'] })}><option value="user">用户</option><option value="workspace">工作区</option></select></div>
-            <div className="mcp-field"><label>启动命令</label><input className="setting-input" value={server.command} onChange={e => onUpdate(index, { command: e.target.value })} placeholder="typescript-language-server --stdio" /></div>
-            <div className="mcp-field"><label>关联扩展名</label><input className="setting-input" value={server.extensions.join(', ')} onChange={e => onUpdate(index, { extensions: e.target.value.split(',').map(v => v.trim()).filter(Boolean) })} placeholder=".ts, .tsx, .js" /></div>
-            <div className="mcp-field"><label>环境变量</label><textarea className="setting-input" value={kvToText(server.env)} onChange={e => onUpdate(index, { env: parseKvText(e.target.value) })} rows={3} placeholder="NODE_PATH=/usr/local/lib/node_modules" /></div>
           </div>
         </div>
       ))}

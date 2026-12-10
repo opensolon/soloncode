@@ -82,7 +82,7 @@ Desktop-Funktionen:
 * **Agent-Modi** — Ausführung mit Genehmigung, automatische Bearbeitung, schreibgeschützte Planung und fortlaufende Goal-Ausführung.
 * **Projektbezogene Dialoge** — Bild- und Dateianhänge, Workspace-Kontext, zusätzliche Aufgaben während der Ausführung sowie Modell-, Token- und Zeitangaben.
 * **Zuverlässige Sitzungen** — persistenter Verlauf, Langzeitgedächtnis, Zurücksetzen, erneute Ausführung, sicheres Löschen und Workspace-Checkpoints.
-* **Integrierte Entwicklungswerkzeuge** — Dateiverwaltung, Editor, Terminal, Git, Aufgabenliste, Skills, Agents, MCP, OpenAPI, LSP und Automatisierungen.
+* **Integrierte Entwicklungswerkzeuge** — Dateiverwaltung, Editor, Terminal, Git, Aufgabenliste, Skills, Agents, MCP, OpenAPI und Automatisierungen.
 
 Beim Start aus dem Quellcode muss das Backend separat ausgeführt werden:
 

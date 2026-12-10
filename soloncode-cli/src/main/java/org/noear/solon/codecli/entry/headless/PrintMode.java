@@ -39,7 +39,6 @@ import org.noear.solon.ai.mount.Mount;
 import org.noear.solon.ai.mount.MountType;
 import org.noear.solon.codecli.config.AgentFlags;
 import org.noear.solon.codecli.config.AgentSettings;
-import org.noear.solon.codecli.workspace.WorkspaceManager;
 import org.noear.solon.core.util.Assert;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -367,7 +366,6 @@ public class PrintMode {
                     options.getAllowedTools().isEmpty() ? engine.getTools() : options.getAllowedTools(),
                     options.getDisallowedTools()
             );
-            WorkspaceManager.applyLspSwitch(engine);
         }
 
         // ---- 工具规则（带 glob 模式，如 Bash(rm *)）----

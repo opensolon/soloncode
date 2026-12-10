@@ -82,7 +82,7 @@ Glavne mogućnosti:
 * **Agent režimi** — izvršavanje uz odobrenje, automatsko uređivanje, planiranje samo za čitanje i kontinuirano Goal izvršavanje.
 * **Razgovori povezani s projektom** — slike i datoteke, kontekst radnog prostora, dodatni zadaci tokom rada i statistika modela, Tokena i vremena.
 * **Pouzdane sesije** — trajna historija, dugoročna memorija, vraćanje, ponovno pokretanje, sigurno brisanje i kontrolne tačke.
-* **Integrisani razvojni alati** — datoteke, editor, terminal, Git, lista zadataka, Skills, Agents, MCP, OpenAPI, LSP i automatizacije.
+* **Integrisani razvojni alati** — datoteke, editor, terminal, Git, lista zadataka, Skills, Agents, MCP, OpenAPI i automatizacije.
 
 Za pokretanje iz izvornog koda, backend pokrenite odvojeno:
 

@@ -77,7 +77,7 @@ Desktop highlights:
 * **Project-aware conversations** — attach images and files, reference workspace context, queue follow-up tasks while an Agent is running, and keep model/Token/time statistics with each response.
 * **Reliable sessions** — persistent history, long-term memory, rewind, redo, safe deletion, and recoverable workspace checkpoints.
 * **Integrated development tools** — file explorer, Monaco editor, terminal, Git workflow, task list, and change review.
-* **Extensible runtime** — Skills, Agents, MCP, OpenAPI, LSP, automations, and channel binding.
+* **Extensible runtime** — Skills, Agents, MCP, OpenAPI, automations, and channel binding.
 * **Customizable workspace** — multiple model providers, light/dark themes, and project-scoped settings.
 
 To run the desktop client from source, start its backend separately and then launch Tauri:

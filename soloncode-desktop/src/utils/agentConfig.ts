@@ -9,7 +9,6 @@ export const AGENT_TOOL_OPTIONS = [
   { id: 'codesearch', label: '代码搜索', description: '搜索工作区代码' },
   { id: 'websearch', label: '网络搜索', description: '检索公开网页' },
   { id: 'webfetch', label: '网页访问', description: '读取指定网页' },
-  { id: 'lsp', label: '代码分析', description: '使用语言服务' },
   { id: 'restapi', label: 'Web API', description: '调用已配置的 API 工具' },
 ] as const;
 

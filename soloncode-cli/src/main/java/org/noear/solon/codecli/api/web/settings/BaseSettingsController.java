@@ -2,8 +2,6 @@ package org.noear.solon.codecli.api.web.settings;
 
 import org.noear.snack4.ONode;
 import org.noear.solon.ai.harness.HarnessEngine;
-import org.noear.solon.ai.talents.lsp.LspManager;
-import org.noear.solon.ai.talents.lsp.LspServerParameters;
 import org.noear.solon.ai.mount.source.FileMountSource;
 import org.noear.solon.ai.mount.Mount;
 import org.noear.solon.ai.mount.MountType;
@@ -13,7 +11,6 @@ import org.noear.solon.codecli.config.admin.ConfigAdminService;
 import org.noear.solon.codecli.config.admin.SettingsSync;
 import org.noear.solon.codecli.config.admin.SettingsSync.AssetSyncContext;
 import org.noear.solon.codecli.config.entity.ApiSourceDo;
-import org.noear.solon.codecli.config.entity.LspServerDo;
 import org.noear.solon.codecli.config.entity.McpServerDo;
 import org.noear.solon.codecli.config.entity.ModelDo;
 import org.noear.solon.codecli.config.entity.MountDo;
@@ -259,14 +256,6 @@ public class BaseSettingsController {
     }
 
     /**
-     * LSP 服务器保存后同步到其它工作区。
-     */
-    protected void syncLspServersToOtherWorkspaces() {
-        syncAssetsToOtherWorkspaces("lspServers", sync ->
-                applyLspDiff(sync.engine, sync.before.lspServers, sync.after.lspServers, new ArrayList<>(), sync.warnings));
-    }
-
-    /**
      * 挂载池保存后同步到其它工作区。
      */
     protected void syncMountPoolsToOtherWorkspaces() {
@@ -357,64 +346,6 @@ public class BaseSettingsController {
     }
 
     /**
-     * LSP 服务器差分应用。
-     * <p>内置服务器不落 settings.json：覆盖条目的新增/变更新增覆盖，删除覆盖等价于「恢复内置默认」，
-     * 因此移除时若存在同名内置服务器需重建内置条目，而不是把该服务器从引擎摘掉。</p>
-     */
-    protected void applyLspDiff(HarnessEngine engine, Map<String, LspServerDo> oldMap, Map<String, LspServerDo> newMap,
-                                List<String> applied, List<String> warnings) {
-        try {
-            boolean any = false;
-            Map<String, LspServerParameters> builtins = LspManager.buildLspServers();
-
-            for (String name : oldMap.keySet()) {
-                if (newMap.containsKey(name)) {
-                    continue;
-                }
-                try {
-                    LspServerParameters builtin = builtins.get(name);
-                    if (builtin == null) {
-                        engine.removeLspServer(name);
-                    } else {
-                        builtin.setEnabled(isLspCommandInstalled(builtin.getCommand()));
-                        engine.addLspServer(name, builtin);
-                    }
-                    any = true;
-                } catch (Exception e) {
-                    warnings.add("remove lsp " + name + " failed: " + e.getMessage());
-                }
-            }
-
-            for (Map.Entry<String, LspServerDo> e : newMap.entrySet()) {
-                String name = e.getKey();
-                LspServerDo params = e.getValue();
-                LspServerDo old = oldMap.get(name);
-                try {
-                    if (old == null) {
-                        if (params.isEnabled()) {
-                            engine.addLspServer(name, params);
-                            any = true;
-                        }
-                    } else if (!configFingerprint(old).equals(configFingerprint(params))) {
-                        engine.removeLspServer(name);
-                        if (params.isEnabled()) {
-                            engine.addLspServer(name, params);
-                        }
-                        any = true;
-                    }
-                } catch (Exception ex) {
-                    warnings.add("apply lsp " + name + " failed: " + ex.getMessage());
-                }
-            }
-            if (any) {
-                applied.add("lspServers");
-            }
-        } catch (Exception e) {
-            warnings.add("lspServers diff failed: " + e.getMessage());
-        }
-    }
-
-    /**
      * 挂载池差分应用。变更条目按「先删后加」重建，保证 writeable / description 等字段生效。
      */
     protected void applyMountsDiff(HarnessEngine engine, Map<String, MountDo> oldMap, Map<String, MountDo> newMap,
@@ -474,13 +405,6 @@ public class BaseSettingsController {
                 .enabled(mount.isEnabled())
                 .writable(mount.isWriteable())
                 .build();
-    }
-
-    private static boolean isLspCommandInstalled(List<String> command) {
-        if (command == null || command.isEmpty()) {
-            return false;
-        }
-        return LspManager.isCommandAvailable(command.get(0));
     }
 
     /**

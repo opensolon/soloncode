@@ -40,7 +40,6 @@ import org.noear.solon.codecli.config.entity.GeneralGroupDo;
 import org.noear.solon.codecli.config.entity.LoopGroupDo;
 import org.noear.solon.codecli.config.entity.PermissionGroupDo;
 import org.noear.solon.codecli.config.entity.ApiSourceDo;
-import org.noear.solon.codecli.config.entity.LspServerDo;
 import org.noear.solon.codecli.config.entity.McpServerDo;
 import org.noear.solon.codecli.config.entity.ModelDo;
 import org.noear.solon.codecli.config.entity.MountDo;
@@ -102,7 +101,7 @@ public class WebSettingsController extends BaseSettingsController {
     /**
      * 从磁盘显式重载 settings.json 到当前实例，并差分应用到引擎。
      * <p>用于多实例共享 {@code ~/.soloncode/settings.json} 时，其它实例手动拉齐内存/引擎状态。</p>
-     * <p>不会写回磁盘。mountPools / lspServers 仅更新内存，运行时完全生效可能需重启。</p>
+     * <p>不会写回磁盘。mountPools 仅更新内存，运行时完全生效可能需重启。</p>
      *
      * @param apply 是否应用引擎侧变更（默认 true）；false 时仅刷新内存，便于调试
      */
@@ -120,7 +119,6 @@ public class WebSettingsController extends BaseSettingsController {
             Map<String, McpServerDo> oldMcp;
             Map<String, ApiSourceDo> oldApi;
             Map<String, MountDo> oldMounts;
-            Map<String, LspServerDo> oldLsp;
             boolean changed;
 
             // 锁当前工作区的 settings 实例（同一请求内 currentContext 稳定返回同一 WorkspaceContext）
@@ -135,7 +133,6 @@ public class WebSettingsController extends BaseSettingsController {
                 oldMcp = new LinkedHashMap<>(settings().getMcpServers());
                 oldApi = new LinkedHashMap<>(settings().getApiServers());
                 oldMounts = new LinkedHashMap<>(settings().getMountPools());
-                oldLsp = new LinkedHashMap<>(settings().getLspServers());
 
                 // 2) 读盘 in-place（parse 成功后才 mutate；含 null→默认回落）
                 changed = settings().reloadInPlace();
@@ -168,12 +165,10 @@ public class WebSettingsController extends BaseSettingsController {
             List<String> mcpChanges = diffConfigMap(oldMcp, settings().getMcpServers());
             List<String> apiChanges = diffConfigMap(oldApi, settings().getApiServers());
             List<String> mountChanges = diffConfigMap(oldMounts, settings().getMountPools());
-            List<String> lspChanges = diffConfigMap(oldLsp, settings().getLspServers());
             changedMap.put("models", modelChanges);
             changedMap.put("mcpServers", mcpChanges);
             changedMap.put("apiServers", apiChanges);
             changedMap.put("mountPools", mountChanges);
-            changedMap.put("lspServers", lspChanges);
             changedMap.put("providers", providersChanged); // providers 无 engine 对象，仅内存
             data.put("changed", changedMap);
 
@@ -205,9 +200,6 @@ public class WebSettingsController extends BaseSettingsController {
 
                 if (!mountChanges.isEmpty()) {
                     warnings.add("mountPools changed; memory updated, restart recommended for full runtime effect");
-                }
-                if (!lspChanges.isEmpty()) {
-                    warnings.add("lspServers changed; memory updated, restart recommended for full runtime effect");
                 }
             }
 
@@ -305,7 +297,7 @@ public class WebSettingsController extends BaseSettingsController {
             // 后台任务连续自动唤醒上限：无条件下发（0 = 不限），与并发数同样受引擎可变性约束
             applyTaskMaxConsecutiveWakes(engine, g);
 
-            // MCP / LSP 的开关已并入工具权限（见 applyPermissionToEngine）
+            // MCP 的开关已并入工具权限（见 applyPermissionToEngine）
             if (engine.getOpenApiGatewayTalent() != null) {
                 engine.getOpenApiGatewayTalent().setEnabled(g.isOpenApiEnabled());
             }
@@ -346,8 +338,6 @@ public class WebSettingsController extends BaseSettingsController {
                 engine.allowToolReset(p.getTools());
                 engine.disallowToolReset(p.getDisallowedTools());
             }
-            // 全局禁用 lsp 时一并关闭语言服务（写入后诊断不走 lsp 工具，只看 LspTalent 开关）
-            WorkspaceManager.applyLspSwitch(engine);
             applied.add("permission");
         } catch (Exception e) {
             warnings.add("permission apply failed: " + e.getMessage());

@@ -82,7 +82,7 @@ SolonCode Desktop, SolonCode'un yerel IDE deneyimidir. Agent konuşmalarını, p
 * **Agent modları** — onaylı yürütme, otomatik düzenleme, salt okunur planlama ve sürekli Goal yürütme.
 * **Projeye bağlı konuşmalar** — görüntü ve dosya ekleri, çalışma alanı bağlamı, çalışma sırasında yeni görevler ve model, Token, süre istatistikleri.
 * **Güvenilir oturumlar** — kalıcı geçmiş, uzun süreli bellek, geri alma, yeniden çalıştırma, güvenli silme ve kontrol noktaları.
-* **Entegre geliştirme araçları** — dosyalar, düzenleyici, terminal, Git, görev listesi, Skills, Agents, MCP, OpenAPI, LSP ve otomasyonlar.
+* **Entegre geliştirme araçları** — dosyalar, düzenleyici, terminal, Git, görev listesi, Skills, Agents, MCP, OpenAPI ve otomasyonlar.
 
 Kaynak koddan çalıştırırken backend'i ayrı başlatın:
 

@@ -84,7 +84,7 @@ public class ProfileService {
      */
     public static final List<String> SETTINGS_GROUPS = Collections.unmodifiableList(Arrays.asList(
             "general", "permission", "loop", "defaultModel",
-            "models", "providers", "mountPools", "mcpServers", "apiServers", "lspServers"
+            "models", "providers", "mountPools", "mcpServers", "apiServers"
     ));
 
     /**
@@ -153,7 +153,6 @@ public class ProfileService {
             counts.put("models", settings.getModels() != null ? settings.getModels().size() : 0);
             counts.put("mcpServers", settings.getMcpServers() != null ? settings.getMcpServers().size() : 0);
             counts.put("apiServers", settings.getApiServers() != null ? settings.getApiServers().size() : 0);
-            counts.put("lspServers", settings.getLspServers() != null ? settings.getLspServers().size() : 0);
             counts.put("providers", settings.getProviders() != null ? settings.getProviders().size() : 0);
             counts.put("mountPools", settings.getMountPools() != null ? settings.getMountPools().size() : 0);
         }

@@ -82,7 +82,7 @@ Destaques:
 * **Modos de Agent** — execução com aprovação, edição automática, planejamento somente leitura e execução contínua de Goal.
 * **Conversas vinculadas ao projeto** — anexos de imagem e arquivo, contexto do workspace, tarefas adicionais durante a execução e estatísticas de modelo, Token e tempo.
 * **Sessões confiáveis** — histórico persistente, memória de longo prazo, reversão, reexecução, exclusão segura e checkpoints do workspace.
-* **Ferramentas de desenvolvimento integradas** — arquivos, editor, terminal, Git, lista de tarefas, Skills, Agents, MCP, OpenAPI, LSP e automações.
+* **Ferramentas de desenvolvimento integradas** — arquivos, editor, terminal, Git, lista de tarefas, Skills, Agents, MCP, OpenAPI e automações.
 
 Para executar o cliente a partir do código-fonte, inicie o backend separadamente:
 

@@ -8,15 +8,12 @@ import org.noear.solon.ai.agent.history.HistoryMode;
 import org.noear.solon.ai.agent.history.HistoryPolicies;
 import org.noear.solon.ai.agent.history.HistoryPolicy;
 import org.noear.solon.ai.harness.HarnessEngine;
-import org.noear.solon.ai.harness.agent.ToolName;
 import org.noear.solon.ai.harness.extension.queue.QueueExtension;
 import org.noear.solon.ai.harness.extension.steer.SteerExtension;
 import org.noear.solon.ai.harness.command.builtin.InterruptCommand;
 import org.noear.solon.ai.harness.command.builtin.*;
-import org.noear.solon.ai.talents.lsp.LspManager;
 import org.noear.solon.ai.chat.CacheControl;
 import org.noear.solon.ai.harness.HarnessExtension;
-import org.noear.solon.ai.talents.lsp.LspServerParameters;
 import org.noear.solon.ai.mount.Mount;
 import org.noear.solon.ai.mount.MountType;
 import org.noear.solon.ai.mount.source.FileMountSource;
@@ -43,7 +40,6 @@ import org.noear.solon.ai.ignore.IgnoreRules;
 import org.noear.solon.codecli.workspace.git.GitService;
 import org.noear.solon.codecli.session.SessionJanitor;
 import org.noear.solon.codecli.session.SessionManager;
-import org.noear.solon.codecli.util.JdkHomeUtil;
 import org.noear.solon.codecli.util.MountPathUtil;
 import org.noear.solon.codecli.util.LogDirUtil;
 import org.noear.solon.core.handle.Context;
@@ -73,11 +69,6 @@ import java.util.concurrent.ScheduledExecutorService;
  */
 public class WorkspaceManager implements WorkspaceRegistry {
     private static final Logger LOG = LoggerFactory.getLogger(WorkspaceManager.class);
-    /**
-     * jdtls 启动所需的最低 JDK 主版本
-     */
-    private static final int JDTLS_MIN_JDK = 21;
-
     /**
      * workspaces.json 路径：动态计算（不能静态缓存，测试会临时修改 user.home，
      * 类加载期固化会导致后续读写都指向真实主目录）
@@ -166,21 +157,6 @@ public class WorkspaceManager implements WorkspaceRegistry {
      */
     public static IgnoreRules resolveTreeRules(GeneralGroupDo g) {
         return FilerIgnoreRules.treeRules(g == null || g.isFilerRespectGitignore());
-    }
-
-    /**
-     * 工具权限里的 lsp → 语言服务总开关。
-     * <p>LspTalent 除了 lsp 工具，还给 write/edit 附写入后诊断、给 read 做预热，后两者不看工具是否装配、只看它的开关。
-     * 全局禁用 lsp 时把开关一并关掉，否则诊断照跑、语言服务进程照起。
-     * 智能体定义里不勾 lsp 只去掉它的导航工具，诊断算 write/edit 的结果，不在这里管。</p>
-     * <p>在引擎禁用名单确定后调用：启动装配、保存工具权限、headless 的 --disallowedTools。</p>
-     */
-    public static void applyLspSwitch(HarnessEngine engine) {
-        if (engine == null || engine.getLspTalent() == null) {
-            return;
-        }
-
-        engine.getLspTalent().setEnabled(engine.getDisallowedTools().contains(ToolName.TOOL_LSP.getName()) == false);
     }
 
     public WorkspaceManager(AgentSettings defaultSettings) {
@@ -756,8 +732,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
      * 实例化一个新的 WorkspaceContext（仿照 Configurator 中的构建逻辑）
      */
     private WorkspaceContext createWorkspaceContext(WorkspaceMeta meta) throws Exception {
-        //整段构建过程（engine/LSP/MCP/挂载/记忆等初始化）都归属本工作区日志；
-        //构建期间新建的子线程（LSP 读取线程、MCP stdio 传输线程等）靠继承式标记自动带上归属
+        //整段构建过程（engine/MCP/挂载/记忆等初始化）都归属本工作区日志；
+        //构建期间新建的子线程（MCP stdio 传输线程等）靠继承式标记自动带上归属
         Object logScope = WorkspaceLogRouter.beginScope(meta.getPath());
         try {
             return doCreateWorkspaceContext(meta);
@@ -970,8 +946,6 @@ public class WorkspaceManager implements WorkspaceRegistry {
         engine.getCommandRegistry().register(new RewindCommand());
         engine.getCommandRegistry().register(new ModelCommand());
 
-        applyLspSwitch(engine);
-
         RunUtil.async(() -> addServers(engine, wsSettings));
 
         // Goal / Loop 模式开关：loop 只关模型工具（/loop 命令与已有定时任务照常）；
@@ -1085,122 +1059,6 @@ public class WorkspaceManager implements WorkspaceRegistry {
         for (Map.Entry<String, ApiSourceDo> entry : wsSettings.getApiServers().entrySet()) {
             engine.addApiServer(entry.getValue());
         }
-
-        for (Map.Entry<String, LspServerDo> entry : wsSettings.getLspServers().entrySet()) {
-            engine.addLspServer(entry.getKey(), entry.getValue());
-        }
-
-        //内置服务器清单收敛到 LspManager.buildLspServers() 单一来源。
-        //只注册进引擎、不写入 settings.json：否则每个仓库的配置文件都会多出十几条与默认
-        //完全相同的噪声条目，还会在内置默认升级后反过来压制新值
-        for (Map.Entry<String, LspServerParameters> builtin
-                : LspManager.buildLspServers().entrySet()) {
-            addSystemLspServer(engine, wsSettings, builtin.getKey(),
-                    builtin.getValue().getCommand(), builtin.getValue().getExtensions());
-        }
-
-        // 运行时补 env（放在同步之后：不写回 settings，避免把本机 JDK 路径提交进仓库）
-        applyJdtlsJavaHome(engine);
-    }
-
-    /**
-     * jdtls 要求 JDK 21+ 才能启动，而 soloncode 自身可能跑在 JDK 8 上；
-     * 子进程会继承父进程的 JAVA_HOME，于是直接被 jdtls 的版本校验拒绝
-     * （表现为进程启动后立刻退出、stderr 是一段 Python Traceback）。
-     *
-     * <p>这里为内置的 java 服务器补一个满足下限的 JAVA_HOME。只改注册到引擎的运行时副本，
-     * 不动 settings 里的条目——那个文件可能随仓库提交，不该写入本机绝对路径。
-     */
-    private void applyJdtlsJavaHome(HarnessEngine engine) {
-        org.noear.solon.ai.talents.lsp.LspServerParameters params = engine.getLspServers().get("java");
-
-        if (params == null || params.isEnabled() == false) {
-            return;
-        }
-
-        List<String> command = params.getCommand();
-        if (command == null || command.isEmpty()
-                || getLastSegment(command.get(0)).startsWith("jdtls") == false) {
-            // 用户换了别的 Java 语言服务器，版本约束未必相同，不越权干预
-            return;
-        }
-
-        if (params.getEnv() != null && params.getEnv().containsKey("JAVA_HOME")) {
-            // 用户已显式指定，尊重其配置
-            return;
-        }
-
-        if (JdkHomeUtil.currentJavaHomeSatisfies(JDTLS_MIN_JDK)) {
-            return;
-        }
-
-        String javaHome = JdkHomeUtil.findJavaHomeAtLeast(JDTLS_MIN_JDK);
-        if (javaHome == null) {
-            LOG.warn("[LSP] jdtls requires JDK {}+, none found on this machine. "
-                    + "Java diagnostics will be unavailable", JDTLS_MIN_JDK);
-            return;
-        }
-
-        org.noear.solon.ai.talents.lsp.LspServerParameters runtime =
-                new org.noear.solon.ai.talents.lsp.LspServerParameters();
-        runtime.setCommand(params.getCommand());
-        runtime.setExtensions(params.getExtensions());
-        runtime.setEnabled(true);
-        if (params.getInitialization() != null) {
-            runtime.setInitialization(new LinkedHashMap<>(params.getInitialization()));
-        }
-
-        Map<String, String> env = new LinkedHashMap<>();
-        if (params.getEnv() != null) {
-            env.putAll(params.getEnv());
-        }
-        env.put("JAVA_HOME", javaHome);
-        runtime.setEnv(env);
-
-        engine.addLspServer("java", runtime);
-        LOG.info("[LSP] jdtls JAVA_HOME -> {} (current JAVA_HOME is below JDK {})", javaHome, JDTLS_MIN_JDK);
-    }
-
-    /**
-     * 注册内置 LSP 服务器（只进引擎，不落 settings.json）
-     *
-     * <p>用户在 settings.json 中的同名条目是「覆盖」：已在前面的循环注册进引擎，此处原样保留。
-     * 存量文件里由旧版自动写入的条目不做清理——用户「有意停用某内置服务器」产生的条目与
-     * 旧版自动注入的条目在磁盘上无法区分，删除会误伤用户意图。
-     */
-    private void addSystemLspServer(HarnessEngine engine, AgentSettings wsSettings, String name, List<String> command, List<String> extensions) {
-        // 命令不在 PATH 就不启用：否则一旦被路由到（写文件时自动取诊断会路由）会反复 fork 失败进程
-        boolean installed = LspManager.isCommandAvailable(command.get(0));
-
-        // 以当前工作区合并后的 settings（global+workspace）为准，而非启动目录的 defaultSettings，
-        // 否则非默认工作区在自身 settings.json 中自定义的同名 LSP 会被误跳过注入
-        LspServerDo existing = wsSettings.getLspServers().get(name);
-        if (existing != null) {
-            // 迁移：早期版本把内置服务器一律注入为 enabled=false，导致 LSP 默认全哑。
-            // 仅当条目与内置默认完全一致（即用户从没改过）且命令确实可用时，才自动放开，
-            // 避免覆盖用户“有意关掉”的意图。
-            if (installed && existing.isEnabled() == false && isPristineSystemLspEntry(existing, command, extensions)) {
-                existing.setEnabled(true);
-                engine.addLspServer(name, existing);
-                LOG.info("[LSP] system server '{}' enabled (command found in PATH)", name);
-            }
-            return;
-        }
-
-        LspServerParameters builtin = new LspServerParameters(command, extensions);
-        builtin.setEnabled(installed);
-        engine.addLspServer(name, builtin);
-    }
-
-    /**
-     * 判定一个已存在的条目是否“仅由旧版自动注入、用户未修改过”
-     */
-    private static boolean isPristineSystemLspEntry(LspServerDo entry, List<String> command, List<String> extensions) {
-        return AgentFlags.SCOPE_LOCAL.equals(entry.getScope())
-                && command.equals(entry.getCommand())
-                && extensions.equals(entry.getExtensions())
-                && (entry.getEnv() == null || entry.getEnv().isEmpty())
-                && (entry.getInitialization() == null || entry.getInitialization().isEmpty());
     }
 
     private static String getLastSegment(String pathStr) {

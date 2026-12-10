@@ -59,7 +59,7 @@ public class WorkspaceLogRouter extends AppenderBase<ILoggingEvent> {
      * 线程继承式的工作区标识（MDC 的补充维度）。
      *
      * <p>logback 1.3 起 MDC 用的是<b>非继承</b>的 ThreadLocal，标记线程内 {@code new Thread(..)}
-     * 出来的子线程一律丢标记（FileWatchService 轮询线程、LSP 进程读取线程、MCP stdio 传输线程、
+     * 出来的子线程一律丢标记（FileWatchService 轮询线程、MCP stdio 传输线程、
      * HTTP 客户端 IO 线程等都属于这一类，且多在 solon-ai 等外部模块里创建、无法逐个打标）。
      * 用 InheritableThreadLocal 兜住「线程创建血缘」，与 MDC 兜住的「任务提交血缘」互补。</p>
      */

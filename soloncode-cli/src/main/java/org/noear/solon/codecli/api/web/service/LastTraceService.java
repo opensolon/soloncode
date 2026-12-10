@@ -364,7 +364,7 @@ public class LastTraceService {
                     } else {
                         /* 交给实时流同一个展示层过滤器加工，而不是直接把工具原始返回当结果下发。
                          * 少了这一步，write/todowrite 的正文（真正要展示的内容藏在 args 里）不会被
-                         * 提到 result，edit 的 diff 根本不会被算出来，LSP 诊断也不会结构化 ——
+                         * 提到 result，edit 的 diff 根本不会被算出来 ——
                          * 表现就是这几类卡片在回放里「显示了但没有结果内容」。
                          *
                          * 截断必须放在加工之后：write/todowrite 会用 args 里的正文整体替换 result，
@@ -804,12 +804,9 @@ public class LastTraceService {
     /**
      * 用实时流同一个 {@link ToolPresentationFilter} 加工 tool.end 的展示字段。
      *
-     * <p>该过滤器承担三件事，缺一就会让卡片「显示了却没内容」：
+     * <p>该过滤器承担两件事，缺一就会让卡片「显示了却没内容」：
      * write/todowrite 把真正要展示的正文从 args 提到 result（并从 args 摘除以免重复铺一遍），
-     * edit 依据 args.edits 算出统一 diff，write/edit 把 LSP 诊断从结果文本里剥离成结构化字段。</p>
-     *
-     * <p>lspState 传 null：历史回放无法知道当时的语言服务器状态，只解析结果文本里已有的诊断块，
-     * 不去声称「文件已检查且干净」。</p>
+     * edit 依据 args.edits 算出统一 diff。</p>
      */
     private void applyPresentation(Map<String, Object> turn, String name, String result, Map<String, Object> args) {
         ToolEndPayload payload = ToolEndPayload.builder()
@@ -832,9 +829,6 @@ public class LastTraceService {
         turn.put("endArgs", payload.getArgs());
         if (Assert.isNotEmpty(payload.getDiff())) {
             turn.put("diff", payload.getDiff());
-        }
-        if (payload.getLsp() != null) {
-            turn.put("lsp", payload.getLsp());
         }
     }
 

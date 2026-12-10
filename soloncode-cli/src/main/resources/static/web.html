@@ -667,10 +667,6 @@
                 <button class="settings-tab" data-tab="skills"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.1 5.1L19 10l-4.9 1.9L12 17l-2.1-5.1L5 10l4.9-1.9z"/><path d="M18 16l.9 2.1L21 19l-2.1.9L18 22l-.9-2.1L15 19l2.1-.9z"/></svg> <span data-i18n="settings.tab.skills">技能（Skill）</span></button>
                 <button class="settings-tab" data-tab="mcp"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7V3M15 7V3"/><rect x="5" y="7" width="14" height="8" rx="2"/><path d="M12 15v3a3 3 0 0 0 6 0v-2"/></svg> <span data-i18n="settings.tab.mcp">连接器（MCP）</span></button>
 
-                <!-- LSP 服务器暂不展示（内容与 app-settings-lsp.js 逻辑保留），需要时把下面这行注释放开即可
-                <button class="settings-tab" data-tab="lsp"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg> <span data-i18n="settings.tab.lsp">LSP 服务器</span></button>
-                -->
-
                 <!-- 用户管理已迁至独立的管理控制台 (/admin)，不再属于面向普通用户的设置面板 -->
                 </div>
 
@@ -968,18 +964,6 @@
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalOpenApiEnabled"/>
-                                            <span class="toggle-slider"></span>
-                                        </label>
-                                    </div>
-                                    -->
-                                    <!-- LSP 代码智能：已并入「工具权限」的 lsp 勾选项（禁用 lsp 同时关闭写入后诊断）
-                                    <div class="general-toggle-row settings-gap-top-md">
-                                        <div class="general-toggle-info">
-                                            <span class="general-toggle-name" data-i18n="general.features.lspName">LSP 代码智能</span>
-                                             <span class="general-toggle-desc" data-i18n="general.features.lspDesc">开启后提供代码补全、定义跳转等语言服务；关闭可减少上下文消耗</span>
-                                        </div>
-                                        <label class="toggle-switch">
-                                            <input type="checkbox" id="generalLspEnabled"/>
                                             <span class="toggle-slider"></span>
                                         </label>
                                     </div>
@@ -2122,72 +2106,6 @@
                     </div>
 
                 </div>
-                <!-- LSP Tab -->
-                <div class="settings-tab-content" id="settingsTabLsp">
-                    <!-- List View -->
-                    <div class="settings-view settings-view-list" id="lspListView">
-                        <div class="settings-section">
-                            <div class="settings-section-header">
-                                <div>
-                                    <span class="settings-section-title" data-i18n="lsp.title">LSP 服务器</span>
-                                     <div class="settings-section-desc" data-i18n="lsp.desc">配置语言服务器，为代码理解和编辑提供语言能力</div>
-                                </div>
-                                <div class="openapi-header-actions">
-                                    <button class="settings-add-btn" id="lspAddBtn" data-i18n="lsp.addBtn">+ 添加服务器</button>
-                                </div>
-                            </div>
-                            <div class="openapi-server-list" id="lspServerList"></div>
-                        </div>
-                    </div>
-                    <!-- Form View -->
-                    <div class="settings-view settings-view-form" id="lspFormView" style="display:none">
-                        <div class="settings-section">
-                            <div class="settings-section-header">
-                                <div class="settings-title-row">
-                                    <button class="settings-back-btn" id="lspBackBtn" title="返回" data-i18n-title="common.back">
-                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                                     </button>
-                                    <span class="settings-section-title" id="lspFormTitle">添加服务器</span>
-                                </div>
-                                <div class="settings-form-actions" id="lspFormActions" style="display:none">
-                                    <button class="settings-form-action-btn danger" id="lspFormDeleteBtn" title="删除" data-i18n-title="lsp.deleteTitle">
-                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                                         <span data-i18n="lsp.deleteBtn">删除</span>
-                                     </button>
-                                </div>
-                            </div>
-                            <div class="openapi-add-form" id="lspAddForm">
-                                <div class="form-group">
-                                    <label data-i18n="form.name">名称 <span class="required">*</span></label>
-                                    <input type="text" id="lspName" placeholder="my-lsp-server"/>
-                                </div>
-                                <div class="form-group">
-                                    <label data-i18n="form.scope">作用域</label>
-                                 <input type="hidden" id="lspScope" value="user"/>
-                                 <div class="settings-scope-toggle" data-target="lspScope">
-                                     <button class="settings-scope-btn active" data-scope="user" type="button" data-i18n="scope.user">用户（全局）</button>
-                                     <button class="settings-scope-btn" data-scope="workspace" type="button" data-i18n="scope.workspace">工作区（本地）</button>
-                                 </div>
-                                </div>
-                                <div class="form-group">
-                                    <label data-i18n="lsp.command">启动命令 <span class="required">*</span></label>
-                                 <input type="text" id="lspCommand" placeholder="typescript-language-server --stdio" data-i18n-placeholder="lsp.commandPlaceholder"/>
-                                </div>
-                                <div class="form-group">
-                                    <label data-i18n="lsp.extensions">关联扩展名（逗号分隔）</label>
-                                 <input type="text" id="lspExtensions" placeholder=".ts, .tsx, .js" data-i18n-placeholder="lsp.extensionsPlaceholder"/>
-                                </div>
-                                <div class="form-group">
-                                    <label data-i18n="form.env">环境变量（KEY=VALUE，每行一个）</label>
-                                 <textarea id="lspEnv" rows="3" placeholder="NODE_PATH=/usr/local/lib/node_modules"></textarea>
-                                </div>
-                                <div class="form-actions form-actions-end">
-                                    <button class="btn-primary" id="lspSaveBtn" data-i18n="lsp.saveBtn">保存</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
                 <!-- Users Tab -->
                 <!-- 用户管理面板已迁至独立的管理控制台 (/admin)，此处不再保留 -->
                 <!-- Providers Tab -->
@@ -2531,7 +2449,6 @@
             '/js/app-settings-mcp.js',
             '/js/app-settings-mcp-market.js',
             '/js/app-settings-openapi.js',
-            '/js/app-settings-lsp.js',
             '/js/app-settings-providers.js',
             '/js/app-settings-skill.js',
             '/js/app-settings-skin.js'

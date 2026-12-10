@@ -82,7 +82,7 @@ Tính năng nổi bật:
 * **Chế độ Agent** — thực thi có phê duyệt, chỉnh sửa tự động, lập kế hoạch chỉ đọc và thực thi Goal liên tục.
 * **Hội thoại theo dự án** — đính kèm hình ảnh và tệp, ngữ cảnh workspace, thêm tác vụ khi đang chạy và thống kê mô hình, Token, thời gian.
 * **Phiên làm việc tin cậy** — lịch sử bền vững, bộ nhớ dài hạn, quay lui, chạy lại, xóa an toàn và checkpoint workspace.
-* **Công cụ phát triển tích hợp** — tệp, trình soạn thảo, terminal, Git, danh sách tác vụ, Skills, Agents, MCP, OpenAPI, LSP và tự động hóa.
+* **Công cụ phát triển tích hợp** — tệp, trình soạn thảo, terminal, Git, danh sách tác vụ, Skills, Agents, MCP, OpenAPI và tự động hóa.
 
 Khi chạy từ mã nguồn, hãy khởi động backend riêng:
 

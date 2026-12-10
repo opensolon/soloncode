@@ -90,7 +90,7 @@
     function statParts(item) {
         var c = item.count || {};
         var parts = [];
-        ['models', 'mcpServers', 'apiServers', 'lspServers', 'providers', 'mountPools'].forEach(function (k) {
+        ['models', 'mcpServers', 'apiServers', 'providers', 'mountPools'].forEach(function (k) {
             if (c[k] !== undefined && c[k] > 0) {
                 parts.push(k + ': ' + c[k]);
             }

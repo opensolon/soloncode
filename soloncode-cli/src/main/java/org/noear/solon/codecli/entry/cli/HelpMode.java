@@ -209,7 +209,7 @@ public class HelpMode {
         sb.append("  --allowedTools <list>      Comma separated allow list, e.g. 'Read,Bash(git log *)'\n");
         sb.append("  --disallowedTools <list>   Comma separated deny list, e.g. 'Bash(rm *)'\n");
         sb.append("  --permission-mode <mode>   default | acceptEdits | plan | dontAsk | bypassPermissions\n");
-        sb.append("  --bare                     Minimal mode: skip auto-discovered skills/hooks/MCP/LSP\n");
+        sb.append("  --bare                     Minimal mode: skip auto-discovered skills/hooks/MCP\n");
         sb.append("\n");
         sb.append("Options:\n");
         sb.append("  -h, --help                 Show this help and exit\n");
@@ -263,7 +263,7 @@ public class HelpMode {
         sb.append("  --allowedTools <list>      Comma separated allow list, e.g. 'Read,Bash(git log *)'\n");
         sb.append("  --disallowedTools <list>   Comma separated deny list, e.g. 'Bash(rm *)'\n");
         sb.append("  --permission-mode <mode>   default | acceptEdits | plan | dontAsk | bypassPermissions\n");
-        sb.append("  --bare                     Minimal mode: skip auto-discovered skills/hooks/MCP/LSP\n");
+        sb.append("  --bare                     Minimal mode: skip auto-discovered skills/hooks/MCP\n");
         sb.append("\n");
         sb.append("Options:\n");
         sb.append("  -h, --help                 Show this help and exit\n");

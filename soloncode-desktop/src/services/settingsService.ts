@@ -42,15 +42,6 @@ export interface OpenApiServerConfig {
   enabled: boolean;
 }
 
-export interface LspServerConfig {
-  name: string;
-  command: string;
-  extensions: string[];
-  scope: 'user' | 'workspace';
-  env?: Record<string, string>;
-  enabled: boolean;
-}
-
 export type SkillGroup = 'global' | 'project' | 'claude' | 'codex';
 
 export interface SkillConfig {
@@ -166,7 +157,6 @@ export interface GeneralSettings {
   taskAsyncEnabled: boolean;
   mcpEnabled: boolean;
   openApiEnabled: boolean;
-  lspEnabled: boolean;
   loopDefaultMaxTokens: number;
   loopDefaultMaxDuration: number;
   loopStagnationThreshold: number;
@@ -178,7 +168,6 @@ export interface GeneralSettings {
   disallowedTools: string[];
   mounts: MountConfig[];
   openApiServers: OpenApiServerConfig[];
-  lspServers: LspServerConfig[];
   skillPrompt: string;
   agentPrompt: string;
   gitPrompt: string;
@@ -452,7 +441,6 @@ const defaultGeneral: GeneralSettings = {
   taskAsyncEnabled: true,
   mcpEnabled: true,
   openApiEnabled: true,
-  lspEnabled: true,
   loopDefaultMaxTokens: 0,
   loopDefaultMaxDuration: 0,
   loopStagnationThreshold: 3,
@@ -464,7 +452,6 @@ const defaultGeneral: GeneralSettings = {
   disallowedTools: [],
   mounts: [],
   openApiServers: [],
-  lspServers: [],
   skillPrompt: DEFAULT_PROMPTS.skillPrompt,
   agentPrompt: DEFAULT_PROMPTS.agentPrompt,
   gitPrompt: DEFAULT_PROMPTS.gitPrompt,
@@ -496,10 +483,10 @@ function normalizeMcpType(type?: string): 'stdio' | 'sse' | 'streamable' {
 }
 
 type BackendResult<T> = { code?: number; data?: T; message?: string };
-type RuntimeSettingsSection = 'general' | 'loop' | 'permission' | 'mounts' | 'mcp' | 'openapi' | 'lsp';
+type RuntimeSettingsSection = 'general' | 'loop' | 'permission' | 'mounts' | 'mcp' | 'openapi';
 
 const CORE_RUNTIME_SETTINGS_SECTIONS: RuntimeSettingsSection[] = ['general', 'mounts', 'mcp', 'openapi'];
-const FULL_RUNTIME_SETTINGS_SECTIONS: RuntimeSettingsSection[] = ['general', 'loop', 'permission', 'mounts', 'mcp', 'openapi', 'lsp'];
+const FULL_RUNTIME_SETTINGS_SECTIONS: RuntimeSettingsSection[] = ['general', 'loop', 'permission', 'mounts', 'mcp', 'openapi'];
 let settingsSaveQueue: Promise<void> = Promise.resolve();
 
 function backendBaseUrl(backendPort: number): string {
@@ -550,7 +537,6 @@ function mapGeneralToBackend(settings: AppSettings) {
     openApiEnabled: settings.openApiEnabled,
     bashAsyncEnabled: settings.bashAsyncEnabled,
     taskAsyncEnabled: settings.taskAsyncEnabled,
-    lspEnabled: settings.lspEnabled,
     cliPrintSimplified: settings.cliPrintSimplified,
     webAuthUser: settings.webAuthUser || null,
     webAuthPass: settings.webAuthPass || null,
@@ -605,19 +591,6 @@ function mapOpenApiToBackend(server: OpenApiServerConfig): Record<string, unknow
   return body;
 }
 
-function mapLspToBackend(server: LspServerConfig): Record<string, unknown> {
-  const body: Record<string, unknown> = {
-    name: server.name,
-    command: server.command,
-    extensions: server.extensions || [],
-    enabled: server.enabled,
-    scope: server.scope || 'user',
-  };
-  const env = compactRecord(server.env);
-  if (env) body.env = env;
-  return body;
-}
-
 async function syncNamedServers<T extends { name: string; enabled?: boolean }>(
   backendPort: number,
   basePath: string,
@@ -649,14 +622,13 @@ export const settingsService = {
   async loadRuntimeSettings(backendPort: number, sections: RuntimeSettingsSection[] = CORE_RUNTIME_SETTINGS_SECTIONS): Promise<Partial<AppSettings> | null> {
     try {
       const enabledSections = new Set(sections);
-      const [general, loop, permission, mounts, mcpServers, openApiServers, lspServers] = await Promise.all([
+      const [general, loop, permission, mounts, mcpServers, openApiServers] = await Promise.all([
         enabledSections.has('general') ? backendGet<Record<string, any>>(backendPort, '/web/settings/general') : Promise.resolve(null),
         enabledSections.has('loop') ? backendGet<Record<string, any>>(backendPort, '/web/settings/loop') : Promise.resolve(null),
         enabledSections.has('permission') ? backendGet<Record<string, any>>(backendPort, '/web/settings/permission') : Promise.resolve(null),
         enabledSections.has('mounts') ? backendGet<any[]>(backendPort, '/web/settings/mounts') : Promise.resolve(null),
         enabledSections.has('mcp') ? backendGet<any[]>(backendPort, '/web/settings/mcp/servers') : Promise.resolve(null),
         enabledSections.has('openapi') ? backendGet<any[]>(backendPort, '/web/settings/openapi/servers') : Promise.resolve(null),
-        enabledSections.has('lsp') ? backendGet<any[]>(backendPort, '/web/settings/lsp/servers') : Promise.resolve(null),
       ]);
 
       const result: Partial<AppSettings> = {};
@@ -676,7 +648,6 @@ export const settingsService = {
           openApiEnabled: general.openApiEnabled !== false,
           bashAsyncEnabled: general.bashAsyncEnabled !== false,
           taskAsyncEnabled: general.taskAsyncEnabled !== false,
-          lspEnabled: !!general.lspEnabled,
           cliPrintSimplified: general.cliPrintSimplified !== false,
           webAuthUser: general.webAuthUser || '',
           webAuthPass: general.webAuthPass || '',
@@ -732,16 +703,6 @@ export const settingsService = {
           enabled: item.enabled !== false,
         }));
       }
-      if (Array.isArray(lspServers)) {
-        result.lspServers = lspServers.map(item => ({
-          name: item.name || '',
-          command: Array.isArray(item.command) ? item.command.join(' ') : (item.command || ''),
-          extensions: Array.isArray(item.extensions) ? item.extensions.map(String) : [],
-          scope: normalizeScope(item.scope),
-          env: item.env || {},
-          enabled: item.enabled !== false,
-        }));
-      }
 
       return Object.keys(result).length > 0 ? result : null;
     } catch (err) {
@@ -779,11 +740,10 @@ export const settingsService = {
         backendPost(backendPort, '/web/settings/permission/save', { disallowedTools: settings.disallowedTools || [] }),
       ]);
 
-      const [remoteMounts, remoteMcpServers, remoteOpenApiServers, remoteLspServers] = await Promise.all([
+      const [remoteMounts, remoteMcpServers, remoteOpenApiServers] = await Promise.all([
         backendGet<any[]>(backendPort, '/web/settings/mounts'),
         backendGet<any[]>(backendPort, '/web/settings/mcp/servers'),
         backendGet<any[]>(backendPort, '/web/settings/openapi/servers'),
-        backendGet<any[]>(backendPort, '/web/settings/lsp/servers'),
       ]);
 
       const normalizeMountAlias = (alias: string) => {
@@ -821,7 +781,6 @@ export const settingsService = {
 
       await syncNamedServers(backendPort, '/web/settings/mcp/servers', remoteMcpServers || [], settings.mcpServers || [], mapMcpToBackend);
       await syncNamedServers(backendPort, '/web/settings/openapi/servers', remoteOpenApiServers || [], settings.openApiServers || [], mapOpenApiToBackend);
-      await syncNamedServers(backendPort, '/web/settings/lsp/servers', remoteLspServers || [], settings.lspServers || [], mapLspToBackend);
     } catch (err) {
       console.warn('[settingsService] 同步保存后端设置失败:', err);
     }

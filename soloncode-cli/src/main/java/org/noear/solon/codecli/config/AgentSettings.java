@@ -58,8 +58,6 @@ public class AgentSettings implements Serializable {
     private Map<String, McpServerDo> mcpServers = new LinkedHashMap<>();
     //api集
     private Map<String, ApiSourceDo> apiServers = new LinkedHashMap<>();
-    //lsp集
-    private Map<String, LspServerDo> lspServers = new LinkedHashMap<>();
     //供应商集
     private Map<String, ProviderDo> providers = new LinkedHashMap<>();
 
@@ -258,7 +256,8 @@ public class AgentSettings implements Serializable {
         List<String> legacyDisallowed = legacyDisallowedTools(oNode.get("general"));
         //旧版 general.maxTurns / autoRethink 已删（回合不限；单次上限走 --max-turns 或接口 max_turns），
         //general.compressionThresholdMessages 已删（只按 Token 比例压缩），
-        //general.subagentEnabled 已删（子代理为必选能力；只关后台并行用 taskAsyncEnabled）；绑定时忽略，保存时不再写回
+        //general.subagentEnabled 已删（子代理为必选能力；只关后台并行用 taskAsyncEnabled），
+        //general.lspEnabled 与顶层 lspServers 已删（LSP 已去掉）；绑定时忽略，保存时不再写回
         oNode.bindTo(agentSettings);
 
         // 只加不减：已经在禁用列表里的不重复加；下次保存时旧开关不再写回，迁移自然只发生一次
@@ -270,8 +269,9 @@ public class AgentSettings implements Serializable {
     }
 
     /**
-     * 旧版通用开关 general.mcpEnabled / general.lspEnabled 已并入工具权限：关过的迁成禁用对应工具。
-     * <p>只认显式的 false；没写或为 true 都是开启，与旧缺省值一致。</p>
+     * 旧版通用开关 general.mcpEnabled 已并入工具权限：关过的迁成禁用对应工具。
+     * <p>只认显式的 false；没写或为 true 都是开启，与旧缺省值一致。
+     * general.lspEnabled 不再迁移（LSP 已去掉）。</p>
      */
     static List<String> legacyDisallowedTools(ONode oGeneral) {
         List<String> tools = new ArrayList<>();
@@ -281,9 +281,6 @@ public class AgentSettings implements Serializable {
 
         if (oGeneral.hasKey("mcpEnabled") && Boolean.FALSE.equals(oGeneral.get("mcpEnabled").getBoolean())) {
             tools.add("mcp");
-        }
-        if (oGeneral.hasKey("lspEnabled") && Boolean.FALSE.equals(oGeneral.get("lspEnabled").getBoolean())) {
-            tools.add("lsp");
         }
         return tools;
     }
@@ -379,7 +376,6 @@ public class AgentSettings implements Serializable {
         replaceMap(this.mountPools, other.mountPools);
         replaceMap(this.mcpServers, other.mcpServers);
         replaceMap(this.apiServers, other.apiServers);
-        replaceMap(this.lspServers, other.lspServers);
         replaceMap(this.providers, other.providers);
         copyUserAuth(this.userAuth, other.userAuth);
     }
@@ -519,7 +515,6 @@ public class AgentSettings implements Serializable {
         node.set("mountPools", ONode.ofBean(s.mountPools));
         node.set("mcpServers", ONode.ofBean(s.mcpServers));
         node.set("apiServers", ONode.ofBean(s.apiServers));
-        node.set("lspServers", ONode.ofBean(s.lspServers));
         node.set("providers", ONode.ofBean(s.providers));
         node.set("userAuth", ONode.ofBean(s.userAuth));
         return node.toJson();
@@ -689,16 +684,6 @@ public class AgentSettings implements Serializable {
             }
         });
 
-        oNode.getOrNew("lspServers").asObject().then(map -> {
-            for (Map.Entry<String, LspServerDo> entry : lspServers.entrySet()) {
-                if (isLocalAsGlobal == false && AgentFlags.SCOPE_LOCAL.equals(entry.getValue().getScope())) {
-                    continue;
-                }
-
-                map.getOrNew(entry.getKey()).fill(entry.getValue());
-            }
-        });
-
         oNode.getOrNew("providers").asObject().then(map -> {
             for (Map.Entry<String, ProviderDo> entry : providers.entrySet()) {
                 if (isLocalAsGlobal == false && AgentFlags.SCOPE_LOCAL.equals(entry.getValue().getScope())) {
@@ -767,16 +752,6 @@ public class AgentSettings implements Serializable {
 
         oNode.getOrNew("mountPools").asObject().then(map -> {
             for (Map.Entry<String, MountDo> entry : mountPools.entrySet()) {
-                if (AgentFlags.SCOPE_LOCAL.equals(entry.getValue().getScope()) == false) {
-                    continue;
-                }
-
-                map.getOrNew(entry.getKey()).fill(entry.getValue());
-            }
-        });
-
-        oNode.getOrNew("lspServers").asObject().then(map -> {
-            for (Map.Entry<String, LspServerDo> entry : lspServers.entrySet()) {
                 if (AgentFlags.SCOPE_LOCAL.equals(entry.getValue().getScope()) == false) {
                     continue;
                 }

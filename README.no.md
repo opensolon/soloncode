@@ -82,7 +82,7 @@ Viktige funksjoner:
 * **Agent-moduser** — kjøring med godkjenning, automatisk redigering, skrivebeskyttet planlegging og kontinuerlig Goal-kjøring.
 * **Prosjektbevisste samtaler** — bilde- og filvedlegg, workspace-kontekst, nye oppgaver under kjøring og statistikk for modell, Token og tid.
 * **Pålitelige økter** — vedvarende historikk, langtidsminne, tilbakerulling, ny kjøring, sikker sletting og checkpoints.
-* **Integrerte utviklingsverktøy** — filer, editor, terminal, Git, oppgaveliste, Skills, Agents, MCP, OpenAPI, LSP og automatiseringer.
+* **Integrerte utviklingsverktøy** — filer, editor, terminal, Git, oppgaveliste, Skills, Agents, MCP, OpenAPI og automatiseringer.
 
 Når klienten kjøres fra kildekoden, må backenden startes separat:
 

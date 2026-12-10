@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * 多工作区「公用（全局）配置」同步契约测试。
  *
- * <p>Web 设置页把带 scope 的资产（模型 / 供应商 / MCP / OpenApi / LSP / 挂载等）保存进
+ * <p>Web 设置页把带 scope 的资产（模型 / 供应商 / MCP / OpenApi / 挂载等）保存进
  * global settings.json 后，其它已加载工作区不会收到通知，只能靠
  * {@link AgentSettings#reloadInPlace()} 重新读盘拉齐。本测试锁定这条底层契约：</p>
  * <ul>

@@ -11,7 +11,6 @@ import org.noear.solon.codecli.config.AgentSettings;
 import org.noear.solon.codecli.config.admin.ConfigAdminException;
 import org.noear.solon.codecli.config.admin.ConfigAdminService;
 import org.noear.solon.codecli.config.entity.ApiSourceDo;
-import org.noear.solon.codecli.config.entity.LspServerDo;
 import org.noear.solon.codecli.workspace.WorkspaceManager;
 import org.noear.solon.core.handle.Result;
 import org.noear.solon.core.util.Assert;

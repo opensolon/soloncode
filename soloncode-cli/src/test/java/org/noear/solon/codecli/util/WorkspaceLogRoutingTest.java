@@ -93,7 +93,7 @@ public class WorkspaceLogRoutingTest {
 
     /**
      * 子线程继承：logback 1.3 起 MDC 用非继承 ThreadLocal，靠继承式标记兜住
-     * （FileWatchService 轮询线程、LSP/MCP 传输线程等都属于这一类）
+     * （FileWatchService 轮询线程、MCP 传输线程等都属于这一类）
      */
     @Test
     public void childThread_inheritsWorkspace() throws Exception {

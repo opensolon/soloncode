@@ -82,7 +82,7 @@ Fonctionnalités principales :
 * **Modes Agent** — exécution avec approbation, édition automatique, planification en lecture seule et exécution Goal continue.
 * **Conversations liées au projet** — images et fichiers joints, contexte du workspace, ajout de tâches pendant l’exécution et statistiques modèle/Token/durée.
 * **Sessions fiables** — historique persistant, mémoire à long terme, retour en arrière, nouvelle exécution, suppression sûre et points de contrôle.
-* **Outils de développement intégrés** — fichiers, éditeur, terminal, Git, liste de tâches, Skills, Agents, MCP, OpenAPI, LSP et automatisations.
+* **Outils de développement intégrés** — fichiers, éditeur, terminal, Git, liste de tâches, Skills, Agents, MCP, OpenAPI et automatisations.
 
 Pour lancer le client depuis les sources, démarrez le backend séparément :
 

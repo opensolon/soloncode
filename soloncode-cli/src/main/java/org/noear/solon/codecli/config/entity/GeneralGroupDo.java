@@ -47,8 +47,8 @@ public class GeneralGroupDo implements Serializable {
 
     //是否接入 OpenAPI 服务
     private boolean openApiEnabled = true;
-    //MCP / LSP 的开关已并入工具权限（permission.disallowedTools 里的 mcp / lsp），
-    //旧配置的 mcpEnabled / lspEnabled 由 AgentSettings 加载时迁移
+    //MCP 的开关已并入工具权限（permission.disallowedTools 里的 mcp），旧配置的 mcpEnabled 由 AgentSettings 加载时迁移；
+    //LSP 已去掉，旧配置的 lspEnabled 加载时忽略
 
     //------------
 

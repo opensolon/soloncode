@@ -82,7 +82,7 @@ Vigtige funktioner:
 * **Agent-tilstande** — kørsel med godkendelse, automatisk redigering, skrivebeskyttet planlægning og vedvarende Goal-kørsel.
 * **Projektbevidste samtaler** — billed- og filvedhæftninger, workspace-kontekst, ekstra opgaver under kørsel samt model-, Token- og tidsstatistik.
 * **Pålidelige sessioner** — vedvarende historik, langtidshukommelse, tilbagerulning, genkørsel, sikker sletning og checkpoints.
-* **Integrerede udviklingsværktøjer** — filer, editor, terminal, Git, opgaveliste, Skills, Agents, MCP, OpenAPI, LSP og automatiseringer.
+* **Integrerede udviklingsværktøjer** — filer, editor, terminal, Git, opgaveliste, Skills, Agents, MCP, OpenAPI og automatiseringer.
 
 Når klienten køres fra kildekoden, skal backenden startes separat:
 

@@ -77,6 +77,13 @@
             <artifactId>solon-logging-logback</artifactId>
         </dependency>
 
+        <!-- App 启动时把 JUL 桥接到 SLF4J（原先经 solon-ai-talent-lsp 传递引入，harness 不再依赖它后显式声明） -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>jul-to-slf4j</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>org.jline</groupId>
             <artifactId>jline</artifactId>

@@ -198,7 +198,6 @@
         else if (targetTab === 'mounts' && mod('_settingsMounts')) { mod('_settingsMounts').showList(); mod('_settingsMounts').reset(); }
         else if (targetTab === 'mcp' && mod('_settingsMcp')) { mod('_settingsMcp').showList(); mod('_settingsMcp').reset(); $('#mcpToolsToolbar').hide(); }
         else if (targetTab === 'openapi' && mod('_settingsOpenapi')) { mod('_settingsOpenapi').showList(); mod('_settingsOpenapi').reset(); }
-        else if (targetTab === 'lsp' && mod('_settingsLsp')) { mod('_settingsLsp').showList(); mod('_settingsLsp').reset(); }
     }
 
     function openSettings() {
@@ -217,12 +216,11 @@
         if (mod('_settingsLlm')) mod('_settingsLlm').showList();
         if (mod('_settingsMcp')) mod('_settingsMcp').showList();
         if (mod('_settingsOpenapi')) mod('_settingsOpenapi').showList();
-        if (mod('_settingsLsp')) mod('_settingsLsp').showList();
         if (mod('_settingsAgents')) mod('_settingsAgents').showList();
         if (mod('_settingsMounts')) mod('_settingsMounts').showList();
         if (window.settingsProviders) window.settingsProviders.showList();
         $('#llmCheckResult').hide();
-        $('#llmFormActions, #mcpFormActions, #openapiFormActions, #lspFormActions, #providerFormActions').hide();
+        $('#llmFormActions, #mcpFormActions, #openapiFormActions, #providerFormActions').hide();
         if ($('#skillsSearchInput').length) {
             $('#skillsSearchInput').val('');
             $('#skillsSearchClear').hide();
@@ -300,9 +298,6 @@
         } else if (targetTab === 'openapi') {
             $('#settingsTabOpenapi').addClass('active');
             if (mod('_settingsOpenapi')) mod('_settingsOpenapi').load();
-        } else if (targetTab === 'lsp') {
-            $('#settingsTabLsp').addClass('active');
-            if (mod('_settingsLsp')) mod('_settingsLsp').load();
         }
     });
 
@@ -340,7 +335,6 @@
         else if (targetTab === 'mounts') { if (mod('_settingsMounts')) mod('_settingsMounts').load(); }
         else if (targetTab === 'mcp') { if (mod('_settingsMcp')) mod('_settingsMcp').load(); }
         else if (targetTab === 'openapi') { if (mod('_settingsOpenapi')) mod('_settingsOpenapi').load(); }
-        else if (targetTab === 'lsp') { if (mod('_settingsLsp')) mod('_settingsLsp').load(); }
     }
 
     /**
@@ -417,16 +411,13 @@
 
     // 全局打开设置 tab 入口（供 app-filer.js / 选择器「添加」按钮调用）
     // opts.view：技能 tab 的子视图（'market' 直接落到技能市场）
-    // 旧入口兼容：skin → 外观（外观已独立成 tab）、providers → 大语言模型 + 供应商子视图、lsp → 通用
+    // 旧入口兼容：skin → 外观（外观已独立成 tab）、providers → 大语言模型 + 供应商子视图
     window.openSettingsTab = function(tab, opts) {
         if (tab === 'skin') {
             tab = 'appearance';
         } else if (tab === 'providers') {
             tab = 'llm';
             pendingLlmView = 'providers';
-        } else if (tab === 'lsp') {
-            // LSP tab 已在侧边栏隐藏，深链降到通用页，避免点了没反应
-            tab = 'general';
         }
         if (tab !== 'llm') pendingLlmView = null;
         pendingSubView = (opts && opts.view) || null;

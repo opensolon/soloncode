@@ -19,7 +19,6 @@ import org.noear.snack4.ONode;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.codecli.config.AgentSettings;
 import org.noear.solon.codecli.config.entity.ApiSourceDo;
-import org.noear.solon.codecli.config.entity.LspServerDo;
 import org.noear.solon.codecli.config.entity.McpServerDo;
 import org.noear.solon.codecli.config.entity.ModelDo;
 import org.noear.solon.codecli.config.entity.MountDo;
@@ -66,7 +65,6 @@ public final class SettingsSync {
         public final Map<String, ModelDo> models;
         public final Map<String, McpServerDo> mcpServers;
         public final Map<String, ApiSourceDo> apiServers;
-        public final Map<String, LspServerDo> lspServers;
         public final Map<String, MountDo> mountPools;
         public final List<String> disallowedSkills;
 
@@ -75,7 +73,6 @@ public final class SettingsSync {
             this.models = new LinkedHashMap<>(settings.getModels());
             this.mcpServers = new LinkedHashMap<>(settings.getMcpServers());
             this.apiServers = new LinkedHashMap<>(settings.getApiServers());
-            this.lspServers = new LinkedHashMap<>(settings.getLspServers());
             this.mountPools = new LinkedHashMap<>(settings.getMountPools());
             this.disallowedSkills = new ArrayList<>(settings.getPermission().getDisallowedSkills());
         }

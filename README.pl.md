@@ -82,7 +82,7 @@ Najważniejsze funkcje:
 * **Tryby Agenta** — wykonywanie z zatwierdzeniem, automatyczna edycja, planowanie tylko do odczytu i ciągłe wykonywanie Goal.
 * **Rozmowy powiązane z projektem** — obrazy i pliki, kontekst workspace, dodawanie zadań w trakcie pracy oraz statystyki modelu, Tokenów i czasu.
 * **Niezawodne sesje** — trwała historia, pamięć długoterminowa, cofanie, ponawianie, bezpieczne usuwanie i punkty kontrolne.
-* **Zintegrowane narzędzia programistyczne** — pliki, edytor, terminal, Git, lista zadań, Skills, Agents, MCP, OpenAPI, LSP i automatyzacje.
+* **Zintegrowane narzędzia programistyczne** — pliki, edytor, terminal, Git, lista zadań, Skills, Agents, MCP, OpenAPI i automatyzacje.
 
 Przy uruchamianiu ze źródeł backend należy uruchomić osobno:
 

@@ -392,13 +392,13 @@ public class AgentSettingsReloadTest {
     }
 
     @Test
-    @DisplayName("旧版 mcpEnabled / lspEnabled=false 迁成禁用 mcp / lsp（只加不减、不重复）")
+    @DisplayName("旧版 mcpEnabled=false 迁成禁用 mcp（只加不减、不重复）；lspEnabled 已去掉，不再迁移")
     void legacyFeatureSwitches_migrateToDisallowedTools() throws Exception {
         Path settingsDir = tempHome.resolve(".soloncode");
         Files.createDirectories(settingsDir);
         Files.write(settingsDir.resolve("settings.json"), (
                 "{ \"general\": { \"mcpEnabled\": false, \"lspEnabled\": false },"
-                        + " \"permission\": { \"disallowedTools\": [\"bash\", \"lsp\"] } }"
+                        + " \"permission\": { \"disallowedTools\": [\"bash\", \"mcp\"] } }"
         ).getBytes(StandardCharsets.UTF_8));
 
         AgentSettings settings = new AgentSettings();
@@ -406,9 +406,9 @@ public class AgentSettingsReloadTest {
 
         List<String> disallowed = settings.getPermission().getDisallowedTools();
         assertTrue(disallowed.contains("bash"));
-        assertTrue(disallowed.contains("mcp"));
-        assertEquals(1, disallowed.stream().filter("lsp"::equals).count());
-        assertEquals(3, disallowed.size());
+        assertEquals(1, disallowed.stream().filter("mcp"::equals).count());
+        assertFalse(disallowed.contains("lsp"));
+        assertEquals(2, disallowed.size());
     }
 
     @Test
@@ -425,12 +425,14 @@ public class AgentSettingsReloadTest {
     }
 
     @Test
-    @DisplayName("迁移后保存不再写回旧开关，禁用项留在工具权限里")
+    @DisplayName("迁移后保存不再写回旧开关，禁用项留在工具权限里；旧的 lspEnabled / lspServers 一并丢弃")
     void legacyFeatureSwitches_notWrittenBack() throws Exception {
         Path settingsDir = tempHome.resolve(".soloncode");
         Files.createDirectories(settingsDir);
         Path file = settingsDir.resolve("settings.json");
-        Files.write(file, "{ \"general\": { \"lspEnabled\": false } }".getBytes(StandardCharsets.UTF_8));
+        Files.write(file, ("{ \"general\": { \"mcpEnabled\": false, \"lspEnabled\": false },"
+                + " \"lspServers\": { \"java\": { \"command\": [\"jdtls\"], \"extensions\": [\".java\"] } } }")
+                .getBytes(StandardCharsets.UTF_8));
 
         AgentSettings settings = new AgentSettings();
         settings.reloadInPlace();
@@ -439,11 +441,13 @@ public class AgentSettingsReloadTest {
         String saved = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         assertFalse(saved.contains("lspEnabled"));
         assertFalse(saved.contains("mcpEnabled"));
+        assertFalse(saved.contains("lspServers"));
+        assertFalse(saved.contains("jdtls"));
 
         AgentSettings reloaded = new AgentSettings();
         reloaded.reloadInPlace();
-        assertTrue(reloaded.getPermission().getDisallowedTools().contains("lsp"));
-        assertFalse(reloaded.getPermission().getDisallowedTools().contains("mcp"));
+        assertTrue(reloaded.getPermission().getDisallowedTools().contains("mcp"));
+        assertFalse(reloaded.getPermission().getDisallowedTools().contains("lsp"));
     }
 
     private static void deleteRecursively(Path root) throws Exception {

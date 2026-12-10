@@ -106,7 +106,7 @@ public class Configurator {
     @Bean
     public HarnessEngine agentRuntime(AgentSettings settings, SessionManager sessionManager, WorkspaceManager workspaceManager) {
         // 复用默认工作区 engine：引擎构建逻辑已收敛到 WorkspaceManager.createWorkspaceContext，
-        // 禁止再维护第二份 200 行构建代码（同一 user.dir 双 engine 会导致内存/MCP/LSP 子进程翻倍）。
+        // 禁止再维护第二份 200 行构建代码（同一 user.dir 双 engine 会导致内存/MCP 子进程翻倍）。
         // 语义对齐：默认工作区 wsSettings 即注入的 settings；SessionManager(workspace) 与无参构造
         // 均指向 AgentFlags.getUserDir()；命令注册/LoopExtension/GoalExtension 完全一致。
         workspaceManager.initDefaultWorkspace();
@@ -323,7 +323,6 @@ public class Configurator {
 
         addWebBean(new McpSettingsController(workspaceManager));
         addWebBean(new OpenapiSettingsController(workspaceManager));
-        addWebBean(new LspSettingsController(workspaceManager));
         addWebBean(new ProfileSettingsController(workspaceManager));
 
         addWebBean(new MemoryController(agentRuntime));

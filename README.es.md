@@ -82,7 +82,7 @@ Funciones destacadas:
 * **Modos de Agent** — ejecución con aprobación, edición automática, planificación de solo lectura y ejecución Goal continua.
 * **Conversaciones vinculadas al proyecto** — imágenes y archivos adjuntos, contexto del workspace, tareas adicionales durante la ejecución y estadísticas de modelo, Token y tiempo.
 * **Sesiones fiables** — historial persistente, memoria a largo plazo, retroceso, repetición, eliminación segura y puntos de control.
-* **Herramientas de desarrollo integradas** — archivos, editor, terminal, Git, lista de tareas, Skills, Agents, MCP, OpenAPI, LSP y automatizaciones.
+* **Herramientas de desarrollo integradas** — archivos, editor, terminal, Git, lista de tareas, Skills, Agents, MCP, OpenAPI y automatizaciones.
 
 Para ejecutar el cliente desde el código fuente, inicia el backend por separado:
 

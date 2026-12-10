@@ -2470,7 +2470,7 @@ fn frontend_path(path: &Path) -> String {
 }
 
 const AGENT_ALLOWED_TOOL_IDS: &[&str] = &[
-    "read", "write", "edit", "bash", "codesearch", "websearch", "webfetch", "lsp", "mcp", "restapi",
+    "read", "write", "edit", "bash", "codesearch", "websearch", "webfetch", "mcp", "restapi",
 ];
 
 fn parse_agent_frontmatter_scalar(value: &str) -> String {
