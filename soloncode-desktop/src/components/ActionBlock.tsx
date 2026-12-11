@@ -78,7 +78,8 @@ function extractToolTarget(toolName?: string, args?: Record<string, unknown>): T
   if (normalizedToolName.includes('webfetch') && url) {
     return { kind: 'url', value: url };
   }
-  if (normalizedToolName.includes('skillread') && name) {
+  // 技能工具：4.3.0 起为 skill（旧会话里仍可能是 skillread）
+  if ((normalizedToolName === 'skill' || normalizedToolName.includes('skillread')) && name) {
     return { kind: 'text', value: name };
   }
   if (url) {
