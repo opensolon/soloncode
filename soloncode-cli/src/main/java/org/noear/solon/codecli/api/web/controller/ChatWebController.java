@@ -23,6 +23,7 @@ import org.noear.solon.ai.harness.agent.AgentDefinition;
 import org.noear.solon.ai.harness.command.Command;
 import org.noear.solon.ai.i18n.AiI18n;
 import org.noear.solon.ai.mount.catalog.SkillDescriptor;
+import org.noear.solon.ai.talents.cli.SkillTalent;
 import org.noear.solon.annotation.Get;
 import org.noear.solon.annotation.Mapping;
 import org.noear.solon.annotation.Post;
@@ -455,13 +456,12 @@ public class ChatWebController extends AbstractWebController {
             data.add(item);
         }
 
-        Set<String> added = new HashSet<>();
+        // 每个技能一条（原来按短名去重，同名的第二个在 $ 菜单里选不到）。
+        // name 仍是短名（技能市场按它标「已安装」，禁用的也算已安装）；$ 补全插入 ref 并跳过 enabled=false 的：
+        // ref 与技能清单同口径（短名唯一时写短名，重名时写完整标识），照抄给 skill 工具就能加载
         for (SkillDescriptor skill : currentEngine.getSkills()) {
-            if (added.contains(skill.getName())) {
-                continue;
-            } else {
-                added.add(skill.getName());
-            }
+            boolean enabled = currentEngine.getSkillCatalog().isAllowed(skill);
+            String ref = SkillTalent.referenceName(currentEngine.getSkillCatalog(), skill);
 
             String desc = skill.getDescription();
             if (desc != null) {
@@ -475,8 +475,10 @@ public class ChatWebController extends AbstractWebController {
                 }
             }
 
-            Map<String, String> item = new LinkedHashMap<>();
+            Map<String, Object> item = new LinkedHashMap<>();
             item.put("name", skill.getName());
+            item.put("ref", ref);
+            item.put("enabled", enabled);
             item.put("description", desc);
             String skillId = skill.getId();
             int slash = skillId.indexOf('/');

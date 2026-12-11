@@ -205,7 +205,7 @@
   "general.features.openapiName": "OpenAPI Gateway",
   "general.features.taskAsyncDesc": "When on, the main agent can run multiple subagent tasks in parallel in the background, then collect their results or stop them; when off, it can only delegate one task at a time synchronously, which reduces context usage",
   "general.features.skillAutoName": "Skill auto-discovery",
-  "general.features.skillAutoDesc": "When off, only skills selected in the input skill picker or declared by the agent are offered to the model; with no selection, no skill list is loaded, saving context. Applies to all entry points: those without a skill picker (terminal, IM, etc.) can only use skills declared by the agent",
+  "general.features.skillAutoDesc": "When off, the skill list given to the model only includes skills selected in the input box skill picker or declared by the agent; with nothing selected no list is sent, saving context. Skills you name with $skill-name always work. Applies to all entry points.",
   "general.features.taskAsyncName": "Task async (background subagent tasks)",
   "general.features.title": "Feature Toggles",
   "general.language.subTitle": "Language",

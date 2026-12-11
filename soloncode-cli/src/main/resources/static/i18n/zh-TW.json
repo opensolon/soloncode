@@ -204,7 +204,7 @@
   "general.features.openapiName": "OpenAPI 介面網關",
   "general.features.taskAsyncDesc": "開啟後主代理可將多個子代理任務放到背景並行執行，之後統一收回結果或停止任務；關閉後只能逐個同步委派，可減少上下文消耗",
   "general.features.skillAutoName": "Skill 技能自動發現",
-  "general.features.skillAutoDesc": "關閉後，只有在輸入框技能選擇器中選中或智能體宣告的技能才會提供給模型；未選擇時不載入技能清單，可節省上下文。對所有入口生效：終端、IM 等沒有技能選擇器的入口只能使用智能體宣告的技能",
+  "general.features.skillAutoDesc": "關閉後，技能清單只列出輸入框技能選擇器中選中或智能體宣告的技能；未選擇時不列清單，可節省上下文。用 $技能名 點名的技能始終有效。對所有入口生效。",
   "general.features.taskAsyncName": "Task 子代理任務非同步機制",
   "general.features.title": "功能開關",
   "general.language.subTitle": "語言",

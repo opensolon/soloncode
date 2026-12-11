@@ -63,7 +63,7 @@ public class SkillDiscoveryEnabledSettingsTest {
     }
 
     @Test
-    @DisplayName("引擎：关闭后未选择时不提供技能，再打开恢复（热切换）")
+    @DisplayName("引擎：关闭后未选择时不列清单（技能工具与 $ 点名仍有效），再打开恢复（热切换）")
     void engineSwitch() throws Exception {
         Path workspace = Files.createDirectories(tempDir.resolve("ws"));
         Path skills = Files.createDirectories(tempDir.resolve("skills"));
@@ -89,7 +89,10 @@ public class SkillDiscoveryEnabledSettingsTest {
 
         engine.setSkillDiscoveryEnabled(false);
         assertNull(talent.getInstruction(prompt), "关闭后未选择时不出现技能清单");
-        assertNull(talent.getTools(prompt), "关闭后未选择时不出现技能工具");
+        assertNotNull(talent.getTools(prompt), "关闭的是发现：技能工具仍在，用户点名的技能能加载");
+        String mentioned = talent.getInstruction(Prompt.of("用 $demo-skill 处理"));
+        assertNotNull(mentioned, "用户用 $ 点名的技能始终有效");
+        assertTrue(mentioned.contains("`demo-skill`") && mentioned.contains("<available_skills>") == false, mentioned);
 
         engine.setSkillDiscoveryEnabled(true);
         assertNotNull(talent.getInstruction(prompt), "重新打开后恢复");

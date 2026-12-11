@@ -202,7 +202,7 @@
   "general.features.openapiName": "Brama interfejsów OpenAPI",
   "general.features.taskAsyncDesc": "Po włączeniu główny agent może uruchamiać wiele zadań subagentów równolegle w tle, a potem zbierać ich wyniki lub je zatrzymywać; po wyłączeniu deleguje tylko jedno zadanie naraz synchronicznie, co zmniejsza zużycie kontekstu",
   "general.features.skillAutoName": "Automatyczne wykrywanie umiejętności",
-  "general.features.skillAutoDesc": "Po wyłączeniu model otrzymuje tylko umiejętności wybrane w selektorze pola wprowadzania lub zadeklarowane przez agenta; bez wyboru lista umiejętności nie jest ładowana, co oszczędza kontekst. Dotyczy wszystkich punktów wejścia: tam, gdzie nie ma selektora umiejętności (terminal, komunikatory itp.), dostępne są tylko umiejętności zadeklarowane przez agenta",
+  "general.features.skillAutoDesc": "Po wyłączeniu lista umiejętności dla modelu obejmuje tylko umiejętności wybrane w selektorze pola wprowadzania lub zadeklarowane przez agenta; bez wyboru lista nie jest wysyłana, co oszczędza kontekst. Umiejętności wskazane przez $nazwa-umiejętności działają zawsze. Dotyczy wszystkich punktów wejścia.",
   "general.features.taskAsyncName": "Task asynchroniczny (zadania subagentów w tle)",
   "general.features.title": "Przełączniki funkcji",
   "general.language.subTitle": "Język",

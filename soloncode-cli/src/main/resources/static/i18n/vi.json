@@ -204,7 +204,7 @@
   "general.features.openapiName": "Cổng giao diện OpenAPI",
   "general.features.taskAsyncDesc": "Khi bật, tác tử chính có thể chạy song song nhiều tác vụ của tác tử con ở nền, sau đó thu kết quả hoặc dừng chúng; khi tắt, chỉ có thể ủy thác từng tác vụ một cách đồng bộ, giúp giảm tiêu thụ ngữ cảnh",
   "general.features.skillAutoName": "Tự động phát hiện kỹ năng",
-  "general.features.skillAutoDesc": "Khi tắt, chỉ các kỹ năng được chọn trong bộ chọn kỹ năng ở ô nhập hoặc do tác tử khai báo mới được cung cấp cho mô hình; khi không chọn sẽ không tải danh sách kỹ năng, giúp tiết kiệm ngữ cảnh. Áp dụng cho mọi lối vào: những lối vào không có bộ chọn kỹ năng (terminal, IM, v.v.) chỉ dùng được kỹ năng do tác tử khai báo",
+  "general.features.skillAutoDesc": "Khi tắt, danh sách kỹ năng gửi cho mô hình chỉ gồm các kỹ năng được chọn trong bộ chọn của ô nhập hoặc do tác tử khai báo; không chọn gì thì không gửi danh sách, giúp tiết kiệm ngữ cảnh. Kỹ năng bạn gọi bằng $tên-kỹ-năng luôn hoạt động. Áp dụng cho mọi điểm vào.",
   "general.features.taskAsyncName": "Cơ chế Task bất đồng bộ (tác vụ tác tử con chạy nền)",
   "general.features.title": "Công tắc tính năng",
   "general.language.subTitle": "Ngôn ngữ",

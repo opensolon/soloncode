@@ -6,6 +6,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,6 +55,26 @@ public class InputCompletionWebContractTest {
                 "@ 与 $ 按钮应在当前光标边界插入触发符");
         assertFalse(javascript.contains("textBefore + prefix + ' ' + textAfter"),
                 "触发符后不能预插空格，否则补全面板无法继续过滤名称");
+    }
+
+    @Test
+    void skillCompletionInsertsCatalogReferenceAndSkipsDisabled() throws IOException {
+        String javascript = resourceText("/static/js/app-history.js");
+        String controller = new String(Files.readAllBytes(Paths.get(
+                "src/main/java/org/noear/solon/codecli/api/web/controller/ChatWebController.java")),
+                StandardCharsets.UTF_8);
+
+        // 后端：每个技能一条，ref 与技能清单同口径（重名时是完整标识），name 保持短名给技能市场标「已安装」
+        assertTrue(controller.contains("SkillTalent.referenceName(currentEngine.getSkillCatalog(), skill)"),
+                "$ 补全的名字要与技能清单同口径");
+        assertTrue(controller.contains("item.put(\"ref\", ref)") && controller.contains("item.put(\"enabled\", enabled)"));
+        assertTrue(controller.contains("item.put(\"name\", skill.getName())"), "技能市场按短名标已安装");
+        assertFalse(controller.contains("added.contains(skill.getName())"), "不再按短名去重（同名的第二个选不到）");
+
+        // 前端：禁用的不出现，显示与插入用 ref
+        assertTrue(javascript.contains("if (filterType === 'skill' && cmd.enabled === false) continue;"));
+        assertTrue(javascript.contains("replaceCompletionToken(inputEl.value, currentContext, completionName(cmd))"));
+        assertTrue(javascript.contains("(cmd && cmd.type === 'skill' && cmd.ref) ? cmd.ref : cmd.name"));
     }
 
     @Test

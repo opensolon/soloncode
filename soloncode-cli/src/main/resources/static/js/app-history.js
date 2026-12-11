@@ -1069,6 +1069,11 @@ function findCompletionToken(value, cursorPos) {
     };
 }
 
+/** 补全要插入的名字：技能用 ref（与技能清单同口径，短名重名时是完整标识），其余用 name */
+function completionName(cmd) {
+    return (cmd && cmd.type === 'skill' && cmd.ref) ? cmd.ref : cmd.name;
+}
+
 function replaceCompletionToken(value, context, name) {
     if (!context || context.start < 0 || context.end < context.start) return null;
     var val = value || '';
@@ -1131,11 +1136,14 @@ function showCmdComplete(inputEl, completeEl, tokenContext) {
         var cmd = commandList[i];
         // Filter by type based on trigger
         if (cmd.type !== filterType) continue;
-        if (cmd.name.toLowerCase().indexOf(query) === 0 || query.length === 0) {
+        // 技能：已禁用的不出现；显示与插入用 ref（与技能清单同口径，重名时是完整标识）
+        if (filterType === 'skill' && cmd.enabled === false) continue;
+        var label = completionName(cmd);
+        if (label.toLowerCase().indexOf(query) === 0 || cmd.name.toLowerCase().indexOf(query) === 0 || query.length === 0) {
             cmdVisibleItems.push(cmd);
             var nameClass = (trigger === '@') ? 'cmd-name subagent' : (trigger === '$') ? 'cmd-name skill' : 'cmd-name';
             html += '<div class="cmd-complete-item" data-index="' + (cmdVisibleItems.length - 1) + '" data-base-index="' + (cmdVisibleItems.length - 1) + '">'
-                + '<span class="' + nameClass + '">' + escapeHtml(trigger + cmd.name) + '</span>'
+                + '<span class="' + nameClass + '">' + escapeHtml(trigger + label) + '</span>'
                 + '<span class="cmd-desc">' + escapeHtml(cmd.description || '') + '</span>'
                 + '</div>';
         }
@@ -1216,7 +1224,7 @@ function applyCmdSelection(inputEl, completeEl) {
         }
 
         var cmd = cmdVisibleItems[cmdActiveIndex];
-        var result = replaceCompletionToken(inputEl.value, currentContext, cmd.name);
+        var result = replaceCompletionToken(inputEl.value, currentContext, completionName(cmd));
         if (result) {
             inputEl.value = result.value;
             inputEl.setSelectionRange(result.cursor, result.cursor);

@@ -24,6 +24,7 @@ import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.agent.AgentDefinition;
 import org.noear.solon.ai.harness.command.Command;
 import org.noear.solon.ai.mount.catalog.SkillDescriptor;
+import org.noear.solon.ai.talents.cli.SkillTalent;
 
 import java.util.HashSet;
 import java.util.List;
@@ -86,11 +87,14 @@ public class CliCompleter implements Completer {
             Set<String> added = new HashSet<>();
             String prefix = line.word().substring(1).toLowerCase();
             for (SkillDescriptor skill : engine.getSkills()) {
-                if (skill.getName().startsWith(prefix)) {
-                    if (added.contains(skill.getName())) {
+                // 已禁用的不出现（选了也加载不了）；插入的名字与技能清单同口径：短名唯一时写短名，重名时写完整标识
+                if (engine.getSkillCatalog().isAllowed(skill) == false) {
+                    continue;
+                }
+                String ref = SkillTalent.referenceName(engine.getSkillCatalog(), skill);
+                if (skill.getName().startsWith(prefix) || ref.startsWith(prefix)) {
+                    if (added.add(ref) == false) {
                         continue;
-                    } else {
-                        added.add(skill.getName());
                     }
 
                     // 构建补全提示：description + argument-hint
@@ -106,7 +110,7 @@ public class CliCompleter implements Completer {
                         }
                     }
 
-                    candidates.add(new Candidate("$" + skill.getName(), "$" + skill.getName() + "  " + desc, null, null, null, null, true));
+                    candidates.add(new Candidate("$" + ref, "$" + ref + "  " + desc, null, null, null, null, true));
                 }
             }
         }

@@ -202,7 +202,7 @@
   "general.features.openapiName": "Gateway OpenAPI",
   "general.features.taskAsyncDesc": "Ativado, o agente principal pode executar várias tarefas de subagentes em paralelo em segundo plano e depois coletar os resultados ou interrompê-las; desativado, só pode delegar uma tarefa por vez de forma síncrona, o que reduz o consumo de contexto",
   "general.features.skillAutoName": "Descoberta automática de habilidades",
-  "general.features.skillAutoDesc": "Quando desativado, apenas as habilidades selecionadas no seletor da caixa de entrada ou declaradas pelo agente são oferecidas ao modelo; sem seleção, a lista de habilidades não é carregada, economizando contexto. Vale para todos os pontos de entrada: os que não têm seletor de habilidades (terminal, mensageiros etc.) só podem usar as habilidades declaradas pelo agente",
+  "general.features.skillAutoDesc": "Quando desativado, a lista de habilidades enviada ao modelo inclui apenas as selecionadas no seletor da caixa de entrada ou declaradas pelo agente; sem seleção nenhuma lista é enviada, economizando contexto. Habilidades citadas com $nome-da-habilidade sempre funcionam. Vale para todos os pontos de entrada.",
   "general.features.taskAsyncName": "Task assíncrono (tarefas de subagentes em segundo plano)",
   "general.features.title": "Interruptores de Recursos",
   "general.language.subTitle": "Idioma",

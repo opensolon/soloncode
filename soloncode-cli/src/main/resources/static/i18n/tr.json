@@ -202,7 +202,7 @@
   "general.features.openapiName": "OpenAPI Ağ Geçidi",
   "general.features.taskAsyncDesc": "Açıkken ana ajan birden çok alt ajan görevini arka planda paralel çalıştırabilir, sonra sonuçlarını toplayabilir veya durdurabilir; kapalıyken görevleri yalnızca tek tek eşzamanlı olarak devreder, bu da bağlam kullanımını azaltır",
   "general.features.skillAutoName": "Beceri otomatik keşfi",
-  "general.features.skillAutoDesc": "Kapatıldığında modele yalnızca giriş kutusundaki beceri seçicide seçilen veya ajanın bildirdiği beceriler sunulur; seçim yoksa beceri listesi yüklenmez ve bağlam tasarrufu sağlanır. Tüm giriş noktalarında geçerlidir: beceri seçicisi olmayan giriş noktaları (terminal, mesajlaşma vb.) yalnızca ajanın bildirdiği becerileri kullanabilir",
+  "general.features.skillAutoDesc": "Kapatıldığında modele gönderilen beceri listesi yalnızca giriş kutusundaki beceri seçicide seçilen veya ajanın bildirdiği becerileri içerir; seçim yoksa liste gönderilmez ve bağlam tasarrufu sağlanır. $beceri-adı ile andığınız beceriler her zaman çalışır. Tüm giriş noktalarında geçerlidir.",
   "general.features.taskAsyncName": "Task eşzamansız (arka plan alt ajan görevleri)",
   "general.features.title": "Özellik Anahtarları",
   "general.language.subTitle": "Dil",

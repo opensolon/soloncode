@@ -202,7 +202,7 @@
   "general.features.openapiName": "Gateway interfacce OpenAPI",
   "general.features.taskAsyncDesc": "Se attivo, l'agente principale può eseguire più attività dei sotto-agenti in parallelo in background e poi raccoglierne i risultati o fermarle; se disattivo, può delegare solo un'attività alla volta in modo sincrono, riducendo il consumo di contesto",
   "general.features.skillAutoName": "Rilevamento automatico delle competenze",
-  "general.features.skillAutoDesc": "Se disattivato, al modello vengono offerte solo le competenze selezionate nel selettore della casella di input o dichiarate dall'agente; senza selezione non viene caricato l'elenco delle competenze, risparmiando contesto. Vale per tutti i punti di accesso: quelli senza selettore di competenze (terminale, messaggistica, ecc.) possono usare solo le competenze dichiarate dall'agente",
+  "general.features.skillAutoDesc": "Se disattivato, l'elenco di competenze inviato al modello include solo quelle selezionate nel selettore della casella di input o dichiarate dall'agente; senza selezione non viene inviato alcun elenco, risparmiando contesto. Le competenze indicate con $nome-competenza funzionano sempre. Vale per tutti i punti di accesso.",
   "general.features.taskAsyncName": "Task asincrono (attività dei sotto-agenti in background)",
   "general.features.title": "Interruttori funzionalità",
   "general.language.subTitle": "Lingua",

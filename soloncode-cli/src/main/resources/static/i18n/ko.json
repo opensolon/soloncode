@@ -202,7 +202,7 @@
   "general.features.openapiName": "OpenAPI 인터페이스 게이트웨이",
   "general.features.taskAsyncDesc": "켜면 메인 에이전트가 여러 하위 에이전트 작업을 백그라운드에서 병렬로 실행한 뒤 결과를 한꺼번에 받거나 중지할 수 있습니다. 끄면 하나씩 동기적으로만 위임하며 컨텍스트 사용량이 줄어듭니다",
   "general.features.skillAutoName": "스킬 자동 검색",
-  "general.features.skillAutoDesc": "끄면 입력창 스킬 선택기에서 선택했거나 에이전트가 선언한 스킬만 모델에 제공합니다. 선택하지 않으면 스킬 목록을 불러오지 않아 컨텍스트를 절약합니다. 모든 진입점에 적용됩니다: 스킬 선택기가 없는 진입점(터미널, IM 등)은 에이전트가 선언한 스킬만 사용할 수 있습니다",
+  "general.features.skillAutoDesc": "끄면 모델에 보내는 스킬 목록에 입력창 스킬 선택기에서 선택했거나 에이전트가 선언한 스킬만 포함됩니다. 아무것도 선택하지 않으면 목록을 보내지 않아 컨텍스트를 절약합니다. $스킬이름으로 지정한 스킬은 항상 사용할 수 있습니다. 모든 진입점에 적용됩니다.",
   "general.features.taskAsyncName": "Task 하위 에이전트 작업 비동기 메커니즘",
   "general.features.title": "기능 스위치",
   "general.language.subTitle": "언어",

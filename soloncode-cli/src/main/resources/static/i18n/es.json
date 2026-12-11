@@ -202,7 +202,7 @@
   "general.features.openapiName": "Puerta de enlace OpenAPI",
   "general.features.taskAsyncDesc": "Activado, el agente principal puede ejecutar varias tareas de subagentes en paralelo en segundo plano y luego recoger sus resultados o detenerlas; desactivado, solo puede delegar una tarea a la vez de forma síncrona, lo que reduce el consumo de contexto",
   "general.features.skillAutoName": "Descubrimiento automático de habilidades",
-  "general.features.skillAutoDesc": "Si se desactiva, solo se ofrecen al modelo las habilidades seleccionadas en el selector del cuadro de entrada o declaradas por el agente; sin selección no se carga la lista de habilidades, ahorrando contexto. Se aplica a todos los puntos de entrada: los que no tienen selector de habilidades (terminal, mensajería, etc.) solo pueden usar las habilidades declaradas por el agente",
+  "general.features.skillAutoDesc": "Si se desactiva, la lista de habilidades enviada al modelo solo incluye las seleccionadas en el selector del cuadro de entrada o declaradas por el agente; sin selección no se envía lista, lo que ahorra contexto. Las habilidades que nombras con $nombre-de-habilidad siempre funcionan. Se aplica a todos los puntos de entrada.",
   "general.features.taskAsyncName": "Task asíncrono (tareas de subagentes en segundo plano)",
   "general.features.title": "Interruptores de funciones",
   "general.language.subTitle": "Idioma",

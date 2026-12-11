@@ -202,7 +202,7 @@
   "general.features.openapiName": "OpenAPI-Gateway",
   "general.features.taskAsyncDesc": "Wenn aktiv, kann der Hauptagent mehrere Subagent-Aufgaben parallel im Hintergrund ausführen und deren Ergebnisse später einsammeln oder sie stoppen; wenn deaktiviert, wird nur eine Aufgabe nach der anderen synchron delegiert, was den Kontextverbrauch senkt",
   "general.features.skillAutoName": "Automatische Erkennung von Fähigkeiten",
-  "general.features.skillAutoDesc": "Wenn deaktiviert, erhält das Modell nur Fähigkeiten, die in der Fähigkeiten-Auswahl des Eingabefelds gewählt oder vom Agenten deklariert wurden; ohne Auswahl wird keine Fähigkeitenliste geladen, was Kontext spart. Gilt für alle Zugänge: Zugänge ohne Fähigkeiten-Auswahl (Terminal, IM usw.) können nur vom Agenten deklarierte Fähigkeiten nutzen",
+  "general.features.skillAutoDesc": "Wenn deaktiviert, enthält die Skill-Liste für das Modell nur Skills, die in der Skill-Auswahl des Eingabefelds gewählt oder vom Agenten deklariert wurden; ohne Auswahl wird keine Liste gesendet, was Kontext spart. Mit $Skill-Name genannte Skills funktionieren immer. Gilt für alle Einstiegspunkte.",
   "general.features.taskAsyncName": "Task asynchron (Subagent-Aufgaben im Hintergrund)",
   "general.features.title": "Funktionsschalter",
   "general.language.subTitle": "Sprache",

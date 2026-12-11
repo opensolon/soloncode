@@ -202,7 +202,7 @@
   "general.features.openapiName": "OpenAPI ゲートウェイ",
   "general.features.taskAsyncDesc": "オンにすると、メインエージェントは複数のサブエージェントタスクをバックグラウンドで並行実行し、後でまとめて結果を回収したり停止したりできます。オフにすると 1 つずつ同期で委任するだけになり、コンテキスト消費を抑えられます",
   "general.features.skillAutoName": "スキル自動検出",
-  "general.features.skillAutoDesc": "オフにすると、入力欄のスキル選択で選んだスキル、またはエージェントが宣言したスキルのみをモデルに提供します。未選択時はスキル一覧を読み込まず、コンテキストを節約できます。すべての入口に適用されます：スキル選択のない入口（ターミナル、IM など）ではエージェントが宣言したスキルのみ使用できます",
+  "general.features.skillAutoDesc": "オフにすると、モデルに渡すスキル一覧は入力欄のスキル選択で選んだスキル、またはエージェントが宣言したスキルだけになります。何も選んでいなければ一覧を送らず、コンテキストを節約します。$スキル名 で指名したスキルは常に有効です。すべての入口に適用されます。",
   "general.features.taskAsyncName": "Task サブエージェントタスク非同期機能",
   "general.features.title": "機能トグル",
   "general.language.subTitle": "言語",

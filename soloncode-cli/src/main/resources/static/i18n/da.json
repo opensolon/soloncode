@@ -202,7 +202,7 @@
   "general.features.openapiName": "OpenAPI-gateway",
   "general.features.taskAsyncDesc": "Når slået til, kan hovedagenten køre flere underagentopgaver parallelt i baggrunden og senere hente resultaterne eller stoppe dem; når slået fra, uddelegeres kun én opgave ad gangen synkront, hvilket reducerer kontekstforbruget",
   "general.features.skillAutoName": "Automatisk registrering af færdigheder",
-  "general.features.skillAutoDesc": "Når den er slået fra, får modellen kun færdigheder, der er valgt i inputfeltets færdighedsvælger eller erklæret af agenten; uden valg indlæses ingen færdighedsliste, hvilket sparer kontekst. Gælder alle indgange: indgange uden færdighedsvælger (terminal, IM osv.) kan kun bruge færdigheder erklæret af agenten",
+  "general.features.skillAutoDesc": "Når den er slået fra, indeholder færdighedslisten til modellen kun færdigheder valgt i inputfeltets vælger eller erklæret af agenten; uden valg sendes ingen liste, hvilket sparer kontekst. Færdigheder du nævner med $færdighedsnavn virker altid. Gælder for alle indgange.",
   "general.features.taskAsyncName": "Asynkron Task (underagentopgaver i baggrunden)",
   "general.features.title": "Funktionskontakter",
   "general.language.subTitle": "Sprog",

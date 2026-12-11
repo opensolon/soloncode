@@ -202,7 +202,7 @@
   "general.features.openapiName": "OpenAPI pristupnik za sučelja",
   "general.features.taskAsyncDesc": "Kada je uključeno, glavni agent može pokrenuti više zadataka podagenata paralelno u pozadini, a zatim prikupiti rezultate ili ih zaustaviti; kada je isključeno, zadaci se delegiraju samo jedan po jedan sinhrono, što smanjuje potrošnju konteksta",
   "general.features.skillAutoName": "Automatsko otkrivanje vještina",
-  "general.features.skillAutoDesc": "Kada je isključeno, modelu se nude samo vještine odabrane u biraču vještina polja za unos ili koje je agent deklarisao; bez odabira lista vještina se ne učitava, čime se štedi kontekst. Važi za sve ulazne tačke: one bez birača vještina (terminal, IM itd.) mogu koristiti samo vještine koje je agent deklarisao",
+  "general.features.skillAutoDesc": "Kada je isključeno, lista vještina za model sadrži samo vještine odabrane u biraču polja za unos ili koje je agent deklarisao; bez odabira lista se ne šalje, što štedi kontekst. Vještine navedene sa $ime-vještine uvijek rade. Važi za sve ulazne tačke.",
   "general.features.taskAsyncName": "Task asinhrono (pozadinski zadaci podagenata)",
   "general.features.title": "Prekidači funkcija",
   "general.language.subTitle": "Jezik",
