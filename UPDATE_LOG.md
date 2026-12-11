@@ -1,16 +1,11 @@
 
 ### vNEXT
 
+### v2026.12.11
+
 * 修复 soloncode 技能 `$` 补全（web 输入框与终端）：已禁用的技能不再出现（选了也加载不了）；同名技能不再只剩一个，重名时插入完整标识（与技能清单同口径，照抄给 `skill` 工具就能加载）；`/web/chat/hints` 的技能项新增 `ref`、`enabled`，`name` 仍为短名（技能市场按它标「已安装」）
 
-### v2026.12.10
-
-* 调整 soloncode 去掉 CODE.md 机制：不再生成 `.soloncode/CODE.md`、不再改 `.gitignore`，「工具权限」去掉 `code` 选项；已有的 `.soloncode/CODE.md` 可自行删除（**有行为变化**）
-* 调整 soloncode AGENTS.md 加载方式：用户级 `~/.soloncode/AGENTS.md` 与项目各层 `AGENTS.md` 现在主代理和子代理都会带上，修改后立即生效；不再加载 `<工作区>/.soloncode/AGENTS.md`，请把内容移到工作区根目录的 `AGENTS.md`（**有行为变化**）
-* 调整 soloncode 安装时不再预置 `~/.soloncode/AGENTS.md`，已有的照旧保留（**有行为变化**）
-* 调整 soloncode 去掉 LSP（诊断常误报，模型会去“修”不存在的错误）：去掉 `lsp` 工具及相关设置，旧配置自动忽略。需要校验代码时，把编译命令（如 `mvn -q compile`）写进 `AGENTS.md`；旧版留下的 `solon-lsp` 缓存目录可自行删除（**有行为变化**）
-
-减少的工具：
+最近减少的工具汇总：
 
 | 减少工具                                                                     | 增加工具    | 备注                       |
 |------------------------------------------------------------------------------|-------------|----------------------------|
@@ -20,6 +15,12 @@
 |                                                                              |             |                            |
 | add_model,add_mcp_server,add_api_server                                      |             | 改为命令 llm、mcp、openapi |
 
+### v2026.12.10
+
+* 调整 soloncode 去掉 CODE.md 机制：不再生成 `.soloncode/CODE.md`、不再改 `.gitignore`，「工具权限」去掉 `code` 选项；已有的 `.soloncode/CODE.md` 可自行删除（**有行为变化**）
+* 调整 soloncode AGENTS.md 加载方式：用户级 `~/.soloncode/AGENTS.md` 与项目各层 `AGENTS.md` 现在主代理和子代理都会带上，修改后立即生效；不再加载 `<工作区>/.soloncode/AGENTS.md`，请把内容移到工作区根目录的 `AGENTS.md`（**有行为变化**）
+* 调整 soloncode 安装时不再预置 `~/.soloncode/AGENTS.md`，已有的照旧保留（**有行为变化**）
+* 调整 soloncode 去掉 LSP（诊断常误报，模型会去“修”不存在的错误）：去掉 `lsp` 工具及相关设置，旧配置自动忽略。需要校验代码时，把编译命令（如 `mvn -q compile`）写进 `AGENTS.md`；旧版留下的 `solon-lsp` 缓存目录可自行删除（**有行为变化**）
 
 
 ### v2026.12.8
