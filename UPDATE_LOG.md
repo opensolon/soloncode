@@ -9,6 +9,17 @@
 * 调整 soloncode 安装时不再预置 `~/.soloncode/AGENTS.md`，已有的照旧保留（**有行为变化**）
 * 调整 soloncode 去掉 LSP（诊断常误报，模型会去“修”不存在的错误）：去掉 `lsp` 工具及相关设置，旧配置自动忽略。需要校验代码时，把编译命令（如 `mvn -q compile`）写进 `AGENTS.md`；旧版留下的 `solon-lsp` 缓存目录可自行删除（**有行为变化**）
 
+减少的工具：
+
+| 减少工具                                                                     | 增加工具    | 备注                       |
+|------------------------------------------------------------------------------|-------------|----------------------------|
+| skilllist,skillsearch,skillread,skillrefresh                                 | skill, rm   |                            |
+| memory_search,memory_recall,memory_extract,memory_prune,memory_consolidate   |             | 由 cli 能力替代            |
+| lsp                                                                          |             |                            |
+|                                                                              |             |                            |
+| add_model,add_mcp_server,add_api_server                                      |             | 改为命令 llm、mcp、openapi |
+
+
 
 ### v2026.12.8
 
