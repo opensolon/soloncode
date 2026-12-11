@@ -144,13 +144,18 @@ public class GeneralModelDefaultsContractTest {
                 "必须更名为「推理强度」");
         assertFalse(zh.contains("默认思考模式"), "不得再残留「默认思考模式」");
         assertFalse(zh.contains("默认推理强度"), "不得再残留「默认推理强度」");
-        assertTrue(zh.contains("\"general.modelDefaults.concurrency\": \"子代理并发数\""),
-                "「并发数」必须更名为「子代理并发数」");
+        // 限制的是同一会话里同时运行的后台任务数（同一个智能体可占多个名额），不是智能体个数
+        assertTrue(zh.contains("\"general.modelDefaults.concurrency\": \"子智能体任务并发数\""),
+                "「并发数」必须更名为「子智能体任务并发数」");
+        assertTrue(zh.contains("\"llm.concurrency\": \"子智能体任务并发数（可选）\""),
+                "模型编辑表单与通用设置同一叫法");
         assertFalse(zh.contains("general.modelDefaults.timeout"),
                 "超时一列已撤掉，22 个语言包都不得残留 timeout 键");
-        // 「模型默认」描述已从「两项」改为具体两项（上下文长度 / 子代理并发数）
-        assertTrue(zh.contains("上下文长度和子代理并发数"),
+        // 「模型默认」描述已从「两项」改为具体两项（上下文长度 / 子智能体任务并发数），并说明任务并发数管什么
+        assertTrue(zh.contains("上下文长度和子智能体任务并发数"),
                 "零位描述必须明写是哪两项，不能只写「两项」");
+        assertTrue(zh.contains("同一会话中同时运行的后台子智能体任务上限，超出的排队等待"),
+                "描述必须说明任务并发数的作用范围（按会话、后台任务、超出排队）");
 
         // 共 22 个语言包，新增键必须全覆盖（i18n.js 会回退 zh-CN，但缺键会触发开发期告警）
         java.io.File dir = new java.io.File("src/main/resources/static/i18n");

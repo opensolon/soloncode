@@ -177,7 +177,7 @@
                             <div class="more-menu-separator"></div>
                             <button type="button" id="newChatCmdBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L16 4"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/></svg><span data-i18n="toolbar.addCommand">添加命令</span><span class="more-menu-hint" data-i18n="toolbar.addCommandHint">或输入 "/"</span></button>
                             <button type="button" id="newChatSkillBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><text x="4" y="18" font-size="18" font-weight="bold" font-family="monospace" fill="currentColor" stroke="none">$</text></svg><span data-i18n="toolbar.addSkill">添加技能单次引用</span><span class="more-menu-hint" data-i18n="toolbar.addSkillHint">或输入 "$"</span></button>
-                            <button type="button" id="newChatAgentBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="19" y1="2" x2="19" y2="6"/><line x1="17" y1="4" x2="21" y2="4"/></svg><span data-i18n="toolbar.addAgent">添加子代理单次引用</span><span class="more-menu-hint" data-i18n="toolbar.addAgentHint">或输入 "@"</span></button>
+                            <button type="button" id="newChatAgentBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="19" y1="2" x2="19" y2="6"/><line x1="17" y1="4" x2="21" y2="4"/></svg><span data-i18n="toolbar.addAgent">添加子智能体单次引用</span><span class="more-menu-hint" data-i18n="toolbar.addAgentHint">或输入 "@"</span></button>
                             <div class="more-menu-separator"></div>
                             <button type="button" id="newChatMemoryBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-2.5 2.5A2.5 2.5 0 0 1 7 19.5V17H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5V17h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2"/></svg><span data-i18n="toolbar.organizeMemory">整理记忆</span></button>
                             <button type="button" id="newChatLoopBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span data-i18n="toolbar.loopTask">自动化任务</span><span class="more-menu-hint">或输入 <svg class="more-menu-hint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="16" y1="12" x2="8" y2="12"/><polyline points="12 8 8 12 12 16"/></svg></span></button>
@@ -187,7 +187,7 @@
                     <div class="toolbar-selector-group agent-selector-group">
                         <svg class="toolbar-setting-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M19 3v4M17 5h4"/></svg>
                         <div class="agent-selector" id="newChatAgentSelector">
-                            <button type="button" class="agent-selector-current" id="newChatAgentCurrent" title="选择子代理" data-i18n-title="toolbar.selectAgent" aria-haspopup="menu" aria-expanded="false">
+                            <button type="button" class="agent-selector-current" id="newChatAgentCurrent" title="选择子智能体" data-i18n-title="toolbar.selectAgent" aria-haspopup="menu" aria-expanded="false">
                                 <span class="agent-name" id="newChatAgentName">main</span><i class="layui-icon layui-icon-down model-arrow"></i>
                             </button>
                             <div class="agent-dropdown" id="newChatAgentDropdown" role="menu"></div>
@@ -310,7 +310,7 @@
                                 <div class="more-menu-separator"></div>
                                 <button type="button" id="chatCmdBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L16 4"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/></svg><span data-i18n="toolbar.addCommand">添加命令</span><span class="more-menu-hint" data-i18n="toolbar.addCommandHint">或输入 "/"</span></button>
                                 <button type="button" id="chatSkillBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><text x="4" y="18" font-size="18" font-weight="bold" font-family="monospace" fill="currentColor" stroke="none">$</text></svg><span data-i18n="toolbar.addSkill">添加技能单次引用</span><span class="more-menu-hint" data-i18n="toolbar.addSkillHint">或输入 "$"</span></button>
-                                <button type="button" id="chatAgentBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="19" y1="2" x2="19" y2="6"/><line x1="17" y1="4" x2="21" y2="4"/></svg><span data-i18n="toolbar.addAgent">添加子代理单次引用</span><span class="more-menu-hint" data-i18n="toolbar.addAgentHint">或输入 "@"</span></button>
+                                <button type="button" id="chatAgentBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="19" y1="2" x2="19" y2="6"/><line x1="17" y1="4" x2="21" y2="4"/></svg><span data-i18n="toolbar.addAgent">添加子智能体单次引用</span><span class="more-menu-hint" data-i18n="toolbar.addAgentHint">或输入 "@"</span></button>
                                 <div class="more-menu-separator"></div>
                                 <button type="button" id="chatMemoryBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-2.5 2.5A2.5 2.5 0 0 1 7 19.5V17H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5V17h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2"/></svg><span data-i18n="toolbar.organizeMemory">整理记忆</span></button>
                                 <button type="button" id="chatLoopBtn"><svg class="more-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span data-i18n="toolbar.loopTask">自动化任务</span><span class="more-menu-hint">或输入 <svg class="more-menu-hint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="16" y1="12" x2="8" y2="12"/><polyline points="12 8 8 12 12 16"/></svg></span></button>
@@ -321,7 +321,7 @@
                         <div class="toolbar-selector-group agent-selector-group">
                             <svg class="toolbar-setting-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M19 3v4M17 5h4"/></svg>
                             <div class="agent-selector" id="chatAgentSelector">
-                                <button type="button" class="agent-selector-current" id="chatAgentCurrent" title="选择子代理" data-i18n-title="toolbar.selectAgent" aria-haspopup="menu" aria-expanded="false">
+                                <button type="button" class="agent-selector-current" id="chatAgentCurrent" title="选择子智能体" data-i18n-title="toolbar.selectAgent" aria-haspopup="menu" aria-expanded="false">
                                     <span class="agent-name" id="chatAgentName">main</span><i class="layui-icon layui-icon-down model-arrow"></i>
                                 </button>
                                 <div class="agent-dropdown" id="chatAgentDropdown" role="menu"></div>
@@ -763,11 +763,11 @@
                                             </datalist>
                                         </div>
                                         <div class="general-field">
-                                            <label class="general-field-label" data-i18n="general.modelDefaults.concurrency">子代理并发数</label>
+                                            <label class="general-field-label" data-i18n="general.modelDefaults.concurrency">子智能体任务并发数</label>
                                             <input type="text" inputmode="numeric" class="general-input" id="generalModelDefaultConcurrency" placeholder="5（默认）" data-i18n-placeholder="general.modelDefaults.concurrencyPlaceholder" autocomplete="off"/>
                                         </div>
                                     </div>
-                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.modelDefaults.desc">两项都是模型未单独设置时的默认值，会立即下发到引擎，不会改写已有模型配置</div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" data-i18n="general.modelDefaults.desc">上下文长度和子智能体任务并发数是模型未单独设置时的默认值；任务并发数指同一会话中同时运行的后台子智能体任务上限，超出的排队等待。两项都会立即下发到引擎，不会改写已有模型配置</div>
                                 </div>
                             </div>
 
@@ -915,8 +915,8 @@
                                     </div>
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
-                                            <span class="general-toggle-name" data-i18n="general.features.taskAsyncName">Task 子代理任务异步机制</span>
-                                             <span class="general-toggle-desc" data-i18n="general.features.taskAsyncDesc">开启后主代理可将多个子代理任务放到后台并行执行，之后统一收回结果或停止任务；关闭后只能逐个同步委派，可减少上下文消耗</span>
+                                            <span class="general-toggle-name" data-i18n="general.features.taskAsyncName">Task 子智能体任务异步机制</span>
+                                             <span class="general-toggle-desc" data-i18n="general.features.taskAsyncDesc">开启后主智能体可将多个子智能体任务放到后台并行执行，之后统一收回结果或停止任务；关闭后只能逐个同步委派，可减少上下文消耗</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalTaskAsyncEnabled"/>
@@ -1509,7 +1509,7 @@
                                                      <input type="text" id="llmTimeout" placeholder="120s（默认 120 秒）" data-i18n-placeholder="llm.timeoutPlaceholder"/>
                                                 </div>
                                                 <div class="form-group">
-                                                    <label data-i18n="llm.concurrency">子代理并发数（可选）</label>
+                                                    <label data-i18n="llm.concurrency">子智能体任务并发数（可选）</label>
                                                      <input type="text" inputmode="numeric" id="llmConcurrency" placeholder="5（默认跟随通用设置）" data-i18n-placeholder="llm.concurrencyPlaceholder" autocomplete="off"/>
                                                 </div>
                                             </div>

@@ -93,7 +93,7 @@ public class TaskToolPermissionTest {
         }
 
         String zh = resourceText("/static/i18n/zh-CN.json");
-        assertTrue(zh.contains("\"permission.tool.task\": \"子代理任务委派\""));
+        assertTrue(zh.contains("\"permission.tool.task\": \"子智能体任务委派\""));
     }
 
     @Test

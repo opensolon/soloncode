@@ -90,7 +90,7 @@ public class TaskAsyncEnabledSettingsTest {
     }
 
     @Test
-    @DisplayName("前端：功能开关改为 Task 子代理任务异步机制；Bash 异步缺键时显示为开启")
+    @DisplayName("前端：功能开关改为 Task 子智能体任务异步机制；Bash 异步缺键时显示为开启")
     void frontend() throws IOException {
         String html = resourceText("/static/web.html");
         assertTrue(html.contains("id=\"generalTaskAsyncEnabled\""));
@@ -121,7 +121,7 @@ public class TaskAsyncEnabledSettingsTest {
         }
 
         String zh = resourceText("/static/i18n/zh-CN.json");
-        assertTrue(zh.contains("\"general.features.taskAsyncName\": \"Task 子代理任务异步机制\""));
+        assertTrue(zh.contains("\"general.features.taskAsyncName\": \"Task 子智能体任务异步机制\""));
         assertFalse(zh.contains("一般没必要"), "Bash 异步已默认开启，描述不能再劝关");
     }
 
