@@ -189,7 +189,7 @@
   "general.conversation.historyModeDigest": "摘要：問答 + 工具記錄",
   "general.conversation.historyModeFull": "完整：重播往輪全部工具過程",
   "general.conversation.historyModeTiered": "分層（編碼推薦）：近期完整、較早摘要",
-  "general.conversation.historyModeFinalDesc": "新一輪只帶往輪的使用者提問和最終答覆，不帶工具呼叫過程。帶最近多少條由下方「歷史視窗大小」決定（按條數算，一問一答為 2 條；設為 0 不帶歷史）。最省 token，適合問答、閒聊和前後無關的任務。",
+  "general.conversation.historyModeFinalDesc": "新一輪只帶往輪的使用者提問和最終答覆，不帶工具呼叫過程。帶最近多少條由下方「歷史視窗大小」決定（按條數算，一問一答為 2 條；設為 0 不帶歷史）。最省 token，適合問答、閒聊和前後無關的任務。為便於命中模型快取，起點每隔約半個視窗才移動一次，所以實際帶的是 N 到約 1.5N 條（預設 12~17 條）。",
   "general.conversation.historyModeDigestDesc": "在往輪的最終答覆後附一份工具記錄，每次呼叫一行：工具名、參數（前 200 字元）和結果開頭（前 300 字元），每輪最多 30 行、共 2000 字元。比精簡多花少量 token，AI 記得之前讀過哪些檔案、跑過哪些命令及大致結果，但看不到完整內容。最多重播最近 50 輪；超出 token 預算時，從最早的輪次起先只留結論，仍放不下的不帶。",
   "general.conversation.historyModeFullDesc": "原樣重播往輪的工具呼叫和結果（讀到的檔案內容、命令輸出等），追問時 AI 能直接引用之前看到的細節。最耗 token：最多重播最近 50 輪；超出 token 預算時從最早的輪次起逐級降檔：單個工具結果截到 2000 字元 → 只留工具記錄 → 只留結論，仍放不下的不帶。",
   "general.conversation.historyModeTieredDesc": "最近 3 輪完整重播，再往前約 10 輪只帶工具記錄，更早的只留結論；為便於命中模型快取，分層邊界每 4 輪才移動一次，所以實際完整重播的是最近 3~6 輪。最多重播最近 50 輪，超出 token 預算時從最早的輪次起逐級降檔。既能追問最近的細節，又能控制 token 成本，適合多輪編碼任務。",

@@ -20,8 +20,8 @@ import org.jline.terminal.Terminal;
 import org.noear.solon.ai.agent.AgentEvent;
 import org.noear.solon.ai.agent.AgentSession;
 import org.noear.solon.ai.agent.react.ReActTrace;
-import org.noear.solon.ai.chat.ChatModel;
 import org.noear.solon.ai.agent.react.RunEndEvent;
+import org.noear.solon.ai.agent.react.intercept.ContextSizeEvent;
 import org.noear.solon.ai.agent.react.task.ReasonDeltaEvent;
 import org.noear.solon.ai.agent.react.task.ToolCallEndEvent;
 import org.noear.solon.ai.harness.HarnessEngine;
@@ -198,6 +198,8 @@ class CliHostSink implements HostSink {
         private final HostRun run;
         private boolean firstConversation = true;
         private boolean firstReasonDelta = true;
+        /** 本轮的上下文占用（取最后一个 ContextSizeEvent；未收到时为 null） */
+        private ContextSizeEvent lastContext;
 
         CliRunSink(HostRun run) {
             this.run = run;
@@ -224,6 +226,10 @@ class CliHostSink implements HostSink {
                 onReasonDelta((ReasonDeltaEvent) chunk);
             } else if (chunk instanceof ToolCallEndEvent) {
                 onToolCallEnd((ToolCallEndEvent) chunk);
+            } else if (chunk instanceof ContextSizeEvent) {
+                // 上下文占用只在收到事件时才有真实值（getTokenCount 是当前上下文的估算）；
+                // 不能用累计的 promptTokens，那是跨回合的输入总量，不是占用。
+                lastContext = (ContextSizeEvent) chunk;
             } else if (chunk instanceof RunEndEvent) {
                 onRunEnd((RunEndEvent) chunk);
             }
@@ -297,7 +303,7 @@ class CliHostSink implements HostSink {
             if (trace == null) {
                 return;
             }
-            StringBuilder traceInfo = traceInfo(trace);
+            StringBuilder traceInfo = traceInfo(trace, lastContext);
             if (traceInfo.length() > 4) {
                 println(DIM + traceInfo + RESET);
             }
@@ -396,7 +402,7 @@ class CliHostSink implements HostSink {
         }
     }
 
-    private static StringBuilder traceInfo(ReActTrace trace) {
+    private static StringBuilder traceInfo(ReActTrace trace, ContextSizeEvent context) {
         long startTime = trace.getBeginTimeMs();
 
         StringBuilder buf = new StringBuilder();
@@ -410,9 +416,9 @@ class CliHostSink implements HostSink {
             }
             buf.append(trace.getMetrics().getTotalTokens()).append("tk");
 
-            // 上下文占用：本轮 prompt tokens 占模型上下文窗口的比例，接近上限时
+            // 上下文占用：取压缩拦截器推送的真实占用（含固定开销），接近上限时
             // 该收手或开新会话，否则会被截断。
-            String contextInfo = contextInfo(trace);
+            String contextInfo = contextInfo(context);
             if (contextInfo != null) {
                 buf.append(", ").append(contextInfo);
             }
@@ -429,33 +435,38 @@ class CliHostSink implements HostSink {
     }
 
     /**
-     * 上下文占用信息，形如 {@code ctx 12.3k/128k (10%)}。
+     * 上下文占用信息，形如 {@code ctx 12k/128k (10%)}。
      *
-     * <p>模型未配置上下文长度时返回 null，避免显示无意义的百分比。</p>
+     * <p>取 {@link ContextSizeEvent#getTokenCount()}：压缩拦截器对本次工作记忆做的估算
+     * （含系统提示、工具定义等固定开销），才是「当前上下文占了多少」。
+     * 窗口长度也取事件里的 {@code contextLength}，与拦截器算阈值时用的口径一致。</p>
+     *
+     * <p><b>不能用</b> {@code trace.getMetrics().getPromptTokens()}：那是同一任务内各推理回合
+     * <b>累计</b>的输入（每回合一次 {@code addUsage}，仅新任务时 {@code reset}），
+     * 回合越多涨得越高，不代表当前占用；摘要请求入账后涨得更快。旧实现因此会显示比 100% 还大的占用。</p>
+     *
+     * <p>未收到事件时返回 null，宁可不显示也不显示错值。会没有事件的情形：引擎自建的压缩拦截器
+     * 被替换/停用、审批续流开出的新一轮（事件只在推理前推送）。</p>
      */
-    private static String contextInfo(ReActTrace trace) {
-        if (trace.getOptions() == null || trace.getOptions().getChatModel() == null) {
+    static String contextInfo(ContextSizeEvent context) {
+        if (context == null) {
             return null;
         }
-        ChatModel chatModel = trace.getOptions().getChatModel();
-        if (chatModel.getConfig() == null) {
-            return null;
-        }
-        long contextLength = chatModel.getConfig().getContextLength();
+        long contextLength = context.getContextLength();
         if (contextLength <= 0) {
             return null;
         }
-        long promptTokens = trace.getMetrics().getPromptTokens();
-        if (promptTokens <= 0) {
+        long tokens = context.getTokenCount();
+        if (tokens <= 0) {
             return null;
         }
-        long percent = Math.round(promptTokens * 100.0 / contextLength);
-        return "ctx " + formatTokens(promptTokens) + "/" + formatTokens(contextLength)
+        long percent = Math.round(tokens * 100.0 / contextLength);
+        return "ctx " + formatTokens(tokens) + "/" + formatTokens(contextLength)
                 + " (" + percent + "%)";
     }
 
     /** token 数的紧凑写法：1234 -> 1.2k，123456 -> 124k。 */
-    private static String formatTokens(long tokens) {
+    static String formatTokens(long tokens) {
         if (tokens < 1000) {
             return String.valueOf(tokens);
         }

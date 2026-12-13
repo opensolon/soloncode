@@ -706,7 +706,7 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div class="general-toggle-desc settings-gap-top-sm" id="generalHistoryModeHint" data-i18n="general.conversation.historyModeFinalDesc">新一轮只带往轮的用户提问和最终答复，不带工具调用过程。带最近多少条由下方「历史窗口大小」决定（按条数算，一问一答为 2 条；设为 0 不带历史）。最省 token，适合问答、闲聊和前后无关的任务。</div>
+                                    <div class="general-toggle-desc settings-gap-top-sm" id="generalHistoryModeHint" data-i18n="general.conversation.historyModeFinalDesc">新一轮只带往轮的用户提问和最终答复，不带工具调用过程。带最近多少条由下方「历史窗口大小」决定（按条数算，一问一答为 2 条；设为 0 不带历史）。最省 token，适合问答、闲聊和前后无关的任务。为便于命中模型缓存，起点每隔约半个窗口才移动一次，所以实际带的是 N 到约 1.5N 条（默认 12~17 条）。</div>
                                     <div class="general-field-row settings-gap-top-md">
                                         <div class="general-field">
                                             <label class="general-field-label" data-i18n="general.conversation.historyWindowSize">历史窗口大小</label>
