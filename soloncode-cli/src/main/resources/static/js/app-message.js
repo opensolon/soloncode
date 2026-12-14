@@ -491,11 +491,24 @@ function taskStatusOfReportItem(item) {
     return 'background';
 }
 
-/** L1 右侧：仅 tool 计数（整轮耗时放 Context 条） */
+/** L1 右侧：仅 tool 计数（整轮耗时放 Context 条）；与「执行过程」摘要同一文案 */
 function formatTaskGroupStats(segment) {
     if (!segment) return '';
-    if (segment.toolCount > 0) return segment.toolCount + ' tools';
+    if (segment.toolCount > 0) return I18n.t('msg.toolBatch', {n: segment.toolCount});
     return '';
+}
+
+/* 任务组头部的状态文字：与「执行过程」摘要同口径，用文字而非彩色圆点表达状态 */
+var TASK_STATE_TEXT_KEYS = { running: 'msg.executing', done: 'msg.processDone', error: 'msg.failed',
+    interrupted: 'msg.taskReportStopped', background: 'msg.taskReportPending' };
+
+function updateTaskGroupStateText(segment) {
+    if (!segment || !segment.groupEl) return;
+    var el = $(segment.groupEl).find('.task-group-state')[0];
+    if (!el) return;
+    var key = TASK_STATE_TEXT_KEYS[segment.status || 'running'] || TASK_STATE_TEXT_KEYS.running;
+    el.textContent = I18n.t(key);
+    el.setAttribute('data-i18n', key);
 }
 
 /** L2：仅最近 toolName + args（running/done/error 均保留，方便收起回顾） */
@@ -574,6 +587,7 @@ function applyTaskGroupStatusView(segment) {
         group.removeAttribute('title');
     }
     updateTaskGroupStatusIcon(segment);
+    updateTaskGroupStateText(segment);
     var header = $(group).find('.task-group-header')[0];
     if (header) {
         header.setAttribute('aria-label', buildTaskGroupAriaLabel(segment, $(group).hasClass('expanded')));
@@ -840,11 +854,14 @@ function createTaskGroupElement(sess, segment) {
     header.innerHTML =
         '<div class="task-group-row task-group-row-main">'
         + '<span class="tool-status-icon loading" aria-hidden="true"></span>'
+        // 类型标签：让一行过程能被识别为子任务（对应 GWork 智能体卡头的「智能体」标签）
+        + '<span class="task-group-kind" data-i18n="msg.subTask">' + escapeHtml(I18n.t('msg.subTask')) + '</span>'
         + '<span class="task-group-title" title="' + escapeHtmlAttr(titleAttr) + '">'
         + '<span class="task-group-title-text">' + escapeHtml(titleText) + '</span>'
         + agentHtml
         + '</span>'
         + '<span class="task-group-stats"' + statsTitleAttr + (statsText ? '' : ' style="display:none"') + '>' + escapeHtml(statsText) + '</span>'
+        + '<span class="task-group-state" data-i18n="msg.executing">' + escapeHtml(I18n.t('msg.executing')) + '</span>'
         + '<i class="layui-icon layui-icon-right task-group-toggle"></i>'
         + '</div>'
         + '<div class="task-group-row task-group-row-sub"' + (metaText ? '' : ' style="display:none"') + '>'
@@ -1093,6 +1110,7 @@ function ensureReasonGroup(sess, segment, reasonId) {
             && reuse.groupEl.parentNode === segment.bodyEl) {
         // 原组就在本段内，无需迁移
         segment.reasonEntries[reasonId] = reuse;
+        reuse.groupEl._reasonEntry = reuse;
         sess.reasonGroups[key] = reuse;
         return reuse;
     }
@@ -1105,6 +1123,7 @@ function ensureReasonGroup(sess, segment, reasonId) {
         var oldBody = reuse.groupEl.parentNode;
         segment.bodyEl.appendChild(reuse.groupEl);
         segment.reasonEntries[reasonId] = reuse;
+        reuse.groupEl._reasonEntry = reuse;
         sess.reasonGroups[key] = reuse;
         // 段标识变了，同步刷新调试用的键（保持 data 与索引一致）
         reuse.groupEl.setAttribute('data-reason-segment-key', key);
@@ -1120,8 +1139,9 @@ function ensureReasonGroup(sess, segment, reasonId) {
     $(segment.bodyEl).append(group);
     var entry = { groupEl: group, thinkingBlockEl: null, thinkingBodyMdEl: null, thinkingBodyWrapEl: null,
         thinkingBuffer: '', reasonRafId: null, groupContentEl: null, groupBuffer: '', groupRafId: null,
-        textRuns: [], activeTextRun: null, activeKind: null,
+        textRuns: [], activeTextRun: null, activeKind: null, activeToolBatch: null,
         _taskId: segment.taskId || null };  // lane 归属：task 段建的 entry 不得进主代理索引
+    group._reasonEntry = entry;
     segment.reasonEntries[reasonId] = entry;
     sess.reasonGroups[key] = entry;
     // 只有主代理段建组才登记「本轮首次建组」索引，避免子代理的组被主代理接管
@@ -1135,15 +1155,19 @@ function ensureThinkingBlockInGroup(sess, group) {
     var initiallyExpanded = window.cliPrintSimplified === false;
     var block = $('<div>').addClass('reason-group-think streaming')[0];
     if (initiallyExpanded) $(block).addClass('expanded');
-    block.innerHTML = '<div class="reason-group-think-header" aria-expanded="' + initiallyExpanded + '"><span class="reason-group-think-label" data-i18n="msg.thinking">' + I18n.t('msg.thinking') + '</span>'
+    block.innerHTML = '<div class="reason-group-think-header" role="button" tabindex="0" aria-expanded="' + initiallyExpanded + '"><span class="reason-group-think-label" data-i18n="msg.thinking">' + I18n.t('msg.thinking') + '</span>'
         + '<svg class="reason-group-think-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>'
         + '<i class="layui-icon layui-icon-right reason-group-think-toggle"></i></div>'
         + '<div class="reason-group-think-body"><div class="md-content"></div></div>';
     $(group.groupEl).append(block);
-    $(block).find('.reason-group-think-header').on('click', function() {
+    function toggleThinking() {
+        block._userToggled = true;
         var expanded = !$(block).hasClass('expanded');
         $(block).toggleClass('expanded', expanded);
-        this.setAttribute('aria-expanded', String(expanded));
+        $(block).find('.reason-group-think-header').attr('aria-expanded', String(expanded));
+    }
+    $(block).find('.reason-group-think-header').on('click', toggleThinking).on('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleThinking(); }
     });
     group.thinkingBlockEl = block;
     group.thinkingBodyMdEl = $(block).find('.reason-group-think-body .md-content')[0];
@@ -1232,9 +1256,10 @@ function finishThinkingBlock(sess, reasonId) {
         // 检查思考块内容是否超出高度
         if (group.thinkingBodyWrapEl) { checkOverflow(group.thinkingBodyWrapEl, 300); }
         $(group.thinkingBlockEl).removeClass('streaming');
-        if (window.cliPrintSimplified !== false) {
+        if (window.cliPrintSimplified !== false && !group.thinkingBlockEl._userToggled) {
             $(group.thinkingBlockEl).removeClass('expanded');
         }
+        $(group.thinkingBlockEl).find('.reason-group-think-header').attr('aria-expanded', String($(group.thinkingBlockEl).hasClass('expanded')));
         var label = $(group.thinkingBlockEl).find('.reason-group-think-label')[0];
         if (label) $(label).text(I18n.t('msg.thinking'));
         $(group.thinkingBlockEl).find('.reason-group-think-dots').remove();
@@ -1269,9 +1294,10 @@ function finishThinkingBlock(sess, reasonId) {
         // 检查思考块内容是否超出高度
         if (sess.thinkingBodyWrapEl) { checkOverflow(sess.thinkingBodyWrapEl, 300); }
         $(sess.thinkingBlockEl).removeClass('streaming');
-        if (window.cliPrintSimplified !== false) {
+        if (window.cliPrintSimplified !== false && !sess.thinkingBlockEl._userToggled) {
             $(sess.thinkingBlockEl).removeClass('expanded');
         }
+        $(sess.thinkingBlockEl).find('.reason-group-think-header').attr('aria-expanded', String($(sess.thinkingBlockEl).hasClass('expanded')));
         var label = $(sess.thinkingBlockEl).find('.reason-group-think-label')[0];
         if (label) $(label).text(I18n.t('msg.thinking'));
         $(sess.thinkingBlockEl).find('.reason-group-think-dots').remove();
@@ -1326,6 +1352,7 @@ function appendReasonChunk(sess, segment, text, reasonId, agentName) {
     }
     var group = ensureReasonGroup(sess, segment, reasonId);
     if (!group) return;
+    closeToolBatch(group);
     group.activeKind = 'reason';
     var block = ensureThinkingBlockInGroup(sess, group);
     if (agentName) {
@@ -1350,19 +1377,33 @@ function appendReasonChunk(sess, segment, text, reasonId, agentName) {
     return block;
 }
 
-function finishPendingTool(sess) {
+/* 结算仍未收到结果的工具卡。interrupted：本轮被用户停止，这些调用没有跑完，
+ * 标「已中断」（与回放中断的工具卡 markReplayUnfinishedTool 同口径），不能假称完成。 */
+function settlePendingToolIcon(card, interrupted) {
+    var icon = $(card).find('.tool-status-icon')[0];
+    if (!icon) return;
+    if (interrupted) {
+        icon.className = 'tool-status-icon warn';
+        icon.innerHTML = '<i class="layui-icon layui-icon-tips"></i>';
+        card.setAttribute('title', I18n.t('msg.toolInterrupted'));
+    } else {
+        icon.className = 'tool-status-icon done';
+        icon.innerHTML = '<i class="layui-icon layui-icon-ok"></i>';
+    }
+}
+
+function finishPendingTool(sess, interrupted) {
     // 兼容旧单槽：标记并清除
     if (sess.pendingToolCard) {
-        var icon = $(sess.pendingToolCard).find('.tool-status-icon')[0];
-        if (icon) { icon.className = 'tool-status-icon done'; icon.innerHTML = '<i class="layui-icon layui-icon-ok"></i>'; }
+        settlePendingToolIcon(sess.pendingToolCard, interrupted);
         sess.pendingToolCard = null;
     }
-    // 多槽 map：标记所有未完成的 pending 卡片为 done
+    // 多槽 map：结算所有未完成的 pending 卡片
     for (var _key in sess.pendingToolCards) {
         var pending = sess.pendingToolCards[_key];
         if (pending && pending.card) {
-            var icon = $(pending.card).find('.tool-status-icon')[0];
-            if (icon) { icon.className = 'tool-status-icon done'; icon.innerHTML = '<i class="layui-icon layui-icon-ok"></i>'; }
+            settlePendingToolIcon(pending.card, interrupted);
+            settleToolBatchCard(pending.card, false, !!interrupted);
         }
         delete sess.pendingToolCards[_key];
     }
@@ -1997,6 +2038,122 @@ function renderBashRunningBody(card, toolName, args) {
     body.innerHTML = buildBashOutputHtml(toolName, args, '(' + I18n.t('msg.executing') + ')');
 }
 
+var toolBatchSeq = 0;
+
+function updateToolBatch(batch) {
+    if (!batch) return;
+    var count = batch.toolCount || 0;
+    var label = I18n.t('msg.toolBatch', {n: count});
+    var header = batch.header;
+    var status = batch.pendingCount > 0 ? 'loading'
+        : (batch.errorCount > 0 ? 'reject' : (batch.interruptedCount > 0 ? 'warn' : 'done'));
+    var statusParts = [];
+    if (batch.pendingCount > 0) statusParts.push(I18n.t('msg.executing') + ' ' + batch.pendingCount);
+    if (batch.errorCount > 0) statusParts.push(I18n.t('msg.failed') + ' ' + batch.errorCount);
+    if (batch.interruptedCount > 0) statusParts.push(I18n.t('msg.toolInterrupted') + ' ' + batch.interruptedCount);
+    var statusText = statusParts.join('; ');
+    batch.el.classList.toggle('has-error', batch.errorCount > 0);
+    batch.el.classList.toggle('has-interrupted', batch.interruptedCount > 0);
+    var statusEl = header.querySelector('.tool-batch-status');
+    if (statusEl) {
+        statusEl.className = 'tool-batch-status ' + status;
+        statusEl.innerHTML = status === 'loading' ? '' : (status === 'reject'
+            ? '<i class="layui-icon layui-icon-close"></i>' : (status === 'warn'
+                ? '<i class="layui-icon layui-icon-tips"></i>' : '<i class="layui-icon layui-icon-ok"></i>'));
+    }
+    var labelEl = header.querySelector('.tool-batch-label');
+    if (labelEl) labelEl.textContent = label;
+    var toolsEl = header.querySelector('.tool-batch-tools');
+    if (toolsEl) {
+        var shownTools = batch.toolNames.slice(0, 3);
+        toolsEl.textContent = shownTools.join(', ');
+        toolsEl.title = batch.toolNames.join(', ');
+        toolsEl.hidden = shownTools.length === 0;
+    }
+    var stateEl = header.querySelector('.tool-batch-state');
+    if (stateEl) stateEl.textContent = statusText;
+    header.setAttribute('aria-label', label + (statusText ? ', ' + statusText : '') + ', ' + I18n.t(batch.el.classList.contains('expanded') ? 'msg.expanded' : 'msg.collapsed'));
+}
+
+function ensureToolBatch(group) {
+    if (!group) return null;
+    if (group.activeToolBatch && group.activeToolBatch.el.parentNode) return group.activeToolBatch;
+    var batch = { toolCount: 0, pendingCount: 0, errorCount: 0, interruptedCount: 0, cards: [], toolNames: [] };
+    var expanded = window.cliPrintSimplified === false;
+    var el = $('<div>').addClass('tool-batch')[0];
+    if (expanded) $(el).addClass('expanded');
+    var header = $('<div>').addClass('tool-batch-header')[0];
+    header.setAttribute('role', 'button');
+    header.setAttribute('tabindex', '0');
+    header.setAttribute('aria-expanded', String(expanded));
+    header.setAttribute('aria-controls', 'tool-batch-body-' + (++toolBatchSeq));
+    var body = $('<div>').addClass('tool-batch-body')[0];
+    body.id = header.getAttribute('aria-controls');
+    header.innerHTML = '<span class="tool-batch-status loading" aria-hidden="true"></span>'
+        + '<span class="tool-batch-label"></span><span class="tool-batch-tools" hidden></span>'
+        + '<span class="tool-batch-state"></span><i class="layui-icon layui-icon-right tool-batch-toggle"></i>';
+    function toggle() {
+        var open = !el.classList.contains('expanded');
+        $(el).toggleClass('expanded', open);
+        header.setAttribute('aria-expanded', String(open));
+        updateToolBatch(batch);
+    }
+    $(header).on('click', function(e) { e.stopPropagation(); toggle(); }).on('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); }
+    });
+    $(el).append(header).append(body);
+    $(group.groupEl).append(el);
+    batch.el = el;
+    batch.header = header;
+    batch.body = body;
+    group.activeToolBatch = batch;
+    updateToolBatch(batch);
+    return batch;
+}
+
+function appendToolCardToBatch(group, card, started) {
+    var batch = ensureToolBatch(group);
+    if (!batch || !card) return;
+    if (card.parentNode !== batch.body) $(batch.body).append(card);
+    card._toolBatch = batch;
+    if (batch.cards.indexOf(card) < 0) batch.cards.push(card);
+    var toolNameEl = card.querySelector('.tool-name');
+    var toolName = toolNameEl ? toolNameEl.textContent.trim() : '';
+    if (toolName && batch.toolNames.indexOf(toolName) < 0) batch.toolNames.push(toolName);
+    if (!card._toolBatchCounted) {
+        card._toolBatchCounted = true;
+        batch.toolCount++;
+    }
+    if (started && !card._toolBatchPending) {
+        card._toolBatchPending = true;
+        batch.pendingCount++;
+    }
+    updateToolBatch(batch);
+}
+
+function settleToolBatchCard(card, isError, isInterrupted) {
+    var batch = card && card._toolBatch;
+    if (!batch) return;
+    if (!card._toolBatchCounted) {
+        card._toolBatchCounted = true;
+        batch.toolCount++;
+    }
+    if (card._toolBatchPending) {
+        card._toolBatchPending = false;
+        batch.pendingCount = Math.max(0, batch.pendingCount - 1);
+    }
+    if (!card._toolBatchSettled) {
+        if (isError) batch.errorCount++;
+        else if (isInterrupted) batch.interruptedCount++;
+    }
+    card._toolBatchSettled = true;
+    updateToolBatch(batch);
+}
+
+function closeToolBatch(group) {
+    if (group) group.activeToolBatch = null;
+}
+
 function appendActionStartChunk(sess, segment, toolName, args, toolTitle, reasonId, agentName, callId) {
     // 复用同 callId 的既有卡片（典型场景：HITL 批准后转执行的卡）：只把它转 loading 并
     // 刷新标题/参数，避免恢复流后 action_start 再新建一张、导致 HITL 卡沦为孤儿双卡。
@@ -2004,6 +2161,11 @@ function appendActionStartChunk(sess, segment, toolName, args, toolTitle, reason
     var reuse = callId ? findPendingToolCard(sess, callId, null) : { pending: null };
     if (reuse.pending && reuse.pending.card) {
         var reused = reuse.pending.card;
+        var reuseGroup = ensureReasonGroup(sess, segment, reasonId);
+        if (reuseGroup) {
+            reuseGroup.activeKind = 'tool';
+            appendToolCardToBatch(reuseGroup, reused, true);
+        }
         $(reused).removeClass('hitl-pending');
         var reuseIcon = $(reused).find('.tool-status-icon')[0];
         if (reuseIcon) { reuseIcon.className = 'tool-status-icon loading'; reuseIcon.innerHTML = ''; }
@@ -2021,7 +2183,10 @@ function appendActionStartChunk(sess, segment, toolName, args, toolTitle, reason
     var card = createToolCard(toolName, args, toolTitle, agentName, 'loading');
     if (sess.currentRunId) card.setAttribute('data-run-id', sess.currentRunId);
     renderBashRunningBody(card, toolName, args);
-    if (group) { group.activeKind = 'tool'; $(group.groupEl).append(card); } else $(segment.bodyEl).append(card);
+    if (group) {
+        group.activeKind = 'tool';
+        appendToolCardToBatch(group, card, true);
+    } else $(segment.bodyEl).append(card);
     if (callId) card.setAttribute('data-call-id', callId);
     registerPendingToolCard(sess, card, callId, streamReasonKey(segment, reasonId));
     if (segment && segment.taskId) recordTaskGroupToolStart(segment, toolName, toolTitle, args);
@@ -2060,11 +2225,19 @@ function appendActionEndChunk(sess, segment, toolName, text, args, toolTitle, re
         if (!segment) segment = ensureStreamSegment(sess, null, null, null);
         var group = ensureReasonGroup(sess, segment, reasonId);
         card = createToolCard(toolName, args, toolTitle, agentName, 'done');
-        if (group) { group.activeKind = 'tool'; $(group.groupEl).append(card); } else $(segment.bodyEl).append(card);
+        if (group) {
+            group.activeKind = 'tool';
+            appendToolCardToBatch(group, card, false);
+        } else $(segment.bodyEl).append(card);
         // 无 action_start 的终态卡也计入 task 摘要
         if (segment && segment.taskId) recordTaskGroupToolStart(segment, toolName, toolTitle, args);
     } else {
         bindToolCardToggle(card);
+        var ownerGroup = $(card).closest('.reason-group')[0];
+        if (!card._toolBatch && ownerGroup && ownerGroup._reasonEntry) {
+            ownerGroup._reasonEntry.activeKind = 'tool';
+            appendToolCardToBatch(ownerGroup._reasonEntry, card, false);
+        }
     }
     card._toolBodyRendered = false;
     fillToolCardBody(card, toolName, text, args, meta);
@@ -2079,6 +2252,7 @@ function appendActionEndChunk(sess, segment, toolName, text, args, toolTitle, re
             icon.innerHTML = '<i class="layui-icon layui-icon-ok"></i>';
         }
     }
+    settleToolBatchCard(card, !!(meta && meta.isError));
     if (callId) card.setAttribute('data-call-id', callId);
     // 优先用 chunk 上的 task segment；若 action_end 缺 taskId，则从已挂载的 tool-card 反查归属
     var taskSegment = (segment && segment.taskId) ? segment : resolveTaskSegmentFromCard(sess, card);
@@ -2095,6 +2269,7 @@ function appendContentChunk(sess, segment, text, append, reasonId) {
     if (!clean) return;
     var group = ensureReasonGroup(sess, segment, reasonId);
     if (!group) return;
+    closeToolBatch(group);
     // 正文开始即视为该 reasonId 的思考流结束：收起思考块并移除 streaming（spinner 停转），
     // 与 appendActionStartChunk 一致，避免思考→正文切换时转圈图标残留。
     if (group.thinkingBlockEl) finishThinkingBlock(sess, streamReasonKey(segment, reasonId));

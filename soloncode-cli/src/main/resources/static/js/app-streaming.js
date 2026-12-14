@@ -1542,6 +1542,8 @@ function processWebEventNow(sess, webEvt) {
                 break;
         }
 
+        if (window.ProcessView) ProcessView.schedule(sess);
+
         // task-group 展开状态更新
         if (segment && segment.taskId && event !== 'task.done') {
             markTaskGroupUpdated(sess, segment);
@@ -1716,7 +1718,8 @@ function finishStream(sess) {
         }
     }
     finishThinkingBlock(sess);
-    finishPendingTool(sess);
+    // 用户停止的一轮：未跑完的工具标「已中断」，不能假称完成
+    finishPendingTool(sess, wasStopped);
     sess.hitlApprovedCards = {};
 
     // 结算全部 task-group：error 保留红叉；运行中的组 Stop → 已中断（父流已取消，被打断的子任务收不到 task.done），否则 → done
@@ -1787,6 +1790,8 @@ function finishStream(sess) {
             }
         });
     }
+
+    if (window.ProcessView) ProcessView.finish(doneRow, wasStopped);
 
     // 清除客户端计时（已由 trace 类型的服务端耗时替代）
     if (sess.messageStartTime) {
@@ -2002,6 +2007,7 @@ function replayLastTrace(sess, data, anchorRow) {
 
     var replayRow = sess.currentBubbleEl ? $(sess.currentBubbleEl).closest('.msg-row')[0] : null;
 
+    if (window.ProcessView && !running) ProcessView.finish(replayRow, false);
     if (canMerge && replayRow && replayRow !== anchorRow) {
         mergeReplayRowInto(sess, replayRow, anchorRow);
         // 内容已搬走，流状态指向的节点已失效
@@ -2202,6 +2208,7 @@ function mergeReplayRowInto(sess, replayRow, anchorRow) {
     }
 
     $(replayRow).remove();
+    if (window.ProcessView) ProcessView.finish(anchorRow, !!replayRow._processStopped);
     if (sess) sess.inlineThinkingEl = null;
     return true;
 }
@@ -2230,6 +2237,7 @@ function markReplayUnfinishedTool(sess, callId) {
         icon.innerHTML = '<i class="layui-icon layui-icon-tips"></i>';
     }
     card.setAttribute('title', window.I18n ? I18n.t('msg.toolInterrupted') : '');
+    if (typeof settleToolBatchCard === 'function') settleToolBatchCard(card, false, true);
     if (match.key && sess.pendingToolCards) delete sess.pendingToolCards[match.key];
 }
 

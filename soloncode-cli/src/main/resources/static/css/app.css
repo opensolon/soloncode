@@ -626,6 +626,49 @@ body {
 
 /* Tool Card */
 .tool-card { border: none; border-radius: 8px; overflow: hidden; background: var(--bg-secondary); transition: background 0.2s; }
+.tool-batch { position: relative; border: none; background: transparent; }
+.tool-batch-header { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 10px; cursor: pointer; user-select: none; font-size: var(--fs-sm); color: var(--text-secondary); transition: background 0.15s; }
+.tool-batch-header:hover { background: var(--bg-hover); }
+.tool-batch-header:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tool-batch-status { width: 14px; height: 14px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--color-success); font-size: 10px; }
+.tool-batch-status.loading { border: 2px solid var(--border-color); border-top-color: var(--accent); animation: blob-spin 0.8s linear infinite; }
+.tool-batch-status.reject, .tool-batch.has-error .tool-batch-label { color: var(--color-danger); }
+.tool-batch-status.warn, .tool-batch.has-interrupted .tool-batch-label, .tool-batch.has-interrupted .tool-batch-state { color: var(--color-warning); }
+.tool-batch.has-error .tool-batch-state { color: var(--color-danger); }
+.tool-batch-label { min-width: 0; flex: 0 0 auto; font-weight: 500; color: var(--text-primary); }
+.tool-batch-tools { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-tertiary); }
+.tool-batch-state { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-tertiary); white-space: nowrap; }
+.tool-batch-toggle { margin-left: auto; flex: none; color: var(--text-tertiary); transition: transform 0.2s; }
+.tool-batch.expanded .tool-batch-toggle { transform: rotate(90deg); }
+.tool-batch-body { display: block; position: relative; margin-left: 16px; padding-left: 10px; border-left: 1px solid var(--border-color); }
+.tool-batch:not(.expanded) .tool-batch-body { display: none; }
+/* 批次内采用过程行而非重复卡片：紧凑工具头 + 按需展开原结果体。 */
+.tool-batch-body .tool-card { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.tool-batch-body > .tool-card + .tool-card { margin-top: 0; border-top: 1px solid var(--border-color); }
+.tool-batch-body .tool-card-header { min-height: 30px; gap: 7px; padding: 4px 8px; font-size: var(--fs-sm); }
+.tool-batch-body .tool-status-icon { width: 15px; height: 15px; font-size: 10px; }
+.tool-batch-body .tool-status-icon > .layui-icon { font-size: 10px; }
+.tool-batch-body .tool-card-title-group { gap: 7px; }
+.tool-batch-body .tool-name { font-weight: 500; }
+.tool-batch-body .tool-args { font-size: var(--fs-xs); }
+.tool-batch-body .tool-toggle { font-size: var(--fs-sm); }
+.tool-batch-body .tool-card-body { margin: 0 8px 8px 30px; padding: 8px 10px; border-radius: 5px; background: var(--bg-secondary); }
+.tool-batch-body .tool-card-body.tool-body-diff,
+.tool-batch-body .tool-card-body.tool-body-code,
+.tool-batch-body .tool-card-body.tool-body-terminal { padding: 0; }
+.tool-batch-body .tool-card-body .tool-code-pre { border-radius: 5px; }
+.tool-batch-body .tool-card.hitl-pending { border: 1px solid var(--color-warning); border-radius: 6px; }
+.tool-batch-body .tool-card .hitl-card-actions { padding: 0 8px 8px 30px; }
+@media (max-width: 600px) {
+    .tool-batch-header { min-height: 30px; gap: 6px; padding: 3px 8px; }
+    .tool-batch-label { flex: 0 1 auto; }
+    .tool-batch-tools { max-width: 34%; }
+    .tool-batch-state { flex: 0 1 auto; }
+    .tool-batch-body { margin-left: 10px; padding-left: 6px; }
+    .tool-batch-body .tool-card-header { gap: 5px; padding: 4px 5px; }
+    .tool-batch-body .tool-card-body { margin-left: 20px; margin-right: 4px; padding: 6px; }
+    .tool-batch-body .tool-card .hitl-card-actions { padding-left: 20px; }
+}
 .tool-card-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; transition: background 0.15s; font-size: var(--fs-base); overflow: hidden; }
 .tool-card-header:hover { background: var(--bg-hover); }
 .tool-card-header:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

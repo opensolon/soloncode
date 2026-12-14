@@ -1,0 +1,413 @@
+/* GWork desktop message-flow alignment.
+   Keep SolonCode's message DOM and actions; align the visual grammar: full-width assistant flow,
+   unboxed process rows, compact headers, and detail content revealed only on expansion. */
+.msg-inner > .msg-row.assistant {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
+}
+.msg-inner > .msg-row.assistant > .msg-bubble {
+    max-width: 100%;
+    min-width: 0;
+    padding: 0 0 6px;
+}
+.msg-row.assistant .msg-content,
+.msg-row.assistant .main-stream-segment { gap: 8px; }
+.msg-row.assistant .msg-bubble > .msg-content > .md-content { padding: 2px 10px; }
+/* Keep the user's font-size setting; only process typography is reduced below. */
+.msg-row.assistant .inline-thinking { padding-left: 10px; }
+.msg-row.assistant .msg-trace { align-self: flex-end; font-size: 11px; line-height: 1.2; }
+.msg-row.assistant .msg-actions { padding-left: 10px; }
+
+/* Reason groups are structural containers only, never a panel around the conversation. */
+.msg-row.assistant .reason-group {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.msg-row.assistant .reason-group > .reason-group-text {
+    padding: 2px 10px;
+    background: transparent;
+}
+.msg-row.assistant .reason-group > .tool-card,
+.msg-row.assistant .reason-group > .tool-batch {
+    background: transparent;
+}
+.msg-row.assistant .reason-group > .tool-card + .tool-card,
+.msg-row.assistant .task-group-body > .tool-card + .tool-card { margin-top: 0; }
+
+/* Tool calls use the same flat, compact process-row treatment as GWork desktop. */
+.msg-row.assistant .tool-card {
+    margin: 2px 0;
+    border: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.msg-row.assistant .tool-card-header {
+    min-height: 29px;
+    gap: 8px;
+    padding: 4px 10px;
+    background: transparent;
+    font-size: 13px;
+}
+.msg-row.assistant .tool-card-header:hover,
+.msg-row.assistant .tool-card > .tool-card-header[aria-expanded="true"] { background: transparent; }
+.msg-row.assistant .tool-status-icon {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: 0 0 10px;
+    order: 3;
+    margin-left: auto;
+    transition: background-color .3s;
+    font-size: 0;
+}
+@keyframes gwork-process-dot-blink {
+    0%, 100% { background-color: var(--color-success); }
+    50% { background-color: color-mix(in srgb, var(--color-success) 25%, transparent); }
+}
+.msg-row.assistant .tool-status-icon.loading {
+    border: 0;
+    background: var(--color-success);
+    animation: gwork-process-dot-blink 1s ease-in-out infinite;
+}
+.msg-row.assistant .tool-status-icon.done {
+    border: 0;
+    background: var(--color-success);
+    box-shadow: 0 0 4px rgba(74,194,107,.6);
+}
+.msg-row.assistant .tool-status-icon.warn { border: 0; background: var(--color-warning); }
+.msg-row.assistant .tool-status-icon.reject {
+    border: 0;
+    background: var(--color-danger);
+    box-shadow: 0 0 4px rgba(229,83,75,.6);
+}
+.msg-row.assistant .tool-status-icon > .layui-icon { display: none; }
+.msg-row.assistant .tool-name { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.msg-row.assistant .tool-args { font-size: 12px; flex-basis: 0; color: var(--text-tertiary); }
+.msg-row.assistant .tool-toggle { display: none; }
+.msg-row.assistant .tool-card-title-group { gap: 8px; }
+.msg-row.assistant .tool-card-body,
+.msg-row.assistant .reason-group-think-body { overscroll-behavior: contain; max-height: 320px; }
+.msg-row.assistant .tool-card-body.expand-all,
+.msg-row.assistant .reason-group-think-body.expand-all { max-height: none; }
+.msg-row.assistant .tool-card-body .tool-code-pre { border-radius: 0; }
+.msg-row.assistant .tool-card-body {
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 12px;
+}
+.msg-row.assistant .tool-card-body:not(.tool-body-code):not(.tool-body-diff):not(.tool-body-terminal) {
+    padding: 8px 14px;
+    background: var(--bg-code);
+}
+.msg-row.assistant .tool-card.hitl-pending {
+    margin: 6px 0;
+    border: 1px solid var(--color-warning);
+    border-radius: 6px;
+    background: var(--bg-warning-subtle, transparent);
+}
+
+/* Thinking is a process row too: no nested panel; only its revealed body gets a quiet code surface. */
+.msg-row.assistant .reason-group-think {
+    margin: 2px 0;
+    border: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+}
+.msg-row.assistant .reason-group-think-header {
+    min-height: 29px;
+    gap: 8px;
+    padding: 4px 10px;
+    background: transparent;
+    font-size: 13px;
+}
+.msg-row.assistant .reason-group-think-header:hover { background: transparent; }
+.msg-row.assistant .reason-group-think-body {
+    margin: 0;
+    padding: 8px 14px;
+    background: var(--bg-code);
+    font-size: 13px;
+}
+.msg-row.assistant .reason-group-think-body .md-content { font-size: inherit; }
+.msg-row.assistant .reason-group-think-label,
+.msg-row.assistant .reason-group-think.streaming .reason-group-think-label { color: var(--text-secondary); }
+.msg-row.assistant .reason-group-think-toggle { order: -1; margin-left: 0; }
+.msg-row.assistant .reason-group-think-spinner { display: none; }
+.msg-row.assistant .reason-group-think-header::after {
+    content: '';
+    order: 3;
+    margin-left: auto;
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    border-radius: 50%;
+    background: var(--color-success);
+}
+.msg-row.assistant .reason-group-think.streaming .reason-group-think-header::after {
+    animation: gwork-process-dot-blink 1s ease-in-out infinite;
+}
+
+/* Sequential tool batches remain collapsible (SolonCode's stream semantics), but lose the nested-card look. */
+.msg-row.assistant .tool-batch {
+    margin: 2px 0;
+    border: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+}
+.msg-row.assistant .tool-batch-header {
+    min-height: 29px;
+    gap: 8px;
+    padding: 4px 10px;
+    background: transparent;
+    font-size: 13px;
+}
+.msg-row.assistant .tool-batch-header:hover { background: transparent; }
+.msg-row.assistant .tool-batch-status {
+    width: 10px;
+    height: 10px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-success);
+    font-size: 0;
+    order: 3;
+    margin-left: auto;
+    flex: 0 0 10px;
+}
+.msg-row.assistant .tool-batch-label { color: var(--text-secondary); order: 0; }
+.msg-row.assistant .tool-batch-tools { order: 1; }
+.msg-row.assistant .tool-batch-state { order: 2; }
+.msg-row.assistant .tool-batch-toggle { order: 4; margin-left: 0; }
+.msg-row.assistant .tool-batch-status.loading { animation: gwork-process-dot-blink 1s ease-in-out infinite; }
+.msg-row.assistant .tool-batch-status.reject { background: var(--color-danger); }
+.msg-row.assistant .tool-batch-status.warn { background: var(--color-warning); }
+.msg-row.assistant .tool-batch-status .layui-icon { display: none; }
+.msg-row.assistant .tool-batch.has-error .tool-batch-label { color: var(--text-secondary); }
+.msg-row.assistant .tool-batch-body {
+    margin: 0;
+    padding: 0 0 2px 10px;
+    border: 0;
+}
+.msg-row.assistant .tool-batch-body > .tool-card + .tool-card { border-top: 0; }
+.msg-row.assistant .tool-batch-body .tool-card-header { padding-left: 14px; }
+.msg-row.assistant .tool-batch-body .tool-card-body { margin-left: 24px; margin-right: 0; }
+
+/* Task/agent progress remains a semantic section, but not a large colored card. */
+.msg-row.assistant .task-group {
+    margin: 2px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+}
+.msg-row.assistant .task-group.is-error,
+.msg-row.assistant .task-group.is-interrupted { border: 0; }
+.msg-row.assistant .task-group-rail { display: none; }
+/* One row, GWork agent-card order: [chevron] kind  agent  description  · live action   count  state.
+   The row wrappers / title cluster are flattened so every piece is ordered on the same line. */
+.msg-row.assistant .task-group-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 4px 10px;
+    background: transparent;
+    font-size: 13px;
+    line-height: 1.6;
+}
+.msg-row.assistant .task-group-header:hover { background: transparent; }
+.msg-row.assistant .task-group-header:hover .task-group-kind,
+.msg-row.assistant .task-group-header:hover .task-group-title-text { color: var(--text-primary); }
+.msg-row.assistant .task-group-row-main,
+.msg-row.assistant .task-group-row-sub,
+.msg-row.assistant .task-group-title { display: contents; }
+.msg-row.assistant .task-group-toggle {
+    order: 0;
+    margin: 0;
+    flex: none;
+    font-size: 12px !important;
+    color: var(--text-tertiary);
+}
+/* State is spoken by text (below), like the process summary; no column of status dots. */
+.msg-row.assistant .task-group-row-main > .tool-status-icon { display: none; }
+.msg-row.assistant .task-group-kind { order: 1; flex: none; font-weight: 500; color: var(--text-secondary); }
+.msg-row.assistant .task-group-header .agent-badge {
+    order: 2;
+    flex: none;
+    max-width: 10em;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: inherit;
+    background: transparent;
+    color: var(--text-tertiary);
+}
+.msg-row.assistant .task-group-title-text { order: 3; flex: 0 1 auto; min-width: 0; font-weight: 400; color: var(--text-secondary); }
+/* Latest action is a live heartbeat only (GWork agent-progress-hint); a finished task drops it. */
+.msg-row.assistant .task-group-meta { order: 4; flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--text-tertiary); }
+.msg-row.assistant .task-group-meta::before { content: '\00b7  '; }
+.msg-row.assistant .task-group:not(.is-running) .task-group-meta { display: none !important; }
+.msg-row.assistant .task-group-stats { order: 5; flex: none; margin-left: auto; font-size: 12px; color: var(--text-tertiary); }
+.msg-row.assistant .task-group-state { order: 6; flex: none; font-size: 12px; color: var(--text-tertiary); }
+.msg-row.assistant .task-group.is-running .task-group-state { color: var(--accent); }
+.msg-row.assistant .task-group.is-error .task-group-state { color: var(--color-danger); }
+.msg-row.assistant .task-group.is-interrupted .task-group-state { color: var(--color-warning); }
+.msg-row.assistant .task-group.is-error .task-group-stats,
+.msg-row.assistant .task-group.is-error .task-group-meta { color: var(--text-tertiary); }
+/* Body content hangs under the kind label (chevron column + gap), the scope cue GWork uses instead of a frame. */
+.msg-row.assistant .task-group-body { padding: 0 0 2px 20px; }
+.msg-row.assistant .task-group-body .reason-group,
+.msg-row.assistant .task-group-body .tool-card { background: transparent; }
+.msg-row.assistant .task-group-body .tool-card { margin: 2px 0; }
+.msg-row.assistant .task-group-body .tool-card.hitl-pending { background: var(--bg-warning-subtle, transparent); }
+.msg-row.assistant .tool-card-body.tool-body-terminal,
+.msg-row.assistant .tool-card-body.tool-body-code { background: var(--bg-code); }
+@media (prefers-reduced-motion: reduce) {
+    .msg-row.assistant .tool-status-icon.loading,
+    .msg-row.assistant .tool-batch-status.loading,
+    .msg-row.assistant .reason-group-think.streaming .reason-group-think-header::after,
+    .msg-row.assistant .task-group-row-main > .tool-status-icon.loading { animation: none; }
+}
+
+@media (max-width: 768px) {
+    .msg-row.assistant .task-group-header { gap: 6px; padding-left: 8px; padding-right: 8px; }
+    .msg-row.assistant .task-group-meta,
+    .msg-row.assistant .task-group-stats { display: none !important; }
+    .msg-row.assistant .task-group-header .agent-badge { max-width: 6em; }
+    .msg-row.assistant .task-group-title-text { flex: 1 1 0; }
+    .msg-row.assistant .task-group-body { padding-left: 12px; }
+    .msg-row.assistant .tool-card-header,
+    .msg-row.assistant .reason-group-think-header,
+    .msg-row.assistant .tool-batch-header { gap: 6px; padding-left: 8px; padding-right: 8px; }
+    .msg-row.assistant .tool-batch-tools { max-width: 28%; }
+    .msg-row.assistant .tool-batch-body { padding-left: 4px; }
+    .msg-row.assistant .tool-batch-body .tool-card-body { margin-left: 20px; }
+}
+
+/* GWork rhythm: one continuous trace. Structural wrappers (segment / reason group) never add gaps;
+   process rows sit 2px apart, prose gets paragraph spacing. Applies to live and replayed rows alike. */
+.msg-row.assistant .msg-bubble > .msg-content { gap: 0; }
+.msg-row.assistant .msg-bubble > .msg-content .main-stream-segment,
+.msg-row.assistant .msg-bubble > .msg-content .reason-group { display: contents; }
+.msg-row.assistant .msg-content .tool-card,
+.msg-row.assistant .msg-content .tool-batch,
+.msg-row.assistant .msg-content .reason-group-think,
+.msg-row.assistant .msg-content .process-summary { margin: 2px 0; }
+.msg-row.assistant .msg-content .md-content:not(:empty),
+.msg-row.assistant .msg-content .reason-group-text { margin: 6px 0; }
+.msg-row.assistant .msg-content .task-group,
+.msg-row.assistant .msg-content .chunk-error,
+.msg-row.assistant .msg-content .ui-block { margin: 6px 0; }
+.msg-row.assistant .msg-content > .msg-trace { margin-top: 6px; }
+.msg-row.assistant .msg-content .tool-card.hitl-pending { margin: 8px 0; }
+/* Errors: one style for every system.error (failures and user stop alike), in the flat trace grammar.
+   No tinted panel / rail / rounded box; the text sits on the prose column and color alone marks it. */
+.msg-row.assistant .msg-content .chunk-error {
+    padding: 2px 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--error-text);
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.msg-row.assistant .task-group-body .chunk-error { margin: 2px 0; }
+.msg-row.assistant .process-managed-batch,
+.msg-row.assistant .process-managed-batch > .tool-batch-body { display: contents; }
+.msg-row.assistant .process-managed-batch > .tool-batch-header { display: none; }
+.msg-row.assistant .process-member-hidden,
+.msg-row.assistant .process-shell-empty { display: none !important; }
+.msg-row.assistant .process-managed-batch .tool-card-header { padding: 4px 10px; }
+.msg-row.assistant .process-managed-batch .tool-card-body { margin: 0; }
+.msg-row.assistant .process-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: left;
+    cursor: pointer;
+}
+.msg-row.assistant .process-summary:hover { color: var(--text-primary); background: var(--bg-hover); }
+.msg-row.assistant .process-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.process-chevron { width: 7px; height: 7px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(-45deg); flex: none; margin: 0 5px 0 1px; }
+.process-summary[aria-expanded="true"] .process-chevron { transform: rotate(45deg); }
+.process-title { flex: none; font-weight: 500; }
+.process-count, .process-state { flex: none; font-size: 12px; color: var(--text-tertiary); }
+.process-action { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-tertiary); font-size: 12px; }
+.process-summary[data-state="error"] .process-state { color: var(--color-danger); }
+.process-summary[data-state="interrupted"] .process-state { color: var(--color-warning); }
+.process-summary[data-state="running"] .process-state { color: var(--accent); }
+/* Normal completion is quiet; no column of green lights, and no invented thought-success status. */
+.msg-row.assistant .reason-group-think-header::after { content: none; }
+.msg-row.assistant .reason-group-think.streaming .reason-group-think-spinner { display: inline-block; }
+.msg-row.assistant .tool-status-icon.done { background: transparent; box-shadow: none; }
+.msg-row.assistant .tool-toggle { display: block; order: -1; margin-left: 0; }
+/* Expanded members hang under their summary, like GWork batch items. */
+.msg-row.assistant .msg-content .process-member { margin-left: 16px; }
+.process-action { flex: 1 1 auto; }
+@media (max-width: 600px) {
+    /* Stay on one line: drop the count, keep state, ellipsize the action. */
+    .process-count { display: none; }
+    .msg-row.assistant .msg-content .process-member { margin-left: 10px; }
+}
+
+/* Steer (mid-run user interjection). GWork renders it as a user bubble with an identity pill;
+   ours stays inside the AI trace (replay de-dup and process boundaries depend on that position),
+   so it takes the same user-bubble form, right-aligned and compact, at the point it happened. */
+.msg-row.assistant .msg-content .steer-note {
+    align-self: flex-end;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    max-width: min(75%, 560px);
+    margin: 10px 0 10px auto;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 16px 16px 4px 16px;
+    background: var(--bg-user-msg);
+    color: var(--text-user-msg);
+    line-height: 1.6;
+}
+.msg-row.assistant .steer-note-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 999px;
+    /* currentColor keeps the pill legible on light and accent-filled (dark) user bubbles alike. */
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: inherit;
+    opacity: 1;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+.msg-row.assistant .steer-note-text {
+    color: inherit;
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+@media (max-width: 600px) {
+    .msg-row.assistant .msg-content .steer-note { max-width: 88%; }
+}
