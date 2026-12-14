@@ -84,7 +84,7 @@ final class AcpSessionConfig {
                 modelValues.add(new AcpSchema.SessionConfigSelectOption(name, name));
             }
             out.add(new AcpSchema.SessionConfigSelect("select", MODEL, "Model", null,
-                    CATEGORY_MODEL, effective.getNameOrModel(), modelValues, null));
+                    CATEGORY_MODEL, effective.getNameOrModel(), AcpSchema.SessionConfigSelectOptions.ungrouped(modelValues), null));
 
             ReasoningSupportUtil.ModelCapability cap = ReasoningSupportUtil.resolveCapability(effective);
 
@@ -95,7 +95,7 @@ final class AcpSessionConfig {
                     new AcpSchema.SessionConfigSelectOption("on", "On"),
                     new AcpSchema.SessionConfigSelectOption("off", "Off"));
             out.add(new AcpSchema.SessionConfigSelect("select", THINKING, "Thinking mode", null,
-                    CATEGORY_THINKING, thinking == null ? VALUE_AUTO : thinking, thinkingValues, null));
+                    CATEGORY_THINKING, thinking == null ? VALUE_AUTO : thinking, AcpSchema.SessionConfigSelectOptions.ungrouped(thinkingValues), null));
 
             // 推理强度：auto + 该模型支持的具体档位（none 不提供：Solon 里它等同关闭思考，走 thinking=off）
             List<AcpSchema.SessionConfigSelectOption> effortValues = new ArrayList<>();
@@ -110,28 +110,28 @@ final class AcpSessionConfig {
                 effort = VALUE_AUTO;
             }
             out.add(new AcpSchema.SessionConfigSelect("select", EFFORT, "Reasoning effort", null,
-                    CATEGORY_EFFORT, effort, effortValues, null));
+                    CATEGORY_EFFORT, effort, AcpSchema.SessionConfigSelectOptions.ungrouped(effortValues), null));
         }
 
         out.add(new AcpSchema.SessionConfigSelect("select", HISTORY, "History mode", null,
-                HISTORY, historyMode(session), Arrays.asList(
+                HISTORY, historyMode(session), AcpSchema.SessionConfigSelectOptions.ungrouped(Arrays.asList(
                         new AcpSchema.SessionConfigSelectOption(VALUE_DEFAULT, "Server default"),
                         new AcpSchema.SessionConfigSelectOption(HistoryMode.SIMPLE.code(), "Simple"),
                         new AcpSchema.SessionConfigSelectOption(HistoryMode.DIGEST.code(), "Digest"),
                         new AcpSchema.SessionConfigSelectOption(HistoryMode.TIERED.code(), "Tiered (recommended for coding)"),
-                        new AcpSchema.SessionConfigSelectOption(HistoryMode.FULL.code(), "Full")), null));
+                        new AcpSchema.SessionConfigSelectOption(HistoryMode.FULL.code(), "Full"))), null));
 
         // 审批模式：引擎开了 HITL 才是可选项（审批 / 自动拒绝）；未启用只有 configured（服务端策略，不对外伪装成可绕过）
         if (engine.isHitlEnabled()) {
             String current = permissionMode(session);
             out.add(new AcpSchema.SessionConfigSelect("select", MODE, "Permission mode", null,
-                    CATEGORY_MODE, current, Arrays.asList(
+                    CATEGORY_MODE, current, AcpSchema.SessionConfigSelectOptions.ungrouped(Arrays.asList(
                             new AcpSchema.SessionConfigSelectOption(MODE_ASK, "Ask for approval"),
-                            new AcpSchema.SessionConfigSelectOption(MODE_REJECT, "Reject HITL cards")), null));
+                            new AcpSchema.SessionConfigSelectOption(MODE_REJECT, "Reject HITL cards"))), null));
         } else {
             out.add(new AcpSchema.SessionConfigSelect("select", MODE, "Permission mode", null,
-                    CATEGORY_MODE, MODE_CONFIGURED, Arrays.asList(
-                            new AcpSchema.SessionConfigSelectOption(MODE_CONFIGURED, "Server policy")), null));
+                    CATEGORY_MODE, MODE_CONFIGURED, AcpSchema.SessionConfigSelectOptions.ungrouped(Arrays.asList(
+                            new AcpSchema.SessionConfigSelectOption(MODE_CONFIGURED, "Server policy"))), null));
         }
 
         return out;
@@ -154,7 +154,7 @@ final class AcpSessionConfig {
 
         String valueString = null;
         if (option instanceof AcpSchema.SessionConfigSelect && value instanceof String) {
-            for (AcpSchema.SessionConfigSelectOption v : ((AcpSchema.SessionConfigSelect) option).options()) {
+            for (AcpSchema.SessionConfigSelectOption v : ((AcpSchema.SessionConfigSelect) option).options().allOptions()) {
                 if (value.equals(v.value())) {
                     valueString = v.value();
                     break;

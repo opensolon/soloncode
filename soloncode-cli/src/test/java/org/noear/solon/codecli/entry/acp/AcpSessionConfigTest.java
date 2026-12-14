@@ -89,7 +89,7 @@ public class AcpSessionConfigTest {
 
     private static List<String> optionValues(AcpSchema.SessionConfigSelect select) {
         List<String> values = new ArrayList<>();
-        for (AcpSchema.SessionConfigSelectOption o : select.options()) {
+        for (AcpSchema.SessionConfigSelectOption o : select.options().allOptions()) {
             values.add(o.value());
         }
         return values;

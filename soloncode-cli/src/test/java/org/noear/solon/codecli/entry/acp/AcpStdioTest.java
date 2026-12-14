@@ -358,6 +358,7 @@ public class AcpStdioTest {
         // 形态不符
         ObjectNode p = params();
         p.put("sessionId", "evil-id");
+        p.put("cwd", tempDir.toString());
         p.putArray("mcpServers");
         JsonNode resp = request("session/load", p);
         assertEquals(-32002, resp.at("/error/code").asInt(), resp.toString());
@@ -365,6 +366,7 @@ public class AcpStdioTest {
         // 形态合法但不存在
         p = params();
         p.put("sessionId", UUID.randomUUID().toString());
+        p.put("cwd", tempDir.toString());
         p.putArray("mcpServers");
         resp = request("session/load", p);
         assertEquals(-32002, resp.at("/error/code").asInt(), resp.toString());
@@ -375,6 +377,7 @@ public class AcpStdioTest {
     void resume_rejectsForeignId() throws Exception {
         ObjectNode p = params();
         p.put("sessionId", UUID.randomUUID().toString());
+        p.put("cwd", tempDir.toString());
         p.putArray("mcpServers");
         JsonNode resp = request("session/resume", p);
         assertEquals(-32002, resp.at("/error/code").asInt(), resp.toString());
@@ -1185,7 +1188,7 @@ public class AcpStdioTest {
         JsonNode resp = request("session/prompt", p);
         assertEquals("end_turn", resp.at("/result/stopReason").asText(), resp.toString());
 
-        assertEquals(Arrays.asList("Review main", "/clear", "/review main [fixture.txt]"), texts);
+        assertEquals(Arrays.asList("Review main", "/clear", "/review main [" + fixture.toAbsolutePath() + "]"), texts);
     }
 
     @Test

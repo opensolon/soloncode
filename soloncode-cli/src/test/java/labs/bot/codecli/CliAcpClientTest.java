@@ -25,7 +25,7 @@ public class CliAcpClientTest {
 
         AcpSyncClient client = AcpClient.sync(transport)
                 .requestTimeout(Duration.ofSeconds(60))
-                .sessionUpdateConsumer(notification -> {
+                .sessionUpdateHandler(notification -> {
                     AcpSchema.SessionUpdate update = notification.update();
 
                     if (update instanceof AcpSchema.AgentThoughtChunk) {
