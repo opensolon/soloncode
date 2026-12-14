@@ -904,6 +904,7 @@
   "msg.rejected": "已拒絕：",
   "msg.rerun": "重新執行",
   "msg.subTask": "子任務",
+  "msg.taskKind": "任務",
   "msg.taskDone": " 已完成，",
   "msg.taskFailed": " 失敗，",
   "msg.taskRunning": " 執行中，",

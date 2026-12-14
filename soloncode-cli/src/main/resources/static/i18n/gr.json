@@ -904,6 +904,7 @@
   "msg.rejected": "Απορρίφθηκε: ",
   "msg.rerun": "Εκ νέου εκτέλεση",
   "msg.subTask": "Υποεργασία",
+  "msg.taskKind": "Εργασία",
   "msg.taskDone": " ολοκληρώθηκε, ",
   "msg.taskFailed": " απέτυχε, ",
   "msg.taskRunning": " εκτελείται, ",

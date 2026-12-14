@@ -904,6 +904,7 @@
   "msg.rejected": "Odbijeno: ",
   "msg.rerun": "Ponovo pokreni",
   "msg.subTask": "Podzadatak",
+  "msg.taskKind": "Zadatak",
   "msg.taskDone": " završeno, ",
   "msg.taskFailed": " neuspješno, ",
   "msg.taskRunning": " u tijeku, ",

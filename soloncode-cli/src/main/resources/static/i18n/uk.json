@@ -904,6 +904,7 @@
   "msg.rejected": "Відхилено: ",
   "msg.rerun": "Запустити знову",
   "msg.subTask": "Підзавдання",
+  "msg.taskKind": "Завдання",
   "msg.taskDone": " завершено, ",
   "msg.taskFailed": " помилка, ",
   "msg.taskRunning": " виконується, ",

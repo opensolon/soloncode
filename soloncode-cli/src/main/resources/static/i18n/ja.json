@@ -909,6 +909,7 @@
   "msg.rejected": "拒否：",
   "msg.rerun": "再実行",
   "msg.subTask": "サブタスク",
+  "msg.taskKind": "タスク",
   "msg.taskDone": " 完了、",
   "msg.taskFailed": " 失敗、",
   "msg.taskRunning": " 実行中、",

@@ -904,6 +904,7 @@
   "msg.rejected": "ถูกปฏิเสธ: ",
   "msg.rerun": "รันใหม่",
   "msg.subTask": "งานย่อย",
+  "msg.taskKind": "งาน",
   "msg.taskDone": " เสร็จสมบูรณ์, ",
   "msg.taskFailed": " ล้มเหลว, ",
   "msg.taskRunning": " กำลังทำงาน, ",

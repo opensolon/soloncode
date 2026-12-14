@@ -854,8 +854,8 @@ function createTaskGroupElement(sess, segment) {
     header.innerHTML =
         '<div class="task-group-row task-group-row-main">'
         + '<span class="tool-status-icon loading" aria-hidden="true"></span>'
-        // 类型标签：让一行过程能被识别为子任务（对应 GWork 智能体卡头的「智能体」标签）
-        + '<span class="task-group-kind" data-i18n="msg.subTask">' + escapeHtml(I18n.t('msg.subTask')) + '</span>'
+        // 类型标签「任务」：与 task / task_start 工具同名；紧跟的智能体名已表明交给谁
+        + '<span class="task-group-kind" data-i18n="msg.taskKind">' + escapeHtml(I18n.t('msg.taskKind')) + '</span>'
         + '<span class="task-group-title" title="' + escapeHtmlAttr(titleAttr) + '">'
         + '<span class="task-group-title-text">' + escapeHtml(titleText) + '</span>'
         + agentHtml

@@ -904,6 +904,7 @@
   "msg.rejected": "Отклонено: ",
   "msg.rerun": "Перезапустить",
   "msg.subTask": "Подзадача",
+  "msg.taskKind": "Задача",
   "msg.taskDone": " выполнено, ",
   "msg.taskFailed": " не удалось, ",
   "msg.taskRunning": " выполняется, ",

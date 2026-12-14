@@ -909,6 +909,7 @@
   "msg.rejected": "Abgelehnt: ",
   "msg.rerun": "Erneut ausführen",
   "msg.subTask": "Teilaufgabe",
+  "msg.taskKind": "Aufgabe",
   "msg.taskDone": " abgeschlossen, ",
   "msg.taskFailed": " fehlgeschlagen, ",
   "msg.taskRunning": " läuft, ",

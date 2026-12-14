@@ -904,6 +904,7 @@
   "msg.rejected": "تم الرفض: ",
   "msg.rerun": "إعادة التشغيل",
   "msg.subTask": "مهمة فرعية",
+  "msg.taskKind": "مهمة",
   "msg.taskDone": " اكتملت، ",
   "msg.taskFailed": " فشلت، ",
   "msg.taskRunning": " قيد التشغيل، ",
