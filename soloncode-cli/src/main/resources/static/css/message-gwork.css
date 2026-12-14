@@ -17,7 +17,7 @@
 .msg-row.assistant .msg-bubble > .msg-content > .md-content { padding: 2px 10px; }
 /* Keep the user's font-size setting; only process typography is reduced below. */
 .msg-row.assistant .inline-thinking { padding-left: 10px; }
-.msg-row.assistant .msg-trace { align-self: flex-end; font-size: 11px; line-height: 1.2; }
+.msg-row.assistant .msg-trace { align-self: flex-end; font-size: var(--fs-xs); line-height: 1.2; }
 .msg-row.assistant .msg-actions { padding-left: 10px; }
 
 /* Reason groups are structural containers only, never a panel around the conversation. */
@@ -51,7 +51,7 @@
     gap: 8px;
     padding: 4px 10px;
     background: transparent;
-    font-size: 13px;
+    font-size: var(--fs-base);
 }
 .msg-row.assistant .tool-card-header:hover,
 .msg-row.assistant .tool-card > .tool-card-header[aria-expanded="true"] { background: transparent; }
@@ -77,17 +77,17 @@
 .msg-row.assistant .tool-status-icon.done {
     border: 0;
     background: var(--color-success);
-    box-shadow: 0 0 4px rgba(74,194,107,.6);
+    box-shadow: none;
 }
 .msg-row.assistant .tool-status-icon.warn { border: 0; background: var(--color-warning); }
 .msg-row.assistant .tool-status-icon.reject {
     border: 0;
     background: var(--color-danger);
-    box-shadow: 0 0 4px rgba(229,83,75,.6);
+    box-shadow: none;
 }
 .msg-row.assistant .tool-status-icon > .layui-icon { display: none; }
-.msg-row.assistant .tool-name { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
-.msg-row.assistant .tool-args { font-size: 12px; flex-basis: 0; color: var(--text-tertiary); }
+.msg-row.assistant .tool-name { font-size: var(--fs-base); font-weight: 500; color: var(--text-secondary); }
+.msg-row.assistant .tool-args { font-size: var(--fs-sm); flex-basis: 0; color: var(--text-tertiary); }
 .msg-row.assistant .tool-toggle { display: none; }
 .msg-row.assistant .tool-card-title-group { gap: 8px; }
 .msg-row.assistant .tool-card-body,
@@ -100,7 +100,7 @@
     padding: 0;
     border-radius: 0;
     background: transparent;
-    font-size: 12px;
+    font-size: var(--fs-sm);
 }
 .msg-row.assistant .tool-card-body:not(.tool-body-code):not(.tool-body-diff):not(.tool-body-terminal) {
     padding: 8px 14px;
@@ -125,14 +125,14 @@
     gap: 8px;
     padding: 4px 10px;
     background: transparent;
-    font-size: 13px;
+    font-size: var(--fs-base);
 }
 .msg-row.assistant .reason-group-think-header:hover { background: transparent; }
 .msg-row.assistant .reason-group-think-body {
     margin: 0;
     padding: 8px 14px;
     background: var(--bg-code);
-    font-size: 13px;
+    font-size: var(--fs-base);
 }
 .msg-row.assistant .reason-group-think-body .md-content { font-size: inherit; }
 .msg-row.assistant .reason-group-think-label,
@@ -166,7 +166,7 @@
     gap: 8px;
     padding: 4px 10px;
     background: transparent;
-    font-size: 13px;
+    font-size: var(--fs-base);
 }
 .msg-row.assistant .tool-batch-header:hover { background: transparent; }
 .msg-row.assistant .tool-batch-status {
@@ -219,7 +219,7 @@
     min-height: 30px;
     padding: 4px 10px;
     background: transparent;
-    font-size: 13px;
+    font-size: var(--fs-base);
     line-height: 1.6;
 }
 .msg-row.assistant .task-group-header:hover { background: transparent; }
@@ -232,7 +232,7 @@
     order: 0;
     margin: 0;
     flex: none;
-    font-size: 12px !important;
+    font-size: var(--fs-sm) !important;
     color: var(--text-tertiary);
 }
 /* State is spoken by text (below), like the process summary; no column of status dots. */
@@ -244,24 +244,22 @@
     max-width: 10em;
     margin: 0;
     padding: 0;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 400;
     line-height: inherit;
     background: transparent;
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 }
 .msg-row.assistant .task-group-title-text { order: 3; flex: 0 1 auto; min-width: 0; font-weight: 400; color: var(--text-secondary); }
 /* Latest action is a live heartbeat only (GWork agent-progress-hint); a finished task drops it. */
-.msg-row.assistant .task-group-meta { order: 4; flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--text-tertiary); }
+.msg-row.assistant .task-group-meta { order: 4; flex: 1 1 0; min-width: 0; font-size: var(--fs-sm); color: var(--text-secondary); }
 .msg-row.assistant .task-group-meta::before { content: '\00b7  '; }
 .msg-row.assistant .task-group:not(.is-running) .task-group-meta { display: none !important; }
-.msg-row.assistant .task-group-stats { order: 5; flex: none; margin-left: auto; font-size: 12px; color: var(--text-tertiary); }
-.msg-row.assistant .task-group-state { order: 6; flex: none; font-size: 12px; color: var(--text-tertiary); }
+.msg-row.assistant .task-group-stats { order: 5; flex: none; margin-left: auto; font-size: var(--fs-sm); color: var(--text-secondary); }
+.msg-row.assistant .task-group-state { order: 6; flex: none; font-size: var(--fs-sm); color: var(--text-secondary); }
 .msg-row.assistant .task-group.is-running .task-group-state { color: var(--accent); }
-.msg-row.assistant .task-group.is-error .task-group-state { color: var(--color-danger); }
-.msg-row.assistant .task-group.is-interrupted .task-group-state { color: var(--color-warning); }
-.msg-row.assistant .task-group.is-error .task-group-stats,
-.msg-row.assistant .task-group.is-error .task-group-meta { color: var(--text-tertiary); }
+.msg-row.assistant .task-group.is-error .task-group-state { color: var(--error-text); }
+.msg-row.assistant .task-group.is-interrupted .task-group-state { color: var(--text-secondary); }
 /* Body content hangs under the kind label (chevron column + gap), the scope cue GWork uses instead of a frame. */
 .msg-row.assistant .task-group-body { padding: 0 0 2px 20px; }
 .msg-row.assistant .task-group-body .reason-group,
@@ -316,7 +314,7 @@
     border-radius: 0;
     background: transparent;
     color: var(--error-text);
-    font-size: 13px;
+    font-size: var(--fs-base);
     line-height: 1.6;
     white-space: pre-wrap;
     word-break: break-word;
@@ -342,7 +340,7 @@
     background: transparent;
     color: var(--text-secondary);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--fs-base);
     line-height: 1.6;
     text-align: left;
     cursor: pointer;
@@ -352,10 +350,10 @@
 .process-chevron { width: 7px; height: 7px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(-45deg); flex: none; margin: 0 5px 0 1px; }
 .process-summary[aria-expanded="true"] .process-chevron { transform: rotate(45deg); }
 .process-title { flex: none; font-weight: 500; }
-.process-count, .process-state { flex: none; font-size: 12px; color: var(--text-tertiary); }
-.process-action { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-tertiary); font-size: 12px; }
-.process-summary[data-state="error"] .process-state { color: var(--color-danger); }
-.process-summary[data-state="interrupted"] .process-state { color: var(--color-warning); }
+.process-count, .process-state { flex: none; font-size: var(--fs-sm); color: var(--text-secondary); }
+.process-action { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: var(--fs-sm); }
+.process-summary[data-state="error"] .process-state { color: var(--error-text); }
+.process-summary[data-state="interrupted"] .process-state { color: var(--text-secondary); }
 .process-summary[data-state="running"] .process-state { color: var(--accent); }
 /* Normal completion is quiet; no column of green lights, and no invented thought-success status. */
 .msg-row.assistant .reason-group-think-header::after { content: none; }
@@ -398,13 +396,13 @@
     background: color-mix(in srgb, currentColor 12%, transparent);
     color: inherit;
     opacity: 1;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     line-height: 1.5;
 }
 .msg-row.assistant .steer-note-text {
     color: inherit;
-    font-size: 13px;
+    font-size: var(--fs-base);
     white-space: pre-wrap;
     word-break: break-word;
 }
