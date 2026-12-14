@@ -104,13 +104,7 @@ public class AcpLink implements Runnable {
     /** 宿主骨架的租户键（ACP 只有一个引擎） */
     private static final String TENANT = "acp";
 
-    /**
-     * session/new、session/load、session/resume 响应里 configOptions 的载体键。
-     *
-     * <p>SDK 的建立会话结果 DTO 没有 configOptions 字段，处理器把它放在 {@code _meta}
-     * 里带出来，由 {@link AcpSetupTransport} 在序列化前提升到 result 顶层（ACP v1 标准字段），
-     * 属于本端兼容缝而不是私有协议扩展。</p>
-     */
+    /** 兼容旧版 setup 响应中临时承载 configOptions 的 _meta 键。 */
     static final String CONFIG_OPTIONS = "configOptions";
 
     /**
@@ -204,34 +198,31 @@ public class AcpLink implements Runnable {
 
                     // 先广播可用斜杠命令（available_commands_update），再给响应
                     return announceCommands(agentRef.get(), sessionId, cwd)
-                            .thenReturn(new AcpSchema.NewSessionResponse(sessionId, null, null,
-                                    Collections.singletonMap(CONFIG_OPTIONS, (Object) sessionConfig.options(session))));
+                            .thenReturn(new AcpSchema.NewSessionResponse(sessionId, null, sessionConfig.options(session)));
                 })
                 .loadSessionHandler(req -> {
                     // load 恢复已存在的会话：校验身份与归属、绑定工作区，再把历史回放给客户端
                     AgentSession session = attachSession(req.sessionId(), req.cwd(), req.mcpServers());
 
-                    Map<String, Object> meta =
-                            Collections.singletonMap(CONFIG_OPTIONS, (Object) sessionConfig.options(session));
+                    List<AcpSchema.SessionConfigOption> options = sessionConfig.options(session);
                     AcpAsyncAgent acpAgent = agentRef.get();
                     // 先回放（保持消息序），再广播可用命令，最后给结果
                     return replayHistory(acpAgent, session)
                             .then(Mono.defer(() -> announceCommands(acpAgent, req.sessionId(),
                                     agentRuntime.getSessionCwd(session))))
-                            .thenReturn(new AcpSchema.LoadSessionResponse(null, null, meta));
+                            .thenReturn(new AcpSchema.LoadSessionResponse(null, options, null));
                 })
                 .resumeSessionHandler(req -> {
                     // resume 与 load 同校验，只是不回放（本地入口自己持有对话上下文）
                     AgentSession session = attachSession(req.sessionId(), req.cwd(), req.mcpServers());
                     return announceCommands(agentRef.get(), req.sessionId(), agentRuntime.getSessionCwd(session))
-                            .thenReturn(new AcpSchema.ResumeSessionResponse(null, null,
-                                    Collections.singletonMap(CONFIG_OPTIONS, (Object) sessionConfig.options(session))));
+                            .thenReturn(new AcpSchema.ResumeSessionResponse(null, sessionConfig.options(session)));
                 })
                 .setSessionConfigOptionHandler(req -> {
                     String sessionId = req.sessionId();
                     if (sessionStates.get(sessionId) == null) {
                         return Mono.error(new AcpProtocolException(
-                                AcpErrorCodes.SESSION_NOT_FOUND,
+                                AcpErrorCodes.RESOURCE_NOT_FOUND,
                                 "Session not found: " + sessionId));
                     }
 
@@ -247,7 +238,7 @@ public class AcpLink implements Runnable {
                     // 进行中不改选择：本轮生效值已在受理时快照，运行中写入没有意义
                     if (activeTurns.containsKey(sessionId) || agentRuntime.status(session).isOccupied()) {
                         return Mono.error(new AcpProtocolException(
-                                AcpErrorCodes.CONCURRENT_PROMPT,
+                                AcpErrorCodes.AUTHENTICATION_REQUIRED,
                                 "Session is busy: " + sessionId));
                     }
 
@@ -269,7 +260,7 @@ public class AcpLink implements Runnable {
                     String sessionId = req.sessionId();
                     if (sessionStates.get(sessionId) == null) {
                         return Mono.error(new AcpProtocolException(
-                                AcpErrorCodes.SESSION_NOT_FOUND,
+                                AcpErrorCodes.RESOURCE_NOT_FOUND,
                                 "Session not found: " + sessionId));
                     }
                     sessionStates.remove(sessionId);
@@ -285,11 +276,11 @@ public class AcpLink implements Runnable {
                     String sessionId = acpContext.getSessionId();
                     final AcpSessionContext context = sessionStates.get(sessionId);
 
-                    // session 不存在时抛出协议异常，SDK 会保留 SESSION_NOT_FOUND(-32002) 错误码，
+                    // session 不存在时抛出协议异常，SDK 会保留 RESOURCE_NOT_FOUND(-32002) 错误码，
                     // 客户端收到语义明确的错误而非 NPE 兵底的 -32603。
                     if (context == null) {
                         return Mono.error(new AcpProtocolException(
-                                AcpErrorCodes.SESSION_NOT_FOUND,
+                                AcpErrorCodes.RESOURCE_NOT_FOUND,
                                 "Session not found: " + sessionId));
                     }
 
@@ -388,7 +379,7 @@ public class AcpLink implements Runnable {
                                 : null))
                 .collect(Collectors.toList());
         return agent.sendSessionUpdate(sessionId,
-                new AcpSchema.AvailableCommandsUpdate("available_commands_update", commands));
+                new AcpSchema.AvailableCommandsUpdate(commands));
     }
 
     /**
@@ -411,7 +402,7 @@ public class AcpLink implements Runnable {
             return context.sendMessage(list);
         }
         if (agentRuntime.status(session).isOccupied()) {
-            return Mono.error(new AcpProtocolException(AcpErrorCodes.CONCURRENT_PROMPT,
+            return Mono.error(new AcpProtocolException(AcpErrorCodes.AUTHENTICATION_REQUIRED,
                     "Session is busy: " + context.getSessionId()));
         }
         List<AcpSchema.SessionConfigOption> options;
@@ -423,7 +414,7 @@ public class AcpLink implements Runnable {
             }
             return context.sendMessage(HarnessI18n.fmt(locale, HarnessI18nKeys.COMMAND_MODEL_NOT_FOUND, "name", value));
         }
-        return agent.sendSessionUpdate(context.getSessionId(), new AcpSchema.ConfigOptionUpdate("config_option_update", options))
+        return agent.sendSessionUpdate(context.getSessionId(), new AcpSchema.ConfigOptionUpdate(options))
                 .then(context.sendMessage(HarnessI18n.fmt(locale, HarnessI18nKeys.COMMAND_MODEL_SWITCHED, "name", value)));
     }
 
@@ -448,7 +439,7 @@ public class AcpLink implements Runnable {
         if (activeTurns.putIfAbsent(sessionId, turn) != null) {
             // 一问一答：本会话还有在跑（含等审批）的一轮
             return Mono.error(new AcpProtocolException(
-                    AcpErrorCodes.CONCURRENT_PROMPT,
+                    AcpErrorCodes.AUTHENTICATION_REQUIRED,
                     "Session already has an active turn: " + sessionId));
         }
 
@@ -638,11 +629,13 @@ public class AcpLink implements Runnable {
                 new AcpSchema.ToolCallUpdate(
                         toolCallId,
                         buildToolTitle(card.getToolName(), null, args, null, true),
+                        card.getToolName(),
                         resolveToolKind(card.getToolName()),
                         AcpSchema.ToolCallStatus.PENDING,
                         Collections.emptyList(),
                         buildLocations(args),
                         args,
+                        null,
                         null),
                 Arrays.asList(
                         new AcpSchema.PermissionOption("allow-once", "Allow once",
@@ -650,7 +643,7 @@ public class AcpLink implements Runnable {
                         new AcpSchema.PermissionOption("reject-once", "Reject",
                                 AcpSchema.PermissionOptionKind.REJECT_ONCE)));
 
-        return acpContext.requestPermission(request)
+        return acpContext.client().requestPermission(request)
                 .map(response -> {
                     if (response == null || response.outcome() == null) {
                         return PermissionOutcome.REJECT;
@@ -838,7 +831,7 @@ public class AcpLink implements Runnable {
             }
             Map<String, Object> meta = Assert.isEmpty(snapshot.model)
                     ? null : Collections.singletonMap("model", snapshot.model);
-            return acpContext.sendUpdate(sessionId, new AcpSchema.UsageUpdate(
+            return acpContext.sendSessionUpdate(new AcpSchema.UsageUpdate(
                     "usage_update", (long) usage.getTokenCount(), usage.getContextLength(), null, meta));
         }
         // === 规划阶段：映射到 ACP Plan 结构化输出 ===
@@ -849,8 +842,8 @@ public class AcpLink implements Runnable {
                     AcpSchema.PlanEntryPriority.HIGH,
                     AcpSchema.PlanEntryStatus.IN_PROGRESS
             );
-            AcpSchema.Plan plan = new AcpSchema.Plan("plan", Collections.singletonList(entry));
-            return acpContext.sendUpdate(sessionId, plan);
+            AcpSchema.Plan plan = new AcpSchema.Plan(Collections.singletonList(entry));
+            return acpContext.sendSessionUpdate(plan);
         }
         // === 推理增量：正文走 message，思考走 thought ===
         else if (event instanceof ReasonDeltaEvent) {
@@ -905,6 +898,7 @@ public class AcpLink implements Runnable {
                     "tool_call",
                     toolCallId,
                     buildToolTitle(toolName, startChunk.getAgentName(), args, null, true),
+                    toolName,
                     resolveToolKind(toolName),
                     AcpSchema.ToolCallStatus.IN_PROGRESS,
                     Collections.emptyList(),
@@ -913,7 +907,7 @@ public class AcpLink implements Runnable {
                     null,          // rawOutput
                     null           // meta
             );
-            return acpContext.sendUpdate(sessionId, toolCall);
+            return acpContext.sendSessionUpdate(toolCall);
         }
         // === 工具执行结束阶段：发 ToolCallUpdate 填充完成/失败态 ===
         else if (event instanceof ToolCallEndEvent) {
@@ -940,6 +934,7 @@ public class AcpLink implements Runnable {
                     "tool_call_update",
                     toolCallId,
                     buildToolTitle(toolName, observationChunk.getAgentName(), args, content, false),
+                    toolName,
                     resolveToolKind(toolName),
                     failed ? AcpSchema.ToolCallStatus.FAILED : AcpSchema.ToolCallStatus.COMPLETED,
                     buildToolContent(toolName, args, content),
@@ -948,7 +943,7 @@ public class AcpLink implements Runnable {
                     content,       // rawOutput
                     null           // meta
             );
-            return acpContext.sendUpdate(sessionId, update);
+            return acpContext.sendSessionUpdate(update);
         }
         // === 最终回复阶段 ===
         else if (event instanceof RunEndEvent && event.hasText()) {
@@ -1002,7 +997,7 @@ public class AcpLink implements Runnable {
     private AgentSession attachSession(String sessionId, String requestedCwd,
                                          List<AcpSchema.McpServer> mcpServers) {
         if (Assert.isEmpty(sessionId) || SESSION_ID_PATTERN.matcher(sessionId).matches() == false) {
-            throw new AcpProtocolException(AcpErrorCodes.SESSION_NOT_FOUND,
+            throw new AcpProtocolException(AcpErrorCodes.RESOURCE_NOT_FOUND,
                     "Session not found: " + sessionId);
         }
 
@@ -1010,7 +1005,7 @@ public class AcpLink implements Runnable {
         AgentSession session = requireExistingSession(sessionId);
 
         if (activeTurns.containsKey(sessionId) || agentRuntime.status(session).isOccupied()) {
-            throw new AcpProtocolException(AcpErrorCodes.CONCURRENT_PROMPT,
+            throw new AcpProtocolException(AcpErrorCodes.AUTHENTICATION_REQUIRED,
                     "Session is busy: " + sessionId);
         }
 
@@ -1022,7 +1017,7 @@ public class AcpLink implements Runnable {
     private AgentSession requireExistingSession(String sessionId) {
         AgentSession session = agentRuntime.getSessionOrNull(sessionId);
         if (session == null) {
-            throw new AcpProtocolException(AcpErrorCodes.SESSION_NOT_FOUND,
+            throw new AcpProtocolException(AcpErrorCodes.RESOURCE_NOT_FOUND,
                     "Session not found: " + sessionId);
         }
         return session;
@@ -1129,11 +1124,11 @@ public class AcpLink implements Runnable {
         String kind = (String) step.get("kind");
         if (LastTraceService.KIND_THINKING.equals(kind)) {
             return agent.sendSessionUpdate(sessionId, new AcpSchema.AgentThoughtChunk(
-                    "agent_thought_chunk", new AcpSchema.TextContent((String) step.get("text"))));
+                    "agent_thought_chunk", new AcpSchema.TextContent((String) step.get("text")), null, null));
         }
         if (LastTraceService.KIND_NOTE.equals(kind)) {
             return agent.sendSessionUpdate(sessionId, new AcpSchema.AgentMessageChunk(
-                    "agent_message_chunk", new AcpSchema.TextContent((String) step.get("text"))));
+                    "agent_message_chunk", new AcpSchema.TextContent((String) step.get("text")), null, null));
         }
         if (!LastTraceService.KIND_TOOL.equals(kind) || !Boolean.TRUE.equals(step.get("done"))) {
             return Mono.empty();
@@ -1146,7 +1141,7 @@ public class AcpLink implements Runnable {
         AcpSchema.ToolCallStatus status = Boolean.TRUE.equals(step.get("isError"))
                 ? AcpSchema.ToolCallStatus.FAILED : AcpSchema.ToolCallStatus.COMPLETED;
         return agent.sendSessionUpdate(sessionId, new AcpSchema.ToolCall("tool_call", "tc-" + step.get("callId"),
-                (String) step.get("title"), resolveToolKind(name), status, content, buildLocations(args), args, result, null));
+                (String) step.get("title"), name, resolveToolKind(name), status, content, buildLocations(args), args, result, null));
     }
 
     /**
@@ -1163,7 +1158,7 @@ public class AcpLink implements Runnable {
                 return Mono.empty();
             }
             return agent.sendSessionUpdate(sessionId,
-                    new AcpSchema.UserMessageChunk("user_message_chunk", new AcpSchema.TextContent(text)));
+                    new AcpSchema.UserMessageChunk("user_message_chunk", new AcpSchema.TextContent(text), null, null));
         }
 
         if (msg instanceof AssistantMessage) {
@@ -1172,12 +1167,12 @@ public class AcpLink implements Runnable {
             if (Assert.isNotEmpty(am.getThinking())) {
                 chain = chain.then(agent.sendSessionUpdate(sessionId,
                         new AcpSchema.AgentThoughtChunk("agent_thought_chunk",
-                                new AcpSchema.TextContent(am.getThinking()))));
+                                new AcpSchema.TextContent(am.getThinking()), null, null)));
             }
             if (Assert.isNotEmpty(am.getText())) {
                 chain = chain.then(agent.sendSessionUpdate(sessionId,
                         new AcpSchema.AgentMessageChunk("agent_message_chunk",
-                                new AcpSchema.TextContent(am.getText()))));
+                                new AcpSchema.TextContent(am.getText()), null, null)));
             }
             if (am.isToolCalls() && am.getToolCalls() != null) {
                 for (ToolCall tc : am.getToolCalls()) {
@@ -1189,6 +1184,7 @@ public class AcpLink implements Runnable {
                             "tool_call",
                             "tc-" + tc.getUuid(),
                             buildToolTitle(tc.getName(), null, args, null, false),
+                            tc.getName(),
                             resolveToolKind(tc.getName()),
                             AcpSchema.ToolCallStatus.COMPLETED,
                             Collections.emptyList(),
@@ -1214,6 +1210,7 @@ public class AcpLink implements Runnable {
             return agent.sendSessionUpdate(sessionId, new AcpSchema.ToolCallUpdateNotification(
                     "tool_call_update",
                     "tc-" + tm.getToolCallId(),
+                    tm.getName(),
                     tm.getName(),
                     resolveToolKind(tm.getName()),
                     tm.isError() ? AcpSchema.ToolCallStatus.FAILED : AcpSchema.ToolCallStatus.COMPLETED,
@@ -1570,9 +1567,8 @@ public class AcpLink implements Runnable {
     }
 
     /**
-     * SDK 建立会话结果 DTO（new / load / resume）没有 configOptions 字段，这里包一层传输：
-     * 处理器把选项放进 {@code _meta} 载体键，本类在写出前把它提升为 result 顶层的
-     * {@code configOptions}（ACP v1 标准字段）。其余消息原样透传。
+     * 传输兼容层：识别旧版 setup 响应中放在 {@code _meta} 的 configOptions，并提升为 ACP 标准字段；
+     * 当前处理器直接使用 SDK 的 configOptions DTO 字段，其余消息原样透传。
      */
     static final class AcpSetupTransport implements AcpAgentTransport {
         private final AcpAgentTransport delegate;
@@ -1635,26 +1631,17 @@ public class AcpLink implements Runnable {
                 if (r.modes() != null) {
                     rewritten.put("modes", r.modes());
                 }
-                if (r.models() != null) {
-                    rewritten.put("models", r.models());
-                }
             } else if (result instanceof AcpSchema.LoadSessionResponse) {
                 AcpSchema.LoadSessionResponse r = (AcpSchema.LoadSessionResponse) result;
                 meta = r.meta();
                 if (r.modes() != null) {
                     rewritten.put("modes", r.modes());
                 }
-                if (r.models() != null) {
-                    rewritten.put("models", r.models());
-                }
             } else if (result instanceof AcpSchema.ResumeSessionResponse) {
                 AcpSchema.ResumeSessionResponse r = (AcpSchema.ResumeSessionResponse) result;
                 meta = r.meta();
                 if (r.modes() != null) {
                     rewritten.put("modes", r.modes());
-                }
-                if (r.models() != null) {
-                    rewritten.put("models", r.models());
                 }
             } else {
                 return message;
