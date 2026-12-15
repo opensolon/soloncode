@@ -125,13 +125,16 @@ body {
     .quick-find-overlay, .quick-find-panel { animation: none; }
 }
 .sidebar-list { flex: 1; overflow-y: auto; padding: 4px 10px; }
-.sidebar-item { position: relative; padding: 7px 12px; border-radius: 10px; cursor: pointer; color: var(--text-sidebar); font-size: var(--fs-base); display: flex; align-items: center; min-height: 38px; transition: all 0.15s; margin-bottom: 2px; }
+.sidebar-item { position: relative; padding: 6px 12px; border-radius: 10px; cursor: pointer; color: var(--text-sidebar); font-size: var(--fs-base); display: flex; align-items: center; min-height: 38px; transition: background 0.15s, color 0.15s; margin-bottom: 2px; }
 .sidebar-item:hover { background: var(--bg-hover); }
 .sidebar-item.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
 .sidebar-item-label { flex: 1; min-width: 0; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Reserve the action slot so hover/focus never resizes a conversation row. */
 .sidebar-item-menu-wrap {
     position: relative;
-    display: none;
+    display: block;
+    opacity: 0;
+    pointer-events: none;
     flex-shrink: 0;
     margin-left: 4px;
     width: 26px;
@@ -139,9 +142,9 @@ body {
 }
 .sidebar-item:hover .sidebar-item-menu-wrap,
 .sidebar-item-menu-wrap:focus-within,
-.sidebar-item-menu-wrap.open { display: block; }
+.sidebar-item-menu-wrap.open { opacity: 1; pointer-events: auto; }
 /* pinned：未 hover 时在 ⋯ 槽位显示 pin 标识 */
-.sidebar-item.pinned .sidebar-item-menu-wrap { display: block; }
+.sidebar-item.pinned .sidebar-item-menu-wrap { opacity: 1; pointer-events: auto; }
 .sidebar-item-pin-mark {
     position: absolute;
     inset: 0;
@@ -2517,7 +2520,12 @@ body.memory-view-wide #workspacePanel { display: none !important; }
 .center-viewer.mem-overlay {
     animation: mem-overlay-in 0.18s ease-out;
 }
-body.other-active .center-viewer.other-view { background: var(--bg-body); }
+.center-viewer:is(.module-view, .other-view) { background: var(--bg-primary); }
+.center-viewer.module-view .center-viewer-header,
+.center-viewer.other-view .other-nav { background: var(--bg-primary); }
+.center-viewer.module-view .center-viewer-header { padding-left: 24px; padding-right: 24px; }
+.center-viewer.module-view .center-viewer-header-actions,
+.center-viewer.other-view .other-tab-actions { border-left: 1px solid var(--border-color); padding-left: 8px; }
 body.other-active .center-viewer-header { display: none; }
 .other-nav {
     display: flex;
@@ -2525,7 +2533,7 @@ body.other-active .center-viewer-header { display: none; }
     gap: 8px;
     flex: 0 0 auto;
     min-width: 0;
-    padding: 0 18px 0 22px;
+    padding: 0 24px;
     min-height: 58px;
     border-bottom: 1px solid var(--border-color);
     background: var(--bg-secondary);
@@ -2556,8 +2564,9 @@ body.other-active .other-tab-actions .center-viewer-close { flex-shrink: 0; }
 }
 .other-tab:hover { color: var(--text-primary); background: var(--bg-hover); }
 .other-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-.module-surface, .other-panel { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 24px clamp(20px, 4vw, 56px); background: var(--bg-body); }
-.module-surface, .other-panel { display: flex; flex-direction: column; }
+/* Management only: edge-to-edge surface; .module-page owns the single content inset. */
+.module-view .module-surface, .other-view .other-panel { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 0; background: var(--bg-primary); }
+.module-view .module-surface, .other-view .other-panel { display: flex; flex-direction: column; }
 .mem-page-actions .center-viewer-action-btn { display: inline-flex !important; }
 @media (max-width: 768px) {
     .newchat-primary { padding-bottom: clamp(32px, 6vh, 56px); }
@@ -2567,7 +2576,7 @@ body.other-active .other-tab-actions .center-viewer-close { flex-shrink: 0; }
     .other-nav { padding-left: 44px; padding-right: 10px; min-height: 52px; }
     .other-tab-actions { gap: 2px; }
     .other-tab { padding: 10px 8px; font-size: var(--fs-sm); }
-    .module-surface, .other-panel { padding: 16px 12px; }
+    .center-viewer.module-view .center-viewer-header { padding-left: 44px; padding-right: 14px; }
 }
 @keyframes mem-overlay-in {
     from { opacity: 0; }
@@ -4042,7 +4051,12 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .model-empty-add-btn:hover { background: var(--accent-fill, var(--accent)); color: #fff; }
 
 /* ===== Shared module surfaces: independent of sidebar/tab placement ===== */
-.module-page { background: var(--bg-primary); border-radius: 12px; padding: 24px; min-width: 0; }
+.module-view .module-page, .other-view .module-page { box-sizing: border-box; background: var(--bg-primary); border-radius: 0; margin: 0; padding: 24px; min-width: 0; }
+/* Keep the same editor entrance motion as Agents for every embeddable module. */
+.module-view .module-page .settings-view-form, .other-view .module-page .settings-view-form { animation: settings-slide-in-right 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+    .module-view .module-page .settings-view-form, .other-view .module-page .settings-view-form { animation: none; }
+}
 .settings-tab-content.module-page { display: block; min-height: 100%; }
 .module-list-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 0; margin: 0 0 14px; min-height: 32px; flex-shrink: 0; }
 .module-list-toolbar > :first-child { min-width: 0; }
@@ -4061,6 +4075,19 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .module-page .settings-section { background: transparent; }
 .module-page .mem-toolbar { padding: 0; margin-bottom: 14px; }
 .module-page .memory-list, .module-page .automation-list { padding: 0; }
+/* Editor actions share the agents form geometry, including secondary/destructive actions. */
+.module-page .form-actions { align-items: center; flex-wrap: wrap; gap: 8px; }
+.module-page .form-actions :is(.btn-primary, .btn-secondary, .settings-form-action-btn) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    box-sizing: border-box; height: 40px; padding: 0 20px;
+    border-radius: 8px; font-family: inherit; font-size: var(--fs-base); line-height: 1.4;
+}
+.module-page .form-actions > .settings-form-action-btn { border: 1px solid var(--border-color); }
+/* Put trailing space inside the actual scroller, not outside a clipped flex child.
+   Covers agents, skill market/install forms, connectors, mounts and embedded editors. */
+.module-page .settings-view-form:not(.module-detail-page)::after,
+.module-detail-body::after { content: ''; display: block; height: 24px; flex-shrink: 0; }
+.settings-tab-content.module-page { flex-shrink: 0; }
 /* Shared second-level editor layout for automation and memory modules. Keep page
    navigation fixed while only the detail body scrolls. */
 /* The editor host must participate in the bounded flex chain; overflow:auto
@@ -4217,7 +4244,7 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 @media (max-width: 700px) {
     .automation-list { padding: 8px 10px 20px; }
     .module-detail-page { padding: 0; }
-    .module-page { padding: 14px; }
+    .module-view .module-page, .other-view .module-page { padding: 14px; }
     .module-list-toolbar { align-items: flex-start; }
     /* Keep long filenames readable: metadata gets its own line on narrow screens. */
     .memory-panel.module-page .mem-row-head { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; }

@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Header {key} has no value, please fill in the credential",
   "mcp.authHeaderMissingKey": "Authorization only contains \"{scheme}\", please append your credential after it",
-  "sidebar.other": "Other"
+  "sidebar.other": "Other",
+  "automation.editTitle": "Edit automation task",
+  "memory.editTitle": "Edit long-term memory"
 }

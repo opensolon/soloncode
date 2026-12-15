@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Zaglavlje {key} je prazno, unesite ključ",
   "mcp.authHeaderMissingKey": "Authorization sadrži samo \"{scheme}\", dodajte ključ nakon toga",
-  "sidebar.other": "Ostalo"
+  "sidebar.other": "Ostalo",
+  "automation.editTitle": "Uredi automatizirani zadatak",
+  "memory.editTitle": "Uredi dugoročnu memoriju"
 }

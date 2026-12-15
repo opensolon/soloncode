@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "使用量",
   "mcp.authHeaderEmpty": "请求头 {key} 未填写值，请补充密钥",
   "mcp.authHeaderMissingKey": "Authorization 只填了 {scheme}，请在其后补上密钥",
-  "sidebar.other": "其它"
+  "sidebar.other": "其它",
+  "automation.editTitle": "编辑自动化任务",
+  "memory.editTitle": "编辑长记忆"
 }

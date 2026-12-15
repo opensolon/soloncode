@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "L'intestazione {key} è vuota, inserisci le credenziali",
   "mcp.authHeaderMissingKey": "Authorization contiene solo \"{scheme}\", aggiungi le credenziali dopo",
-  "sidebar.other": "Altro"
+  "sidebar.other": "Altro",
+  "automation.editTitle": "Modifica attività automatizzata",
+  "memory.editTitle": "Modifica memoria a lungo termine"
 }

@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Заголовок {key} порожній, вкажіть ключ",
   "mcp.authHeaderMissingKey": "У Authorization вказано лише \"{scheme}\", додайте ключ після нього",
-  "sidebar.other": "Інше"
+  "sidebar.other": "Інше",
+  "automation.editTitle": "Редагувати завдання автоматизації",
+  "memory.editTitle": "Редагувати довготривалу пам’ять"
 }

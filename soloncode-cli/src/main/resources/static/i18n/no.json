@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Headeren {key} er tom, angi nøkkelen",
   "mcp.authHeaderMissingKey": "Authorization inneholder bare \"{scheme}\", legg til nøkkelen etter",
-  "sidebar.other": "Annet"
+  "sidebar.other": "Annet",
+  "automation.editTitle": "Rediger automatiseringsoppgave",
+  "memory.editTitle": "Rediger langtidsminne"
 }

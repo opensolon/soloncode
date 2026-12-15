@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Η κεφαλίδα {key} είναι κενή, συμπληρώστε το κλειδί",
   "mcp.authHeaderMissingKey": "Η Authorization περιέχει μόνο \"{scheme}\", προσθέστε το κλειδί μετά",
-  "sidebar.other": "Άλλα"
+  "sidebar.other": "Άλλα",
+  "automation.editTitle": "Επεξεργασία εργασίας αυτοματισμού",
+  "memory.editTitle": "Επεξεργασία μακροπρόθεσμης μνήμης"
 }

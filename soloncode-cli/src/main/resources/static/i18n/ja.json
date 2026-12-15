@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "ヘッダー {key} が未入力です。資格情報を入力してください",
   "mcp.authHeaderMissingKey": "Authorization が {scheme} のみです。後ろに資格情報を追加してください",
-  "sidebar.other": "その他"
+  "sidebar.other": "その他",
+  "automation.editTitle": "自動化タスクを編集",
+  "memory.editTitle": "長期記憶を編集"
 }

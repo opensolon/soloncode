@@ -107,7 +107,7 @@
             scheduleSelHtml(cronVal, intervalVal) +
             '</div></div>' +
             '</div>' +
-            '<div class="mem-actions"><button class="btn-primary auto-save" type="button">' + I18n.t('automation.saveTask') + '</button>' +
+            '<div class="form-actions form-actions-end"><button class="btn-primary auto-save" type="button">' + I18n.t('automation.saveTask') + '</button>' +
             '<button class="btn-secondary auto-cancel" type="button">' + I18n.t('common.cancel') + '</button>' +
             (t.id ? '<button class="settings-form-action-btn danger auto-delete" type="button">' + I18n.t('common.delete') + '</button>' : '') +
             '</div></div></div>';
@@ -626,7 +626,7 @@
         page.parentElement.classList.add('is-detail-view');
         var toolbar = page.parentElement.querySelector('.module-list-toolbar');
         if (toolbar) toolbar.style.display = 'none';
-        var title = id === NEW_ID ? I18n.t('automation.new') : displayTitle(task) + ' · ' + I18n.t('agents.edit');
+        var title = id === NEW_ID ? I18n.t('automation.new') : I18n.t('automation.editTitle');
         page.innerHTML = '<div class="settings-view settings-view-form module-detail-page"><div class="settings-section-header"><div class="settings-title-row"><button type="button" class="settings-back-btn" data-automation-back title="' + esc(I18n.t('common.back')) + '" aria-label="' + esc(I18n.t('common.back')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h2 class="settings-section-title">' + esc(title) + '</h2></div></div><div class="module-detail-body"><div class="automation-row" data-id="' + esc(id) + '" data-session="' + esc(task.sessionId || '') + '">' + formHtml(task) + '</div></div></div>';
         var row = page.querySelector('.automation-row');
         page.querySelector('[data-automation-back]').onclick = backToList;

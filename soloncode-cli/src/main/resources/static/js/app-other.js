@@ -89,8 +89,6 @@
         if (!viewer || !content) return;
         if (content.querySelector('.automation-page') && typeof window.closeAutomationViewer === 'function') {
             window.closeAutomationViewer();
-            var automationNav = document.getElementById('automationNavBtn');
-            if (automationNav) automationNav.classList.remove('active');
         }
         document.body.classList.add('memory-active', 'memory-view-wide', 'other-active');
         if (newView) newView.style.display = 'none';
@@ -111,7 +109,6 @@
         var actions = document.getElementById('otherTabActions');
         if (actions) { if (fullscreenBtn) actions.appendChild(fullscreenBtn); if (closeBtn) actions.appendChild(closeBtn); }
         content.addEventListener('click', onTabClick);
-        nav.classList.add('active');
         pendingOptions = opts || null;
         setTab(tab || activeTab);
     }
@@ -130,7 +127,6 @@
         if (chatView) chatView.style.display = '';
         if (newView) newView.style.display = '';
         if (chatView && chatView.classList.contains('active') && newView) newView.style.display = 'none';
-        if (nav) nav.classList.remove('active');
         var defaultSettingsTab = document.querySelector('.settings-tab[data-tab="general"]');
         if (defaultSettingsTab && document.querySelector('.settings-tab.active') && ['agents', 'skills', 'mcp', 'mounts'].indexOf(document.querySelector('.settings-tab.active').getAttribute('data-tab')) >= 0) defaultSettingsTab.click();
     }

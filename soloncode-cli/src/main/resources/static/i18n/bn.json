@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "হেডার {key} খালি, অনুগ্রহ করে কী দিন",
   "mcp.authHeaderMissingKey": "Authorization-এ শুধু {scheme} আছে, এর পরে কী যোগ করুন",
-  "sidebar.other": "অন্যান্য"
+  "sidebar.other": "অন্যান্য",
+  "automation.editTitle": "স্বয়ংক্রিয় কাজ সম্পাদনা করুন",
+  "memory.editTitle": "দীর্ঘমেয়াদি স্মৃতি সম্পাদনা করুন"
 }

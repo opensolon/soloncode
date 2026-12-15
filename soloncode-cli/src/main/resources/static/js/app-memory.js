@@ -200,7 +200,7 @@
     }
 
     function detailHtml(it, isNew) {
-        var title = isNew ? I18n.t('memory.newMemory') : escapeHtml(displayName(it.path));
+        var title = escapeHtml(I18n.t(isNew ? 'memory.newMemory' : 'memory.editTitle'));
         return '<div class="module-detail-page settings-view settings-view-form">' +
             '<div class="settings-section"><div class="settings-section-header"><div class="settings-title-row">' +
             '<button type="button" class="settings-back-btn memory-detail-back" title="' + escapeHtml(I18n.t("common.back")) + '" data-i18n-title="common.back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>' +
@@ -366,7 +366,7 @@
             '    </div>' +
             '    <label class="mem-field"><span>' + I18n.t('memory.content') + '</span>' +
             '      <textarea class="mem-content" placeholder="' + I18n.t('memory.contentPlaceholder') + '">' + escapeHtml(content) + '</textarea></label>' +
-            '    <div class="mem-actions">' +
+            '    <div class="form-actions form-actions-end">' +
             '      <button class="btn-primary memory-save">' + I18n.t('common.save') + '</button>' +
             '      <button class="btn-secondary memory-cancel">' + I18n.t('common.cancel') + '</button>' +
             (isNew ? '' : '      <button class="settings-form-action-btn danger memory-del">' + SVG_TRASH + ' ' + I18n.t('common.delete') + '</button>') +

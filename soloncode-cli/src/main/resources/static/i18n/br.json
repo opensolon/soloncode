@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "O cabeçalho {key} está vazio, informe a chave",
   "mcp.authHeaderMissingKey": "Authorization contém apenas \"{scheme}\", adicione a chave depois",
-  "sidebar.other": "Outros"
+  "sidebar.other": "Outros",
+  "automation.editTitle": "Editar tarefa de automação",
+  "memory.editTitle": "Editar memória de longo prazo"
 }

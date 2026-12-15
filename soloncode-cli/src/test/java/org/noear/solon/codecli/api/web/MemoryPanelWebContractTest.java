@@ -108,6 +108,18 @@ public class MemoryPanelWebContractTest {
         }
     }
 
+    @Test
+    void managementSurfaces_keepOneInsetAndThemeAwareFlatBackground() throws IOException {
+        String css = resourceText("/static/css/app.css");
+        assertTrue(css.contains(".center-viewer:is(.module-view, .other-view) { background: var(--bg-primary); }"));
+        assertTrue(css.contains(".module-view .module-surface, .other-view .other-panel { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 0; background: var(--bg-primary); }"));
+        assertTrue(css.contains(".module-view .module-page, .other-view .module-page { box-sizing: border-box; background: var(--bg-primary); border-radius: 0; margin: 0; padding: 24px; min-width: 0; }"));
+        assertTrue(css.contains(".module-view .module-page, .other-view .module-page { padding: 14px; }"));
+        assertFalse(css.contains(".module-page { background: var(--bg-primary); border-radius: 12px;"));
+        assertTrue(css.contains(".module-detail-host {"));
+        assertTrue(css.contains(".module-detail-body {"));
+    }
+
     private String resourceText(String path) throws IOException {
         InputStream input = MemoryPanelWebContractTest.class.getResourceAsStream(path);
         if (input == null) {

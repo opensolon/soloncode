@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "使用量",
   "mcp.authHeaderEmpty": "請求標頭 {key} 未填寫值，請補充金鑰",
   "mcp.authHeaderMissingKey": "Authorization 只填了 {scheme}，請在其後補上金鑰",
-  "sidebar.other": "其他"
+  "sidebar.other": "其他",
+  "automation.editTitle": "編輯自動化任務",
+  "memory.editTitle": "編輯長記憶"
 }

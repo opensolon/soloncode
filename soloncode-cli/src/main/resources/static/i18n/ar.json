@@ -1480,5 +1480,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "الترويسة {key} فارغة، يرجى إدخال المفتاح",
   "mcp.authHeaderMissingKey": "الترويسة Authorization تحتوي على {scheme} فقط، يرجى إضافة المفتاح بعدها",
-  "sidebar.other": "أخرى"
+  "sidebar.other": "أخرى",
+  "automation.editTitle": "تعديل مهمة تلقائية",
+  "memory.editTitle": "تعديل الذاكرة طويلة المدى"
 }
