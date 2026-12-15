@@ -44,17 +44,14 @@
         viewer.classList.add('mem-overlay');
         viewer.style.display = 'flex';
         if (label) label.textContent = I18n.t('loop.title');
-        if (file) file.textContent = I18n.t('automation.subtitle');
-        if (autoNewBtn) autoNewBtn.style.display = '';
+        if (file) file.textContent = '';
+        if (autoNewBtn) autoNewBtn.style.display = 'none';
         ['centerViewerMdToggle','centerViewerCopyBtn','centerViewerMemNew','centerViewerMemClear','centerViewerMemOrganize'].forEach(function (id) {
             var el = document.getElementById(id); if (el) el.style.display = 'none';
         });
-        if (autoNewBtn) autoNewBtn.onclick = function () {
-            expandedId = NEW_ID;
-            renderList();
-            var input = document.querySelector('#autoList .auto-prompt');
-            if (input) input.focus();
-        };
+        var fullscreenBtn = document.getElementById('centerViewerFullscreen');
+        if (fullscreenBtn) fullscreenBtn.style.display = '';
+        viewer.classList.add('module-view');
         render();
         load();
     }
@@ -62,7 +59,7 @@
         if (!viewer || !content.querySelector('.automation-page')) return;
         viewVersion++;
         viewer.style.display = 'none';
-        viewer.classList.remove('mem-overlay');
+        viewer.classList.remove('mem-overlay', 'module-view');
         if (autoNewBtn) autoNewBtn.style.display = 'none';
         document.body.classList.remove('memory-active', 'memory-view-wide');
         if (chatView) chatView.style.display = '';
@@ -78,9 +75,17 @@
         if (t.cron) return cronToText(t.cron);
         return I18n.t('loop.every', {n: t.intervalMinutes || 5});
     }
+    // 模块操作属于内容本身，不搬动共享 viewer 的 header 按钮。
+    // 日后嵌入其它容器时可直接复用此内容骨架。
     function render() {
         if (!content) return;
-        content.innerHTML = '<div class="automation-page"><div id="autoList" class="automation-list"></div></div>';
+        content.innerHTML = '<div class="automation-page module-page" data-od-id="automation-module"><div class="module-list-toolbar"><div class="module-list-description" data-i18n="automation.subtitle">' + esc(I18n.t('automation.subtitle')) + '</div><div class="module-list-actions"><button type="button" class="settings-add-btn" id="automationAddBtn" data-i18n="centerViewer.newAutomation">' + esc(I18n.t('centerViewer.newAutomation')) + '</button></div></div><div id="autoList" class="automation-list"></div></div>';
+        document.getElementById('automationAddBtn').onclick = function () {
+            expandedId = NEW_ID;
+            renderList();
+            var input = document.querySelector('#autoList .auto-prompt');
+            if (input) input.focus();
+        };
         renderList();
     }
     function displayTitle(t) {
@@ -983,6 +988,7 @@
         if (!(e.target && e.target.classList && e.target.classList.contains('auto-cmd-complete'))) placeOpenCmdComplete();
     }, true);
     window.openAutomationViewer = show;
+    window.closeAutomationViewer = hide;
     // 页面加载即静默拉取任务列表，徽标初始化对齐心智记忆（无需先打开面板；失败不打扰）
     load(true);
 })();

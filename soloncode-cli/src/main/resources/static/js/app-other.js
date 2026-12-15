@@ -19,7 +19,10 @@
     var tabOrder = ['agents', 'skills', 'mcp', 'mounts', 'memory'];
 
     function restoreContent() {
-        if (activeContent && settingsBody) settingsBody.appendChild(activeContent);
+        if (activeContent) {
+            activeContent.classList.remove('module-page');
+            if (settingsBody) settingsBody.appendChild(activeContent);
+        }
         activeContent = null;
     }
     function setTab(tab) {
@@ -70,7 +73,7 @@
             activeContent = panel;
             var target = document.getElementById('otherPanel');
             if (target) target.appendChild(panel);
-            panel.classList.add('active');
+            panel.classList.add('active', 'module-page');
         }
         var opts = pendingOptions;
         pendingOptions = null;
@@ -84,6 +87,11 @@
     }
     function open(tab, opts) {
         if (!viewer || !content) return;
+        if (content.querySelector('.automation-page') && typeof window.closeAutomationViewer === 'function') {
+            window.closeAutomationViewer();
+            var automationNav = document.getElementById('automationNavBtn');
+            if (automationNav) automationNav.classList.remove('active');
+        }
         document.body.classList.add('memory-active', 'memory-view-wide', 'other-active');
         if (newView) newView.style.display = 'none';
         if (chatView) chatView.style.display = 'none';

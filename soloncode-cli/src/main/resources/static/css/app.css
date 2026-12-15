@@ -2560,6 +2560,11 @@ body.other-active .other-tab-actions .center-viewer-close { flex-shrink: 0; }
     .other-tab-actions { gap: 2px; }
     .other-tab { padding: 10px 8px; font-size: var(--fs-sm); }
     .other-panel { padding: 16px 12px; }
+    .module-list-toolbar,
+    body.other-active .other-panel > .settings-tab-content .settings-section-header { flex-wrap: wrap; gap: 10px; }
+    .module-list-toolbar { padding: 14px 14px 8px; }
+    .module-list-actions,
+    body.other-active .other-panel > .settings-tab-content .settings-section-header > :last-child { margin-left: auto; }
 }
 @keyframes mem-overlay-in {
     from { opacity: 0; }
@@ -4034,8 +4039,24 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .model-empty-add-btn:hover { background: var(--accent-fill, var(--accent)); color: #fff; }
 
 /* ===== 自动化任务：复用心智记忆行和聊天消息外观 ===== */
+.module-page { background: var(--bg-primary); border-radius: 12px; }
+.module-list-card { background: var(--bg-primary); border-radius: 12px; }
 .automation-page { color: var(--text-primary); white-space: normal; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-md); }
 .automation-list { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; padding: 8px 16px 24px; }
+.module-list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px 10px; }
+.module-list-description { min-width: 0; color: var(--text-secondary); font-size: var(--fs-sm); }
+.module-list-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.module-list-actions .center-viewer-action-btn { width: auto; height: 32px; padding: 0 12px; gap: 6px; border: 1px dashed var(--border-color); border-radius: 6px; color: var(--accent); font-size: var(--fs-sm); }
+.module-list-actions .center-viewer-action-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+body.other-active .other-panel > .settings-tab-content { display: block; min-height: 100%; padding: 24px; }
+body.other-active .other-panel > .module-page { background: var(--bg-primary); border-radius: 12px; }
+body.other-active .other-panel > .settings-tab-content .settings-section-header > div:first-child > .settings-section-title { display: none; }
+body.other-active .other-panel > .settings-tab-content .settings-section-header { align-items: center; margin-bottom: 14px; }
+body.other-active .other-panel > .settings-tab-content .settings-section-desc { margin-top: 0; }
+body.other-active .other-panel > .settings-tab-content .settings-section { background: transparent; }
+body.other-active .mem-page-actions .center-viewer-action-btn { width: auto; min-width: 32px; padding: 0 10px; gap: 6px; border: 1px dashed var(--border-color); border-radius: 6px; color: var(--accent); font-size: var(--fs-sm); }
+body.other-active .mem-page-actions .center-viewer-action-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+body.other-active .mem-page-actions .center-viewer-action-btn span { white-space: nowrap; }
 .automation-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .viewer-file-meta { min-width: 0; color: var(--text-secondary); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .automation-title { margin: 0; font-size: var(--fs-xl); font-weight: 600; }
@@ -4133,6 +4154,8 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
  @media (max-width: 700px) { .auto-schedule-group .auto-schedule-pop { right: -60px; max-width: calc(100vw - 32px); } }
 @media (max-width: 700px) {
     .automation-list { padding: 8px 10px 20px; }
+    .module-list-toolbar { padding: 14px 14px 8px; align-items: flex-start; }
+    .module-list-actions { flex-wrap: wrap; justify-content: flex-end; }
     .automation-toolbar { align-items: flex-start; }
     .automation-row-schedule { display: none; }
 }

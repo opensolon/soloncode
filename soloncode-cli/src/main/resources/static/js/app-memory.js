@@ -126,7 +126,7 @@
     function renderShell() {
         if (!memoryContent) return;
         memoryContent.innerHTML =
-            '<div class="memory-panel">' +
+            '<div class="memory-panel' + (document.body.classList.contains('other-active') ? ' module-page module-list-card' : '') + '">' +
             (document.body.classList.contains('other-active') ? '  <div class="mem-page-actions" id="memoryPageActions"></div>' : '') +
             '  <div class="mem-toolbar">' +
             '    <input type="text" class="mem-search" id="memorySearch" placeholder="' + escapeHtml(I18n.t('memory.searchPlaceholder')) + '" />' +
