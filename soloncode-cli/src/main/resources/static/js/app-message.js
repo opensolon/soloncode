@@ -876,7 +876,7 @@ function createTaskGroupElement(sess, segment) {
         segment.userToggled = true;
         $(group).toggleClass('expanded', expanded);
         header.setAttribute('aria-expanded', String(expanded));
-        if (!expanded) {
+        if (!expanded && !group._suppressCollapseScroll) {
             // 长内容收起后，若 group 顶部已离开视口，滚回可见，避免空白跳变
             requestAnimationFrame(function() {
                 var wrap = document.querySelector('.msg-wrap');

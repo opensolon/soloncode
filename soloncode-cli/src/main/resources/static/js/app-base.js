@@ -11,6 +11,8 @@
 var newChatView = document.getElementById('newChatView');
 var chatView = document.getElementById('chatView');
 var msgWrap = document.getElementById('msgWrap');
+var msgCollapseAllBtn = document.getElementById('msgCollapseAllBtn');
+var msgScrollBottomBtn = document.getElementById('msgScrollBottomBtn');
 var newChatInput = document.getElementById('newChatInput');
 var newChatSendBtn = document.getElementById('newChatSendBtn');
 var chatInput = document.getElementById('chatInput');
@@ -189,6 +191,7 @@ function setActiveSession(sessionId) {
     restoreSessionDraft(sess);
     isStreaming = sess.isStreaming;
     userScrolledUp = false;
+    refreshMsgQuickActions();
     if (isStreaming) setBtnStopMode();
     else setBtnSendMode();
     if (typeof modelsLoaded !== 'undefined' && modelsLoaded) refreshSessionModel(sessionId);
@@ -213,6 +216,7 @@ function deactivateSession() {
         $(sessionMap[activeSessionId].container).hide();
     }
     activeSessionId = null;
+    refreshMsgQuickActions();
     isStreaming = false;
     setBtnSendMode();
 }
@@ -294,6 +298,7 @@ function _syncUserScrollFromGap() {
     } else {
         userScrolledUp = false;
     }
+    refreshMsgQuickActions();
 }
 
 // 滚轮 / 触控：立即识别用户意图（程序化贴底窗口内不抢状态）
@@ -322,6 +327,25 @@ $(msgWrap).on('scroll', function() {
     if (Date.now() < _programmaticScrollUntil) return;
     _onScrollActivity();
     _syncUserScrollFromGap();
+});
+if (msgWrap) {
+    msgWrap.addEventListener('click', function(e) {
+        if (e.target.closest('.process-summary, .task-group-header, .tool-card-header, .reason-group-think-header, .tool-batch-header')) {
+            requestAnimationFrame(refreshMsgQuickActions);
+        }
+    });
+    msgWrap.addEventListener('keydown', function(e) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.process-summary, .task-group-header, .tool-card-header, .reason-group-think-header, .tool-batch-header')) {
+            requestAnimationFrame(refreshMsgQuickActions);
+        }
+    });
+}
+if (msgCollapseAllBtn) msgCollapseAllBtn.addEventListener('click', collapseActiveSessionGroups);
+if (msgScrollBottomBtn) msgScrollBottomBtn.addEventListener('click', function() {
+    var sess = activeSessionId && sessionMap[activeSessionId];
+    if (!sess || !isSessionContainerVisible(sess)) return;
+    scrollToBottom(true);
+    requestAnimationFrame(refreshMsgQuickActions);
 });
 
 function _applyScrollBottom() {
@@ -368,6 +392,7 @@ function observeMessagesHeight(el) {
                 }
             }
             if (!relevant) return;
+            refreshMsgQuickActions();
             // 只延长粘底窗口并请求贴底；scrollToBottom 内部合并 RAF
             scheduleScrollToBottom(activeSess);
         });
@@ -427,6 +452,50 @@ function scrollToBottom(force) {
         scrollFollowTimer = setTimeout(followTick, 48);
     });
 }
+
+function refreshMsgQuickActions() {
+    var sess = activeSessionId && sessionMap[activeSessionId];
+    var container = sess && sess.container;
+    var hasExpanded = !!(container && container.querySelector(
+        '.process-summary[aria-expanded="true"], .task-group.expanded, .tool-card.expanded, .reason-group-think.expanded, .tool-batch.expanded'));
+    if (msgCollapseAllBtn) {
+        msgCollapseAllBtn.hidden = !hasExpanded;
+        msgCollapseAllBtn.disabled = !hasExpanded;
+    }
+    if (msgScrollBottomBtn) {
+        var gap = msgWrap ? msgWrap.scrollHeight - msgWrap.scrollTop - msgWrap.clientHeight : 0;
+        msgScrollBottomBtn.hidden = !sess || !isSessionContainerVisible(sess) || gap <= 120;
+    }
+}
+
+function collapseActiveSessionGroups() {
+    var sess = activeSessionId && sessionMap[activeSessionId];
+    var container = sess && sess.container;
+    if (!container || sess.sessionId !== activeSessionId) return;
+    // Collapse inner details first, including details inside currently hidden task/process groups.
+    var selectors = [
+        ['.tool-card.expanded .tool-card-header', function(el) { return el.closest('.tool-card').classList.contains('expanded'); }],
+        ['.reason-group-think.expanded .reason-group-think-header', function(el) { return el.closest('.reason-group-think').classList.contains('expanded'); }],
+        ['.tool-batch.expanded .tool-batch-header', function(el) { return el.closest('.tool-batch').classList.contains('expanded'); }],
+        ['.process-summary[aria-expanded="true"]', function(el) { return el.getAttribute('aria-expanded') === 'true'; }],
+        ['.task-group.expanded .task-group-header', function(el) { return el.closest('.task-group').classList.contains('expanded'); }]
+    ];
+    selectors.forEach(function(entry) {
+        Array.prototype.slice.call(container.querySelectorAll(entry[0])).forEach(function(header) {
+            if (!entry[1](header)) return;
+            var taskGroup = header.classList.contains('task-group-header') ? header.closest('.task-group') : null;
+            if (taskGroup) taskGroup._suppressCollapseScroll = true;
+            header.click();
+            if (taskGroup) delete taskGroup._suppressCollapseScroll;
+        });
+    });
+    if (window.ProcessView) {
+        container.querySelectorAll('.msg-row.assistant').forEach(function(row) { ProcessView.refreshRow(row); });
+    }
+    requestAnimationFrame(refreshMsgQuickActions);
+}
+
+if (msgWrap) refreshMsgQuickActions();
 
 function resetStreamState(sess) {
     sess.currentBubbleEl = null;

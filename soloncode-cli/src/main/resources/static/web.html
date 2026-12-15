@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="/css/settings.css"/>
     <link rel="stylesheet" href="/css/ws-home.css"/>
     <link rel="stylesheet" href="/css/message-gwork.css"/>
+    <link rel="stylesheet" href="/css/message-quick-actions.css"/>
     <!-- 当前皮肤：由 app-ui.js 按 static/skin/<name>/skin.css 动态加载 -->
     <!-- 界面状态（后端记忆）：必须在 i18n.js / 各 app-*.js 之前加载，localStorage 只做首屏镜像 -->
     <script src="/js/ui-state.js"></script>
@@ -258,6 +259,14 @@
                 <!-- Per-session containers are added here dynamically -->
             </div>
             <div class="msg-nav" id="msgNav" style="display:none" aria-hidden="true"></div>
+            <div class="msg-quick-actions" id="msgQuickActions" data-i18n-aria="msg.quickActions" aria-label="消息列表快捷操作">
+                <button type="button" class="msg-quick-action" id="msgCollapseAllBtn" data-i18n-aria="msg.collapseAllHint" data-i18n-title="msg.collapseAllHint" aria-label="收起当前对话的所有展开内容" title="收起当前对话的所有展开内容" hidden>
+                    <svg class="msg-quick-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6m-4-4 4 4 4-4"/><path d="M12 21v-6m-4 4 4-4 4 4"/></svg>
+                </button>
+                <button type="button" class="msg-quick-action" id="msgScrollBottomBtn" data-i18n-aria="msg.scrollBottom" data-i18n-title="msg.scrollBottom" aria-label="到底" title="到底" hidden>
+                    <svg class="msg-quick-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+                </button>
+            </div>
         </div>
         <div class="input-wrap">
             <div class="context-status" id="chatContextStatus" style="display:none"><span class="context-status-text">Context: -- / -- (--%)</span><span class="context-status-cache" style="display:none"></span><span class="context-status-elapsed" style="display:none"></span></div>
