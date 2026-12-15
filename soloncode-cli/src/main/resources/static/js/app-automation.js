@@ -561,18 +561,19 @@
         // 会话任务（会话内 /loop 或循环表单创建）与自动任务同页展示，用来源徽标区分
         var isAuto = t.automation !== false;
         var badgeHtml = '<span class="automation-source' + (isAuto ? '' : ' session') + '">' + (isAuto ? I18n.t('automation.source.auto') : I18n.t('automation.source.session')) + '</span>';
+        var title = displayTitle(t);
+        var description = t.name && t.name !== '自动化任务' && t.prompt ? '<div class="automation-row-description">' + esc(t.prompt) + '</div>' : '';
         var actions = '<div class="automation-row-actions">' +
             actionBtn('auto-toggle', t.enabled ? I18n.t('automation.pause') : I18n.t('automation.resume'), t.enabled ? SVG_PAUSE : SVG_PLAY) +
             actionBtn('auto-trigger', I18n.t('automation.trigger'), SVG_RUN) +
             actionBtn('auto-session', I18n.t('automation.viewSession'), SVG_CHAT) +
             '</div>';
         return '<div class="mem-row automation-row" data-id="' + esc(t.id) + '" data-session="' + esc(t.sessionId || '') + '">' +
-            '<div class="mem-row-head automation-row-head" role="button" tabindex="0" aria-expanded="false">' +
-            '<span class="mem-caret"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 4 10 8 6 12"></polyline></svg></span>' +
-            '<span class="automation-status-dot ' + stateClass + '"></span><span class="mem-row-key automation-row-title" title="' + esc(t.prompt || '') + '">' + esc(displayTitle(t)) + '</span>' +
-            badgeHtml +
-            '<span class="automation-row-schedule">' + esc(scheduleText(t)) + '</span><span class="automation-state ' + stateClass + '">' + state + '</span>' +
-            actions + '</div></div>';
+            '<div class="mem-row-head automation-row-head" role="button" tabindex="0" aria-expanded="false" aria-label="' + esc(title) + '">' +
+            '<div class="automation-card-top"><span class="automation-status-dot ' + stateClass + '"></span><span class="automation-state ' + stateClass + '">' + state + '</span>' + badgeHtml + actions + '</div>' +
+            '<span class="mem-row-key automation-row-title" title="' + esc(t.prompt || title) + '">' + esc(title) + '</span>' + description +
+            '<div class="automation-card-footer"><span class="automation-card-schedule-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="automation-row-schedule">' + esc(scheduleText(t)) + '</span><span class="automation-card-open-hint">' + esc(I18n.t('automation.editTitle')) + '</span></div>' +
+            '</div></div>';
     }
     function renderList() {
         var box = document.getElementById('autoList'); if (!box) return;
