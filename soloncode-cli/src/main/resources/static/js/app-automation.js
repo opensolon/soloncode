@@ -39,7 +39,7 @@
         expandedId = null;
         if (newView) newView.style.display = 'none';
         if (chatView) chatView.style.display = 'none';
-        document.body.classList.add('memory-active');
+        document.body.classList.add('memory-active', 'memory-view-wide');
         viewer.classList.add('mem-overlay');
         viewer.style.display = 'flex';
         if (label) label.textContent = I18n.t('loop.title');
@@ -63,7 +63,7 @@
         viewer.style.display = 'none';
         viewer.classList.remove('mem-overlay');
         if (autoNewBtn) autoNewBtn.style.display = 'none';
-        document.body.classList.remove('memory-active');
+        document.body.classList.remove('memory-active', 'memory-view-wide');
         if (chatView) chatView.style.display = '';
         if (newView) newView.style.display = '';
         if (chatView && chatView.classList.contains('active') && newView) newView.style.display = 'none';

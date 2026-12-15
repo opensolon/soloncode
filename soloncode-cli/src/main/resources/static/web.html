@@ -38,6 +38,20 @@
 <!-- Sidebar -->
 <div class="sidebar">
     <div class="sidebar-nav">
+        <div class="sidebar-brand-row">
+            <a class="sidebar-brand" href="https://solon.noear.org/article/soloncode" target="_blank" rel="noopener noreferrer" title="了解更多关于 SolonCode" data-i18n-title="newchat.learnMore">
+                <img src="/img/favicon.png" alt="" />
+                <span>SolonCode</span>
+            </a>
+            <button class="sidebar-workspace-btn" id="wsOpenBtn" title="工作区" data-i18n-title="sidebar.workspace" aria-label="工作区" data-i18n-aria="sidebar.workspace">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7"/>
+                    <rect x="14" y="3" width="7" height="7"/>
+                    <rect x="3" y="14" width="7" height="7"/>
+                    <rect x="14" y="14" width="7" height="7"/>
+                </svg>
+            </button>
+        </div>
         <button class="sidebar-nav-item" id="newChatBtn" title="新对话" data-i18n-title="sidebar.newChat">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 5v14M5 12h14"/>
@@ -58,15 +72,6 @@
             </svg>
             <span class="sidebar-nav-label" data-i18n="sidebar.automation">自动化任务</span>
             <span class="sidebar-nav-badge" id="automationBadge" style="display:none">0</span>
-        </button>
-        <button class="sidebar-nav-item" id="wsOpenBtn" title="工作区" data-i18n-title="sidebar.workspace">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7"/>
-                <rect x="14" y="3" width="7" height="7"/>
-                <rect x="3" y="14" width="7" height="7"/>
-                <rect x="14" y="14" width="7" height="7"/>
-            </svg>
-            <span class="sidebar-nav-label" data-i18n="sidebar.workspace">工作区</span>
         </button>
     </div>
     <!-- 搜索默认收起为标题行右侧图标，点击原地展开（省掉一整行垂直空间）；

@@ -2116,7 +2116,7 @@
         diffViewerActive = false;
 
         // 恢复主区顶部条（审查/文件详情/记忆面板均在打开时将其隐藏）
-        document.body.classList.remove('memory-active');
+        document.body.classList.remove('memory-active', 'memory-view-wide');
         centerViewer.classList.remove('mem-overlay');
 
         // 清理操作栏

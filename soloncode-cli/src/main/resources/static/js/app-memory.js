@@ -45,7 +45,7 @@
         if (!centerViewer) return;
         if (newChatView) newChatView.style.display = 'none';
         if (chatView) chatView.style.display = 'none';
-        document.body.classList.add('memory-active');
+        document.body.classList.add('memory-active', 'memory-view-wide');
         centerViewer.classList.add('mem-overlay');
         centerViewer.style.display = 'flex';
 
@@ -84,7 +84,7 @@
             document.exitFullscreen().catch(function () {});
         }
         centerViewer.style.display = 'none';
-        document.body.classList.remove('memory-active');
+        document.body.classList.remove('memory-active', 'memory-view-wide');
         centerViewer.classList.remove('mem-overlay');
 
         // showViewer() 写入了内联 display:none；关闭时必须清除，交还给原有 CSS 状态控制。
