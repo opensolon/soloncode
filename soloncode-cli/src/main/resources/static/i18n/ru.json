@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "Заголовок {key} пуст, укажите ключ",
   "mcp.authHeaderMissingKey": "В Authorization указано только \"{scheme}\", добавьте ключ после него",
   "sidebar.other": "Другое",
+  "automation.titleLabel": "Название задачи",
+  "automation.titlePlaceholder": "Например: ежедневный обзор новостей об ИИ",
+  "automation.titleRequired": "Введите название задачи",
   "automation.editTitle": "Редактировать задачу автоматизации",
   "memory.editTitle": "Редактировать долговременную память"
 }

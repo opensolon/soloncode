@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "O cabeçalho {key} está vazio, informe a chave",
   "mcp.authHeaderMissingKey": "Authorization contém apenas \"{scheme}\", adicione a chave depois",
   "sidebar.other": "Outros",
+  "automation.titleLabel": "Título da tarefa",
+  "automation.titlePlaceholder": "Exemplo: resumo diário de notícias sobre IA",
+  "automation.titleRequired": "Informe um título para a tarefa",
   "automation.editTitle": "Editar tarefa de automação",
   "memory.editTitle": "Editar memória de longo prazo"
 }

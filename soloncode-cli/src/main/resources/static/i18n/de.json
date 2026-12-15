@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "Header {key} hat keinen Wert, bitte Zugangsdaten eintragen",
   "mcp.authHeaderMissingKey": "Authorization enthält nur \"{scheme}\", bitte Zugangsdaten dahinter ergänzen",
   "sidebar.other": "Sonstiges",
+  "automation.titleLabel": "Aufgabentitel",
+  "automation.titlePlaceholder": "Zum Beispiel: Täglicher KI-Nachrichtenüberblick",
+  "automation.titleRequired": "Geben Sie einen Aufgabentitel ein",
   "automation.editTitle": "Automatisierungsaufgabe bearbeiten",
   "memory.editTitle": "Langzeitgedächtnis bearbeiten"
 }

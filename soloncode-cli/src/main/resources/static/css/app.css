@@ -4195,6 +4195,12 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .automation-row .mem-row-head { border-radius: 10px; }
 .automation-row.open { overflow: visible; position: relative; z-index: 5; }
 .automation-row.open .mem-row-head { border-radius: 10px 10px 0 0; }
+/* 自动任务标题独立于执行提示词，便于快速识别与管理任务 */
+.automation-title-field { display: flex; flex-direction: column; gap: 7px; }
+.automation-title-field label { color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 500; }
+.automation-title-field .auto-title { width: 100%; min-height: 42px; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-input); border-radius: 9px; background: var(--bg-input-box); color: var(--text-primary); font: inherit; font-size: var(--fs-md); transition: border-color .15s ease, box-shadow .15s ease; }
+.automation-title-field .auto-title::placeholder { color: var(--text-tertiary); }
+.automation-title-field .auto-title:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
 /* 自动任务表单：任务描述/智能体/模型 合成聊天输入面板式一体卡片 */
 .auto-input-box { background: var(--bg-input-box); border: 1px solid var(--border-input); border-radius: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; transition: all 0.25s; }
 .auto-input-box:focus-within { border-color: var(--accent); box-shadow: var(--shadow), 0 0 0 3px rgba(79,110,247,0.06); }

@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "ヘッダー {key} が未入力です。資格情報を入力してください",
   "mcp.authHeaderMissingKey": "Authorization が {scheme} のみです。後ろに資格情報を追加してください",
   "sidebar.other": "その他",
+  "automation.titleLabel": "タスク名",
+  "automation.titlePlaceholder": "例：毎日のAIニュース配信",
+  "automation.titleRequired": "タスク名を入力してください",
   "automation.editTitle": "自動化タスクを編集",
   "memory.editTitle": "長期記憶を編集"
 }

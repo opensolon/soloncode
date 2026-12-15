@@ -67,13 +67,15 @@
         renderList();
     }
     function displayTitle(t) {
-        // 无任务名称：行内标题直接用提示词（CSS ellipsis 截断 + title 悬停全文，与循环任务列表一致）
-        return t.name && t.name !== '自动化任务' ? t.name : (t.prompt || I18n.t('automation.defaultName'));
+        // 有标题时始终展示用户填写的标题；旧任务缺标题时回退提示词。
+        return t.name && t.name.trim() ? t.name : (t.prompt || I18n.t('automation.defaultName'));
     }
     function formHtml(t) {
         var cronVal = t.cron || '';
         var intervalVal = t.intervalMinutes || 5;
         return '<div class="mem-row-body"><div class="automation-form mem-form">' +
+            '<div class="automation-title-field"><label for="autoTaskTitle">' + esc(I18n.t('automation.titleLabel')) + '</label>' +
+            '<input id="autoTaskTitle" class="auto-title" type="text" maxlength="80" required autocomplete="off" value="' + esc(t.name || '') + '" placeholder="' + esc(I18n.t('automation.titlePlaceholder')) + '"></div>' +
             '<div class="auto-input-box">' +
             '<div class="auto-prompt-label">' + esc(I18n.t('loop.taskDesc')) + '</div>' +
             '<textarea class="auto-prompt" rows="2" aria-label="' + esc(I18n.t('loop.taskDesc')) + '" placeholder="' + I18n.t('automation.promptPlaceholder') + '">' + esc(t.prompt || '') + '</textarea>' +
@@ -562,7 +564,7 @@
         var isAuto = t.automation !== false;
         var badgeHtml = '<span class="automation-source' + (isAuto ? '' : ' session') + '">' + (isAuto ? I18n.t('automation.source.auto') : I18n.t('automation.source.session')) + '</span>';
         var title = displayTitle(t);
-        var description = t.name && t.name !== '自动化任务' && t.prompt ? '<div class="automation-row-description">' + esc(t.prompt) + '</div>' : '';
+        var description = t.name && t.prompt ? '<div class="automation-row-description">' + esc(t.prompt) + '</div>' : '';
         var actions = '<div class="automation-row-actions">' +
             actionBtn('auto-toggle', t.enabled ? I18n.t('automation.pause') : I18n.t('automation.resume'), t.enabled ? SVG_PAUSE : SVG_PLAY) +
             actionBtn('auto-trigger', I18n.t('automation.trigger'), SVG_RUN) +
@@ -611,8 +613,8 @@
         page.innerHTML = '<div class="settings-view settings-view-form module-detail-page"><div class="settings-section-header"><div class="settings-title-row"><button type="button" class="settings-back-btn" data-automation-back title="' + esc(I18n.t('common.back')) + '" aria-label="' + esc(I18n.t('common.back')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h2 class="settings-section-title">' + esc(title) + '</h2></div></div><div class="module-detail-body"><div class="automation-row" data-id="' + esc(id) + '" data-session="' + esc(task.sessionId || '') + '">' + formHtml(task) + '</div></div></div>';
         var row = page.querySelector('.automation-row');
         page.querySelector('[data-automation-back]').onclick = backToList;
-        var prompt = row.querySelector('.auto-prompt');
-        if (id === NEW_ID && prompt) prompt.focus();
+        var taskTitle = row.querySelector('.auto-title');
+        if (id === NEW_ID && taskTitle) taskTitle.focus();
         populateSelectors(row, task, generation);
         bindSchedule(row, task);
         bindPromptComplete(row);
@@ -827,11 +829,10 @@
         } else if (mode === 'cron') {
             cron = schedBox.querySelector('.auto-cron').value.trim();
         }
-        var data = {type: 'AUTOMATION', prompt: row.querySelector('.auto-prompt').value.trim(),
+        var data = {type: 'AUTOMATION', name: row.querySelector('.auto-title').value.trim(), prompt: row.querySelector('.auto-prompt').value.trim(),
             intervalMinutes: isCron ? '' : row.querySelector('.auto-interval').value,
             cron: isCron ? cron : '',
             // 自动任务统一按定时任务创建；不传 taskType，创建走默认、更新时保留旧任务的底层类型。
-            // 不传 name：新建时后端自动取提示词前 20 字作为名称，编辑时保留旧名称。
             runNow: 'false',
             modelName: getSel(row, 'model'), agentName: getSel(row, 'agent'),
             // 与模型/智能体同级的任务级选择：定时轮次靠它落到任务专用会话上
@@ -840,6 +841,7 @@
             // 只提交当前可用项：已停用的技能 / MCP 存着也不会生效，不如不写进任务
             skills: capFilterAvailable('skills', multiValues(row, 'skills')).join(','),
             mcps: capFilterAvailable('mcps', multiValues(row, 'mcps')).join(',')};
+        if (!data.name) { toast(I18n.t('automation.titleRequired'), 'error'); row.querySelector('.auto-title').focus(); return; }
         if (!data.prompt) { toast(I18n.t('automation.promptRequired'), 'error'); return; }
         if (isCron && !data.cron) { toast(I18n.t('automation.cronRequired'), 'error'); return; }
         if (!isCron && !(parseInt(data.intervalMinutes, 10) > 0)) { toast(I18n.t('automation.intervalInvalid'), 'error'); return; }

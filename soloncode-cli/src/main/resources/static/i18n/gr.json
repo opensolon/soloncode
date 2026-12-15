@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "Η κεφαλίδα {key} είναι κενή, συμπληρώστε το κλειδί",
   "mcp.authHeaderMissingKey": "Η Authorization περιέχει μόνο \"{scheme}\", προσθέστε το κλειδί μετά",
   "sidebar.other": "Άλλα",
+  "automation.titleLabel": "Τίτλος εργασίας",
+  "automation.titlePlaceholder": "Για παράδειγμα: καθημερινή ενημέρωση ειδήσεων AI",
+  "automation.titleRequired": "Εισαγάγετε τίτλο εργασίας",
   "automation.editTitle": "Επεξεργασία εργασίας αυτοματισμού",
   "memory.editTitle": "Επεξεργασία μακροπρόθεσμης μνήμης"
 }

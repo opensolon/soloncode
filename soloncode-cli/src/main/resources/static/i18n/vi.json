@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "Header {key} đang trống, vui lòng nhập khóa",
   "mcp.authHeaderMissingKey": "Authorization chỉ có \"{scheme}\", hãy thêm khóa vào sau",
   "sidebar.other": "Khác",
+  "automation.titleLabel": "Tiêu đề tác vụ",
+  "automation.titlePlaceholder": "Ví dụ: bản tin AI hằng ngày",
+  "automation.titleRequired": "Vui lòng nhập tiêu đề tác vụ",
   "automation.editTitle": "Chỉnh sửa tác vụ tự động hóa",
   "memory.editTitle": "Chỉnh sửa bộ nhớ dài hạn"
 }

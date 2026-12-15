@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "Headeren {key} er tom, angiv venligst nøglen",
   "mcp.authHeaderMissingKey": "Authorization indeholder kun \"{scheme}\", tilføj nøglen efter",
   "sidebar.other": "Andet",
+  "automation.titleLabel": "Opgavetitel",
+  "automation.titlePlaceholder": "For eksempel: daglig AI-nyhedsoversigt",
+  "automation.titleRequired": "Indtast en opgavetitel",
   "automation.editTitle": "Rediger automatiseringsopgave",
   "memory.editTitle": "Rediger langtidshukommelse"
 }

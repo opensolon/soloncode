@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "الترويسة {key} فارغة، يرجى إدخال المفتاح",
   "mcp.authHeaderMissingKey": "الترويسة Authorization تحتوي على {scheme} فقط، يرجى إضافة المفتاح بعدها",
   "sidebar.other": "أخرى",
+  "automation.titleLabel": "عنوان المهمة",
+  "automation.titlePlaceholder": "مثال: موجز أخبار الذكاء الاصطناعي اليومي",
+  "automation.titleRequired": "أدخل عنوانًا للمهمة",
   "automation.editTitle": "تعديل مهمة تلقائية",
   "memory.editTitle": "تعديل الذاكرة طويلة المدى"
 }

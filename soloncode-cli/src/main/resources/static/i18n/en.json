@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "Header {key} has no value, please fill in the credential",
   "mcp.authHeaderMissingKey": "Authorization only contains \"{scheme}\", please append your credential after it",
   "sidebar.other": "Other",
+  "automation.titleLabel": "Task title",
+  "automation.titlePlaceholder": "For example: Daily AI news briefing",
+  "automation.titleRequired": "Enter a task title",
   "automation.editTitle": "Edit automation task",
   "memory.editTitle": "Edit long-term memory"
 }

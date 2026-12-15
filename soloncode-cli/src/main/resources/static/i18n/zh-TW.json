@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "請求標頭 {key} 未填寫值，請補充金鑰",
   "mcp.authHeaderMissingKey": "Authorization 只填了 {scheme}，請在其後補上金鑰",
   "sidebar.other": "其他",
+  "automation.titleLabel": "任務標題",
+  "automation.titlePlaceholder": "例如：每日 AI 新聞推送",
+  "automation.titleRequired": "請填寫任務標題",
   "automation.editTitle": "編輯自動化任務",
   "memory.editTitle": "編輯長記憶"
 }

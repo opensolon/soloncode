@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "{key} başlığı boş, lütfen kimlik bilgisini girin",
   "mcp.authHeaderMissingKey": "Authorization yalnızca \"{scheme}\" içeriyor, lütfen ardına kimlik bilgisini ekleyin",
   "sidebar.other": "Diğer",
+  "automation.titleLabel": "Görev başlığı",
+  "automation.titlePlaceholder": "Örneğin: Günlük yapay zeka haber özeti",
+  "automation.titleRequired": "Bir görev başlığı girin",
   "automation.editTitle": "Otomasyon görevini düzenle",
   "memory.editTitle": "Uzun süreli belleği düzenle"
 }

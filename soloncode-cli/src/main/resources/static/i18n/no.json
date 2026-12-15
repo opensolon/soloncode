@@ -1481,6 +1481,9 @@
   "mcp.authHeaderEmpty": "Headeren {key} er tom, angi nøkkelen",
   "mcp.authHeaderMissingKey": "Authorization inneholder bare \"{scheme}\", legg til nøkkelen etter",
   "sidebar.other": "Annet",
+  "automation.titleLabel": "Oppgavetittel",
+  "automation.titlePlaceholder": "For eksempel: daglig AI-nyhetsoversikt",
+  "automation.titleRequired": "Skriv inn en oppgavetittel",
   "automation.editTitle": "Rediger automatiseringsoppgave",
   "memory.editTitle": "Rediger langtidsminne"
 }
