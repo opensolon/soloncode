@@ -1119,7 +1119,7 @@
   "settings.tab.appearance": "Erscheinungsbild",
   "settings.tab.general": "Allgemein",
   "settings.tab.llm": "Modelle",
-  "settings.tab.logs": "Protokolle & Diagnose",
+  "settings.tab.logs": "Protokolle",
   "settings.tab.mcp": "MCP-Connector",
   "settings.tab.mounts": "Mounts",
   "settings.tab.openapi": "OpenAPI-Server",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Header {key} hat keinen Wert, bitte Zugangsdaten eintragen",
-  "mcp.authHeaderMissingKey": "Authorization enthält nur \"{scheme}\", bitte Zugangsdaten dahinter ergänzen"
+  "mcp.authHeaderMissingKey": "Authorization enthält nur \"{scheme}\", bitte Zugangsdaten dahinter ergänzen",
+  "sidebar.other": "Sonstiges"
 }

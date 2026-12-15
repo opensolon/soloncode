@@ -1114,7 +1114,7 @@
   "settings.tab.appearance": "รูปลักษณ์",
   "settings.tab.general": "ทั่วไป",
   "settings.tab.llm": "โมเดล",
-  "settings.tab.logs": "ล็อกและการวินิจฉัย",
+  "settings.tab.logs": "ล็อก",
   "settings.tab.mcp": "คอนเนกเตอร์ MCP",
   "settings.tab.mounts": "เมานต์",
   "settings.tab.openapi": "เซิร์ฟเวอร์ OpenAPI",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "ส่วนหัว {key} ว่างอยู่ กรุณากรอกคีย์",
-  "mcp.authHeaderMissingKey": "Authorization มีเพียง {scheme} กรุณาเพิ่มคีย์ต่อท้าย"
+  "mcp.authHeaderMissingKey": "Authorization มีเพียง {scheme} กรุณาเพิ่มคีย์ต่อท้าย",
+  "sidebar.other": "อื่นๆ"
 }

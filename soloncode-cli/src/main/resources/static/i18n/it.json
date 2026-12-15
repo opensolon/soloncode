@@ -242,7 +242,7 @@
   "general.loopGoal.validatorName": "Abilita validatore",
   "general.memory.enabledDesc": "Mantieni la memoria tra sessioni; disattivarlo riduce il consumo di contesto",
   "general.memory.extractDesc": "Dopo ogni turno, completa i ricordi in background partendo dal contesto del turno, con il modello della conversazione (sfrutta la cache dei prompt; una chiamata al modello in più per turno)",
-  "general.memory.title": "Memoria mentale",
+  "general.memory.title": "Memoria",
   "general.permissions.desc": "Gestisci le autorizzazioni di accesso agli strumenti globali; tutti gli strumenti sono abilitati per impostazione predefinita, spunta per disabilitare strumenti specifici",
   "general.permissions.title": "Autorizzazioni strumenti",
   "general.proxy.desc": "Se configurato, tutte le richieste HTTP (accesso ai modelli, marketplace delle competenze, canali Feishu/DingTalk/WeChat, ecc.) passeranno attraverso questo proxy. Lascia vuoto per non usare proxy.",
@@ -784,7 +784,7 @@
   "memory.scope": "Ambito",
   "memory.scopeGlobal": "Globale",
   "memory.scopeWorkspace": "Area di lavoro",
-  "memory.title": "Memoria mentale",
+  "memory.title": "Memoria",
   "memory.subtitle": "Annota le informazioni importanti per le conversazioni successive",
   "memory.searchPlaceholder": "Cerca nome file o descrizione",
   "memory.refresh": "Aggiorna",
@@ -1119,7 +1119,7 @@
   "settings.tab.appearance": "Aspetto",
   "settings.tab.general": "Generale",
   "settings.tab.llm": "Modelli",
-  "settings.tab.logs": "Log e diagnostica",
+  "settings.tab.logs": "Log",
   "settings.tab.mcp": "Connettori MCP",
   "settings.tab.mounts": "Montaggi",
   "settings.tab.openapi": "Server OpenAPI",
@@ -1129,7 +1129,7 @@
   "sidebar.automation": "Automatizzazioni",
   "sidebar.collapse": "Comprimi barra laterale",
   "sidebar.expand": "Espandi barra laterale",
-  "sidebar.memory": "Memoria mentale",
+  "sidebar.memory": "Memoria",
   "sidebar.menu": "Menu",
   "sidebar.newChat": "Nuova chat",
   "sidebar.recentChats": "Chat recenti",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "L'intestazione {key} è vuota, inserisci le credenziali",
-  "mcp.authHeaderMissingKey": "Authorization contiene solo \"{scheme}\", aggiungi le credenziali dopo"
+  "mcp.authHeaderMissingKey": "Authorization contiene solo \"{scheme}\", aggiungi le credenziali dopo",
+  "sidebar.other": "Altro"
 }

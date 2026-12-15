@@ -779,7 +779,7 @@
   "memory.scope": "Kapsam",
   "memory.scopeGlobal": "Genel",
   "memory.scopeWorkspace": "Çalışma alanı",
-  "memory.title": "Zihinsel Bellek",
+  "memory.title": "Bellek",
   "memory.subtitle": "Önemli bilgileri sonraki sohbetler için saklayın",
   "memory.searchPlaceholder": "Dosya adı veya açıklama ara",
   "memory.refresh": "Yenile",
@@ -1114,7 +1114,7 @@
   "settings.tab.appearance": "Görünüm",
   "settings.tab.general": "Genel",
   "settings.tab.llm": "Modeller",
-  "settings.tab.logs": "Günlükler ve Tanılama",
+  "settings.tab.logs": "Günlükler",
   "settings.tab.mcp": "MCP Bağlayıcıları",
   "settings.tab.mounts": "Bağlamalar",
   "settings.tab.openapi": "OpenAPI Sunucuları",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "{key} başlığı boş, lütfen kimlik bilgisini girin",
-  "mcp.authHeaderMissingKey": "Authorization yalnızca \"{scheme}\" içeriyor, lütfen ardına kimlik bilgisini ekleyin"
+  "mcp.authHeaderMissingKey": "Authorization yalnızca \"{scheme}\" içeriyor, lütfen ardına kimlik bilgisini ekleyin",
+  "sidebar.other": "Diğer"
 }

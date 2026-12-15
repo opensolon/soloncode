@@ -242,13 +242,13 @@
         setScopeValue(target, $btn.attr('data-scope') || 'user');
     });
 
-    $('.settings-tabs').on('click', '.settings-tab', function () {
-        var $tab = $(this);
+    // 容器页与设置侧栏复用同一激活入口，不依赖隐藏按钮的模拟点击。
+    function activateSettingsTab(targetTab) {
+        var $tab = $('.settings-tab[data-tab="' + targetTab + '"]');
+        if (!$tab.length) return;
         $tabs.removeClass('active');
         $tabContents.removeClass('active');
         $tab.addClass('active');
-
-        var targetTab = $tab.attr('data-tab');
         resetCurrentTabView(targetTab);
         if (targetTab === 'general') {
             $('#settingsTabGeneral').addClass('active');
@@ -299,6 +299,10 @@
             $('#settingsTabOpenapi').addClass('active');
             if (mod('_settingsOpenapi')) mod('_settingsOpenapi').load();
         }
+    }
+    window.activateSettingsTab = activateSettingsTab;
+    $('.settings-tabs').on('click', '.settings-tab', function () {
+        activateSettingsTab($(this).attr('data-tab'));
     });
 
     // 「模型 / 供应商」子视图切换

@@ -58,20 +58,16 @@
             </svg>
             <span class="sidebar-nav-label" data-i18n="sidebar.newChat">新对话</span>
         </button>
-        <button class="sidebar-nav-item" id="memoryNavBtn" title="心智记忆" data-i18n-title="sidebar.memory">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2z"/>
-                <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2z"/>
-            </svg>
-            <span class="sidebar-nav-label" data-i18n="sidebar.memory">心智记忆</span>
-            <span class="sidebar-nav-badge" id="memoryBadge" style="display:none">0</span>
-        </button>
         <button class="sidebar-nav-item" id="automationNavBtn" title="自动化任务" data-i18n-title="sidebar.automation">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
             </svg>
             <span class="sidebar-nav-label" data-i18n="sidebar.automation">自动化任务</span>
             <span class="sidebar-nav-badge" id="automationBadge" style="display:none">0</span>
+        </button>
+        <button class="sidebar-nav-item" id="otherNavBtn" title="其它" data-i18n-title="sidebar.other">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+            <span class="sidebar-nav-label" data-i18n="sidebar.other">其它</span>
         </button>
     </div>
     <!-- 搜索默认收起为标题行右侧图标，点击原地展开（省掉一整行垂直空间）；
@@ -156,12 +152,10 @@
 
     <!-- Welcome View -->
     <div class="newchat-view" id="newChatView">
-        <a class="newchat-avatar" href="https://solon.noear.org/article/soloncode" target="_blank" rel="noopener noreferrer" title="了解更多关于 SolonCode" data-i18n-title="newchat.learnMore">
-            <img src="/img/favicon.png" alt="SolonCode" />
-        </a>
-        <div class="newchat-title" id="newChatTitle">你好，我是 SolonCode ！</div>
-        <div class="newchat-sub" data-i18n="newchat.sub">需要什么帮助吗?</div>
-        <div class="newchat-input-box" id="newChatDropZone">
+        <div class="newchat-primary">
+            <div class="newchat-title" id="newChatTitle">你好，我是 SolonCode ！</div>
+            <div class="newchat-sub" data-i18n="newchat.sub">需要什么帮助吗?</div>
+            <div class="newchat-input-box" id="newChatDropZone">
             <div class="drop-overlay" id="newChatDropOverlay">
                 <div class="drop-overlay-content">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -254,7 +248,9 @@
             </div>
 
             
+            </div>
         </div>
+        <div class="newchat-extension-space" aria-hidden="true"></div>
     </div>
 
     <!-- Chat View -->
@@ -674,8 +670,10 @@
 
                 <button class="settings-tab" data-tab="logs"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg> <span data-i18n="settings.tab.logs">日志与诊断</span></button>
 
+                    <!--
                 <div class="sidebar-title" style="padding:16px 16px 8px;font-size:var(--fs-xs);color:var(--text-secondary);font-weight:600;letter-spacing:1px;text-transform:uppercase;" data-i18n="settings.group.features">功能</div>
-                <button class="settings-tab" data-tab="mounts"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> <span data-i18n="settings.tab.mounts">挂载</span></button>
+                -->
+                    <button class="settings-tab" data-tab="mounts"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> <span data-i18n="settings.tab.mounts">挂载</span></button>
                 <button class="settings-tab" data-tab="llm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1.27a7 7 0 0 1-12.46 0H6a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73A2 2 0 0 1 12 2z"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg> <span data-i18n="settings.group.llm">大语言模型</span></button>
                 <button class="settings-tab" data-tab="agents"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M19 3v4M17 5h4"/></svg> <span data-i18n="settings.tab.agents">智能体</span></button>
                 <!-- 图标与输入面板的技能 / 连接器选择器同源：static/js/app-capabilities.js 的 SVG_SKILL_ICON / SVG_MCP_ICON，改动请两边一起改 -->
@@ -2427,6 +2425,7 @@
 <script src="/js/app-filer.js"></script>
 <script src="/js/app-git.js"></script>
 <script src="/js/app-memory.js"></script>
+<script src="/js/app-other.js"></script>
 <script src="/js/app-automation.js"></script>
 <script src="/js/app-todos.js"></script>
 <script src="/js/app-context.js"></script>
@@ -2522,6 +2521,10 @@
 
         function openSettingsAfterReady(tab, opts) {
             loadSettingsModules().then(function () {
+                if (['agents', 'skills', 'mcp', 'mounts'].indexOf(tab) >= 0 && typeof window.openOtherTab === 'function') {
+                    window.openOtherTab(tab, opts);
+                    return;
+                }
                 if (typeof realOpenSettingsTab === 'function') {
                     realOpenSettingsTab(tab || 'general', opts);
                     return;
@@ -2555,6 +2558,10 @@
                 return function (tab, opts) {
                     if (!window.__settingsModulesReady) {
                         openSettingsAfterReady(tab, opts);
+                        return;
+                    }
+                    if (['agents', 'skills', 'mcp', 'mounts'].indexOf(tab) >= 0 && typeof window.openOtherTab === 'function') {
+                        window.openOtherTab(tab, opts);
                         return;
                     }
                     if (typeof realOpenSettingsTab === 'function') realOpenSettingsTab(tab, opts);

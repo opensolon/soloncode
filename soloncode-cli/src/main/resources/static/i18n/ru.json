@@ -240,9 +240,9 @@
   "general.loopGoal.title": "Loop Goal",
   "general.loopGoal.validatorDesc": "Запускать сборку/тесты для проверки при завершении цели; при неудаче запретить отметку о выполнении",
   "general.loopGoal.validatorName": "Включить валидатор",
-  "general.memory.enabledDesc": "Сохранять ментальную память между сеансами; отключение снижает расход контекста",
+  "general.memory.enabledDesc": "Сохранять память между сеансами; отключение снижает расход контекста",
   "general.memory.extractDesc": "После каждого хода дополнять воспоминания в фоне, продолжая контекст хода моделью разговора (использует кэш промптов; один дополнительный вызов модели за ход)",
-  "general.memory.title": "Ментальная память",
+  "general.memory.title": "Память",
   "general.permissions.desc": "Управление глобальным доступом к инструментам; по умолчанию включены все, отметьте для отключения конкретных",
   "general.permissions.title": "Разрешения инструментов",
   "general.proxy.desc": "При настройке все HTTP-запросы (доступ к моделям, маркетплейс навыков, каналы Feishu/DingTalk/WeChat и т. д.) будут отправляться через этот прокси. Оставьте пустым, чтобы не использовать прокси.",
@@ -779,7 +779,7 @@
   "memory.scope": "Область действия",
   "memory.scopeGlobal": "Глобально",
   "memory.scopeWorkspace": "Рабочая область",
-  "memory.title": "Ментальная память",
+  "memory.title": "Память",
   "memory.subtitle": "Сохраняйте важное для следующих разговоров",
   "memory.searchPlaceholder": "Поиск по имени файла или описанию",
   "memory.refresh": "Обновить",
@@ -1114,7 +1114,7 @@
   "settings.tab.appearance": "Внешний вид",
   "settings.tab.general": "Общие",
   "settings.tab.llm": "Модели",
-  "settings.tab.logs": "Журналы и диагностика",
+  "settings.tab.logs": "Журналы",
   "settings.tab.mcp": "MCP-коннекторы",
   "settings.tab.mounts": "Подключения",
   "settings.tab.openapi": "OpenAPI-серверы",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Заголовок {key} пуст, укажите ключ",
-  "mcp.authHeaderMissingKey": "В Authorization указано только \"{scheme}\", добавьте ключ после него"
+  "mcp.authHeaderMissingKey": "В Authorization указано только \"{scheme}\", добавьте ключ после него",
+  "sidebar.other": "Другое"
 }

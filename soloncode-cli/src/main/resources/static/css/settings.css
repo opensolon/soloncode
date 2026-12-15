@@ -181,6 +181,10 @@
 .settings-mini-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
 
 
+.settings-tab[data-tab="agents"],
+.settings-tab[data-tab="skills"],
+.settings-tab[data-tab="mcp"],
+.settings-tab[data-tab="mounts"] { display: none; }
 .settings-tab-content { display: none; }
 .settings-tab-content.active { display: block; }
 

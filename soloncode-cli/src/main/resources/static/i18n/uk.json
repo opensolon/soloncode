@@ -1114,7 +1114,7 @@
   "settings.tab.appearance": "Зовнішній вигляд",
   "settings.tab.general": "Загальні",
   "settings.tab.llm": "Моделі",
-  "settings.tab.logs": "Журнали та діагностика",
+  "settings.tab.logs": "Журнали",
   "settings.tab.mcp": "MCP-конектори",
   "settings.tab.mounts": "Монтування",
   "settings.tab.openapi": "OpenAPI-сервери",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Заголовок {key} порожній, вкажіть ключ",
-  "mcp.authHeaderMissingKey": "У Authorization вказано лише \"{scheme}\", додайте ключ після нього"
+  "mcp.authHeaderMissingKey": "У Authorization вказано лише \"{scheme}\", додайте ключ після нього",
+  "sidebar.other": "Інше"
 }

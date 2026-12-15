@@ -1119,7 +1119,7 @@
   "settings.tab.appearance": "外観",
   "settings.tab.general": "一般",
   "settings.tab.llm": "モデル",
-  "settings.tab.logs": "ログと診断",
+  "settings.tab.logs": "ログ",
   "settings.tab.mcp": "MCP コネクタ",
   "settings.tab.mounts": "マウント",
   "settings.tab.openapi": "OpenAPI サーバー",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "ヘッダー {key} が未入力です。資格情報を入力してください",
-  "mcp.authHeaderMissingKey": "Authorization が {scheme} のみです。後ろに資格情報を追加してください"
+  "mcp.authHeaderMissingKey": "Authorization が {scheme} のみです。後ろに資格情報を追加してください",
+  "sidebar.other": "その他"
 }

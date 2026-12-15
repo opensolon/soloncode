@@ -16,6 +16,7 @@
     var newChatView = document.getElementById('newChatView');
     var chatView = document.getElementById('chatView');
     var memoryNavBtn = document.getElementById('memoryNavBtn');
+    var memoryContent = centerViewerContent;
     var memoryBadge = document.getElementById('memoryBadge');
 
     // 当前展开的 key（null 表示无展开；'__new__' 表示新建态）
@@ -45,12 +46,17 @@
         if (!centerViewer) return;
         if (newChatView) newChatView.style.display = 'none';
         if (chatView) chatView.style.display = 'none';
-        document.body.classList.add('memory-active', 'memory-view-wide');
+        if (!document.body.classList.contains('other-active')) document.body.classList.add('memory-active', 'memory-view-wide');
         centerViewer.classList.add('mem-overlay');
         centerViewer.style.display = 'flex';
 
-        if (centerViewerLabel) centerViewerLabel.textContent = I18n.t('memory.title');
-        if (centerViewerFile) centerViewerFile.textContent = I18n.t('memory.subtitle');
+        if (document.body.classList.contains('other-active')) {
+            if (centerViewerLabel) centerViewerLabel.textContent = I18n.t('sidebar.other');
+            if (centerViewerFile) centerViewerFile.textContent = '';
+        } else {
+            if (centerViewerLabel) centerViewerLabel.textContent = I18n.t('memory.title');
+            if (centerViewerFile) centerViewerFile.textContent = I18n.t('memory.subtitle');
+        }
 
         // 记忆面板 header 保留「新建」「全屏」「关闭」：显式复位 header 按钮，
         // 避免看过审查/文件详情后 MD 切换、复制按钮的显隐状态残留过来
@@ -84,7 +90,11 @@
             document.exitFullscreen().catch(function () {});
         }
         centerViewer.style.display = 'none';
-        document.body.classList.remove('memory-active', 'memory-view-wide');
+        if (document.body.classList.contains('other-active')) {
+            if (typeof window.closeOtherView === 'function') window.closeOtherView();
+        } else {
+            document.body.classList.remove('memory-active', 'memory-view-wide');
+        }
         centerViewer.classList.remove('mem-overlay');
 
         // showViewer() 写入了内联 display:none；关闭时必须清除，交还给原有 CSS 状态控制。
@@ -97,18 +107,27 @@
 
     // ---- 打开面板 ----
     function openMemoryViewer() {
+        if (typeof window.selectOtherTab === 'function') { window.selectOtherTab('memory'); return; }
+        renderMemoryInOther();
+    }
+
+    function renderMemoryInOther() {
+        memoryContent = document.getElementById('otherPanel') || centerViewerContent;
+        if (!memoryContent) return;
         showViewer();
         expandedKey = null;
         filterText = '';
         renderShell();
         loadMemoryList();
     }
+    window.renderMemoryInOther = renderMemoryInOther;
 
     // ---- 注入面板骨架：搜索 + 刷新、索引提示、列表 ----
     function renderShell() {
-        if (!centerViewerContent) return;
-        centerViewerContent.innerHTML =
+        if (!memoryContent) return;
+        memoryContent.innerHTML =
             '<div class="memory-panel">' +
+            (document.body.classList.contains('other-active') ? '  <div class="mem-page-actions" id="memoryPageActions"></div>' : '') +
             '  <div class="mem-toolbar">' +
             '    <input type="text" class="mem-search" id="memorySearch" placeholder="' + escapeHtml(I18n.t('memory.searchPlaceholder')) + '" />' +
             '    <button type="button" class="mem-icon-btn" id="memoryRefresh" title="' + escapeHtml(I18n.t('memory.refresh')) + '">' + SVG_REFRESH + '</button>' +
@@ -116,6 +135,13 @@
             '  <div id="memoryIndexNotice"></div>' +
             '  <div class="memory-list" id="memoryList"></div>' +
             '</div>';
+        if (document.body.classList.contains('other-active')) {
+            var actions = document.getElementById('memoryPageActions');
+            ['centerViewerMemNew', 'centerViewerMemOrganize', 'centerViewerMemClear'].forEach(function (id) {
+                var button = document.getElementById(id);
+                if (actions && button) actions.appendChild(button);
+            });
+        }
         var search = document.getElementById('memorySearch');
         if (search) {
             search.addEventListener('input', function () {

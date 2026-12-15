@@ -1114,7 +1114,7 @@
   "settings.tab.appearance": "Wygląd",
   "settings.tab.general": "Ogólne",
   "settings.tab.llm": "Modele",
-  "settings.tab.logs": "Logi i diagnostyka",
+  "settings.tab.logs": "Logi",
   "settings.tab.mcp": "Konektory MCP",
   "settings.tab.mounts": "Monty",
   "settings.tab.openapi": "Serwery OpenAPI",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Nagłówek {key} jest pusty, podaj dane logowania",
-  "mcp.authHeaderMissingKey": "Authorization zawiera tylko \"{scheme}\", dopisz dane logowania"
+  "mcp.authHeaderMissingKey": "Authorization zawiera tylko \"{scheme}\", dopisz dane logowania",
+  "sidebar.other": "Inne"
 }

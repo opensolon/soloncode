@@ -420,10 +420,9 @@ body {
 .im-bind-hint { font-size: var(--fs-sm); color: var(--text-secondary); margin-top: 12px; line-height: 1.6; text-align: center; }
 
 /* ===== Welcome ===== */
-.newchat-view { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 24px 80px; }
-.newchat-avatar { width: 120px; height: 120px; position: relative; margin-bottom: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.25s, filter 0.25s; text-decoration: none; }
-.newchat-avatar:hover { transform: scale(1.08); filter: brightness(1.1); }
-.newchat-avatar img { width: 100px; height: 100px; object-fit: contain; border-radius: 24px; }
+.newchat-view { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 0 24px; }
+.newchat-primary { width: 100%; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: clamp(56px, 9vh, 96px); }
+.newchat-extension-space { flex: 0 0 clamp(28px, 6vh, 64px); width: 100%; max-width: 780px; }
 @keyframes blob-spin { to { transform: rotate(360deg); } }
 .newchat-title { font-size: var(--fs-4xl); font-weight: 700; margin-bottom: 10px; }
 .newchat-sub { color: var(--text-secondary); font-size: var(--fs-lg); margin-bottom: 36px; }
@@ -2518,6 +2517,50 @@ body.memory-view-wide #workspacePanel { display: none !important; }
 .center-viewer.mem-overlay {
     animation: mem-overlay-in 0.18s ease-out;
 }
+body.other-active .center-viewer.other-view { background: var(--bg-body); }
+body.other-active .center-viewer-header { display: none; }
+.other-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    padding: 0 18px 0 22px;
+    min-height: 58px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+}
+.other-tabs-spacer { flex: 1 1 auto; min-width: 12px; }
+.other-tab-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+body.other-active .other-tab-actions .center-viewer-close { margin-left: 2px; }
+body.other-active .other-tab-actions .center-viewer-action-btn,
+body.other-active .other-tab-actions .center-viewer-close { flex-shrink: 0; }
+.other-tab {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 10px 12px;
+    color: var(--text-secondary);
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    white-space: nowrap;
+}
+.other-tab:hover { color: var(--text-primary); background: var(--bg-hover); }
+.other-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.other-panel { flex: 1; min-height: 0; overflow: auto; padding: 24px clamp(20px, 4vw, 56px); background: var(--bg-body); }
+.mem-page-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 0 14px; }
+.mem-page-actions .center-viewer-action-btn { display: inline-flex !important; }
+.other-panel > .settings-tab-content { min-height: 100%; }
+@media (max-width: 768px) {
+    .newchat-primary { padding-bottom: clamp(32px, 6vh, 56px); }
+    .newchat-extension-space { flex-basis: clamp(20px, 4vh, 36px); }
+}
+@media (max-width: 680px) {
+    .other-tabs { overflow-x: auto; padding-left: 10px; padding-right: 10px; min-height: 52px; }
+    .other-tabs-spacer { min-width: 4px; }
+    .other-tab-actions { gap: 2px; }
+    .other-tab { padding: 10px 8px; font-size: var(--fs-sm); }
+    .other-panel { padding: 16px 12px; }
+}
 @keyframes mem-overlay-in {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -3179,8 +3222,6 @@ body.memory-view-wide #workspacePanel { display: none !important; }
     .newchat-title { font-size: calc(22px * var(--font-scale)); }
     .onboarding-home-title { font-size: calc(22px * var(--font-scale)); }
     .newchat-sub { font-size: var(--fs-base); margin-bottom: 24px; }
-    .newchat-avatar { width: 80px; height: 80px; }
-    .newchat-avatar img { width: 80px; height: 80px; }
     .main-header { padding: 12px 16px 10px; }
     .input-box { border-radius: 12px; }
     .sidebar { display: none; }

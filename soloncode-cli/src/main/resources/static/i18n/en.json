@@ -785,7 +785,7 @@
   "memory.scope": "Scope",
   "memory.scopeGlobal": "Global",
   "memory.scopeWorkspace": "Workspace",
-  "memory.title": "Mental Memory",
+  "memory.title": "Memory",
   "memory.subtitle": "Keep important facts for later conversations",
   "memory.searchPlaceholder": "Search file name or description",
   "memory.refresh": "Refresh",
@@ -1122,7 +1122,7 @@
   "settings.tab.appearance": "Appearance",
   "settings.tab.general": "General",
   "settings.tab.llm": "Models",
-  "settings.tab.logs": "Logs & Diagnostics",
+  "settings.tab.logs": "Logs",
   "settings.tab.mcp": "MCP Connectors",
   "settings.tab.mounts": "Mounts",
   "settings.tab.openapi": "OpenAPI Servers",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Header {key} has no value, please fill in the credential",
-  "mcp.authHeaderMissingKey": "Authorization only contains \"{scheme}\", please append your credential after it"
+  "mcp.authHeaderMissingKey": "Authorization only contains \"{scheme}\", please append your credential after it",
+  "sidebar.other": "Other"
 }

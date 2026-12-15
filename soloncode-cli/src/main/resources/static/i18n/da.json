@@ -1114,7 +1114,7 @@
   "settings.tab.appearance": "Udseende",
   "settings.tab.general": "Generelt",
   "settings.tab.llm": "Modeller",
-  "settings.tab.logs": "Log og diagnostik",
+  "settings.tab.logs": "Log",
   "settings.tab.mcp": "MCP-connectors",
   "settings.tab.mounts": "Mounts",
   "settings.tab.openapi": "OpenAPI-servere",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Headeren {key} er tom, angiv venligst nøglen",
-  "mcp.authHeaderMissingKey": "Authorization indeholder kun \"{scheme}\", tilføj nøglen efter"
+  "mcp.authHeaderMissingKey": "Authorization indeholder kun \"{scheme}\", tilføj nøglen efter",
+  "sidebar.other": "Andet"
 }

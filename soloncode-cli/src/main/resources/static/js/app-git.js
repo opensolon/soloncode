@@ -2100,6 +2100,10 @@
     // ---- Diff Viewer：关闭，恢复原始视图 ----
     function closeCenterViewer() {
         if (!centerViewer) return;
+        if (document.body.classList.contains('other-active') && typeof window.closeOtherView === 'function') {
+            window.closeOtherView();
+            return;
+        }
 
         // 编辑态保护：确认丢弃后自动重入完成关闭；取消则本次不关闭
         if (fileEditorState) {

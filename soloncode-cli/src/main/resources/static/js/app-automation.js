@@ -35,6 +35,7 @@
     }
     function show() {
         if (!viewer) return;
+        if (document.body.classList.contains('other-active') && typeof window.closeOtherView === 'function') window.closeOtherView();
         viewVersion++;
         expandedId = null;
         if (newView) newView.style.display = 'none';

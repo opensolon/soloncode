@@ -1114,7 +1114,7 @@
   "settings.tab.appearance": "Giao diện",
   "settings.tab.general": "Chung",
   "settings.tab.llm": "Mô hình",
-  "settings.tab.logs": "Nhật ký & chẩn đoán",
+  "settings.tab.logs": "Nhật ký",
   "settings.tab.mcp": "Trình kết nối MCP",
   "settings.tab.mounts": "Mount",
   "settings.tab.openapi": "Máy chủ OpenAPI",
@@ -1479,5 +1479,6 @@
   "mcp.marketVerified": "Verified",
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Header {key} đang trống, vui lòng nhập khóa",
-  "mcp.authHeaderMissingKey": "Authorization chỉ có \"{scheme}\", hãy thêm khóa vào sau"
+  "mcp.authHeaderMissingKey": "Authorization chỉ có \"{scheme}\", hãy thêm khóa vào sau",
+  "sidebar.other": "Khác"
 }
