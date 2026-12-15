@@ -35,7 +35,7 @@ public class MemoryPanelWebContractTest {
     }
 
     @Test
-    void memoryAndAutomation_shareTwoLevelEmptyState() throws IOException {
+    void memoryAndAutomation_shareTwoLevelEmptyStateAndDetailStructure() throws IOException {
         String memory = resourceText("/static/js/app-memory.js");
         String automation = resourceText("/static/js/app-automation.js");
         for (String javascript : new String[]{memory, automation}) {
@@ -47,8 +47,14 @@ public class MemoryPanelWebContractTest {
         assertTrue(memory.contains("I18n.t('memory.empty.desc')"));
         assertTrue(automation.contains("I18n.t('automation.empty.title')"));
         assertTrue(automation.contains("I18n.t('automation.empty.desc')"));
-        assertTrue(memory.contains("items.length === 0 && expandedKey !== NEW_KEY"));
-        assertTrue(automation.contains("expandedId === NEW_ID ? rowHtml({}, true) : ''"));
+        assertTrue(memory.contains("class=\"module-detail-page settings-view settings-view-form\""));
+        assertTrue(memory.contains("class=\"module-detail-body\""));
+        assertTrue(memory.contains("class=\"settings-back-btn memory-detail-back\""));
+        assertTrue(memory.contains("listView.style.display = 'none';"));
+        assertTrue(automation.contains("class=\"settings-view settings-view-form module-detail-page\""));
+        assertTrue(automation.contains("class=\"module-detail-body\""));
+        assertTrue(automation.contains("data-automation-back"));
+        assertTrue(automation.contains("list.style.display = 'none';"));
 
         String css = resourceText("/static/css/app.css");
         assertTrue(css.contains(".panel-list-empty { padding: 36px 16px; text-align: center;"));
@@ -61,7 +67,7 @@ public class MemoryPanelWebContractTest {
     @Test
     void keepsOriginalListStyleWithSearchAndIndexNotice() throws IOException {
         String memory = resourceText("/static/js/app-memory.js");
-        // 原有的单栏手风琴列表：行 = 箭头 + 名称 + 作用域徽标 + 时间（不显示描述、不分组）
+        // 一级列表保持单栏：行 = 箭头 + 名称 + 作用域徽标 + 时间（不显示描述、不分组）
         assertTrue(memory.contains("<span class=\"mem-scope-badge ' + scopeCls + '\">"));
         assertTrue(memory.contains("it.scope === 'user' ? '' : I18n.t('memory.scopeWorkspace')"));
         assertFalse(memory.contains("mem-row-desc") || memory.contains("mem-group"));

@@ -108,6 +108,8 @@
             ctx.querySelectorAll('[data-i18n]').forEach(function (el) {
                 var key = el.getAttribute('data-i18n');
                 var val = self.t(key);
+                // Icon-bearing actions keep translations on their label span; legacy packs include a text '+'.
+                if (el.hasAttribute('data-i18n-strip-plus')) val = val.replace(/^\s*[+＋]\s*/, '');
                 if (val !== key) el.textContent = val;
             });
 
@@ -124,6 +126,8 @@
             ctx.querySelectorAll('[data-i18n-title]').forEach(function (el) {
                 var key = el.getAttribute('data-i18n-title');
                 var val = self.t(key);
+                // Reuse legacy add labels as tooltips without repeating their text '+'.
+                if (el.classList && el.classList.contains('has-icon')) val = val.replace(/^\s*[+＋]\s*/, '');
                 if (val !== key) el.title = val;
             });
 

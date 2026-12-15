@@ -1311,14 +1311,14 @@
                 <div class="settings-tab-content" id="settingsTabAgents">
                     <div class="settings-view settings-view-list" id="agentsListView">
                         <div class="settings-section">
-                            <div class="settings-section-header">
+                            <div class="settings-section-header module-list-toolbar">
                                 <div>
                                     <span class="settings-section-title" data-i18n="agents.title">智能体</span>
                                      <div class="settings-section-desc" data-i18n="agents.desc">管理用户全局与当前工作区的智能体定义</div>
                                 </div>
-                                <div class="settings-header-icon-actions">
+                                <div class="settings-header-icon-actions module-list-actions">
                                     <button class="settings-add-btn has-icon" id="agentsRefreshBtn" title="刷新智能体列表" data-i18n-title="agents.refreshTitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span data-i18n="common.refresh">刷新</span></button>
-                                     <button class="settings-add-btn" id="agentsAddBtn" data-i18n="agents.addBtn">+ 添加智能体</button>
+                                     <button class="settings-add-btn has-icon" id="agentsAddBtn" title="添加智能体" data-i18n-title="agents.addBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="agents.addBtn" data-i18n-strip-plus>添加智能体</span></button>
                                 </div>
                             </div>
                             <div class="agents-list" id="agentsList"></div>
@@ -1659,14 +1659,14 @@
                     <!-- 视图 A：已安装（列表页） -->
                     <div class="settings-view settings-view-list" id="skillsViewInstalled">
                         <div class="settings-section">
-                            <div class="settings-section-header">
+                            <div class="settings-section-header module-list-toolbar">
                                 <div>
                                     <span class="settings-section-title" data-i18n="settings.tab.skills">技能（Skill）</span>
                                     <div class="settings-section-desc" data-i18n="skills.desc">管理已安装的技能包，或从技能市场获取更多能力</div>
                                 </div>
-                                <div class="settings-header-icon-actions">
+                                <div class="settings-header-icon-actions module-list-actions">
                                     <button class="settings-add-btn has-icon" id="skillsRefreshBtn" title="刷新技能列表" data-i18n-title="skills.refreshTitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span data-i18n="common.refresh">刷新</span></button>
-                                    <button class="settings-add-btn" id="skillsAddBtn" data-i18n="skills.addBtn">+ 添加技能</button>
+                                    <button class="settings-add-btn has-icon" id="skillsAddBtn" title="添加技能" data-i18n-title="skills.addBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="skills.addBtn" data-i18n-strip-plus>添加技能</span></button>
                                 </div>
                             </div>
 
@@ -1732,12 +1732,12 @@
                     <!-- Pool List View -->
                     <div class="settings-view settings-view-list" id="mountsListView">
                         <div class="settings-section">
-                            <div class="settings-section-header">
+                            <div class="settings-section-header module-list-toolbar">
                                 <div>
                                     <span class="settings-section-title" data-i18n="mounts.title">挂载</span>
                                      <div class="settings-section-desc" data-i18n="mounts.desc">管理为 AI 提供技能、智能体和文件的挂载源</div>
                                 </div>
-                                <button class="settings-add-btn" id="mountsAddBtn" data-i18n="mounts.addBtn">+ 添加挂载</button>
+                                <div class="module-list-actions"><button class="settings-add-btn has-icon" id="mountsAddBtn" title="添加挂载" data-i18n-title="mounts.addBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="mounts.addBtn" data-i18n-strip-plus>添加挂载</span></button></div>
                             </div>
                             <div class="mounts-list" id="mountsList"></div>
                         </div>
@@ -1820,7 +1820,7 @@
                                     <button class="settings-back-btn" id="mountsSkillsBackBtn" title="返回" data-i18n-title="common.back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
                                     <span class="settings-section-title" id="mountsSkillsTitle">技能包列表</span>
                                 </div>
-                                <div class="settings-header-icon-actions">
+                                <div class="settings-header-icon-actions module-list-actions">
                                     <button class="settings-action-btn" id="mountsOpenDirBtn" title="打开目录" data-i18n-title="mounts.openDir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button>
                                     <button class="settings-action-btn" id="mountsRefreshBtn" title="刷新" data-i18n-title="common.refresh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
                                 </div>
@@ -1834,12 +1834,12 @@
                     <!-- List View -->
                     <div class="settings-view settings-view-list" id="mcpListView">
                         <div class="settings-section">
-                            <div class="settings-section-header">
+                            <div class="settings-section-header module-list-toolbar">
                                 <div>
                                     <span class="settings-section-title" data-i18n="settings.tab.mcp">连接器（MCP）</span>
                                      <div class="settings-section-desc" data-i18n="mcp.desc">管理外部工具连接器，扩展文件、数据库、浏览器等工具能力</div>
                                 </div>
-                                <div class="mcp-header-actions">
+                                <div class="mcp-header-actions module-list-actions">
                                     <div class="mcp-import-menu-wrap">
                                         <button class="settings-add-btn" id="mcpImportBtn" title="导入 MCP 连接器配置" data-i18n-title="mcp.importBtn">
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -1851,7 +1851,7 @@
                                         </div>
                                     </div>
                                     <input type="file" id="mcpImportFileInput" accept=".json" style="display:none;"/>
-                                    <button class="settings-add-btn" id="mcpAddBtn" data-i18n="mcp.addBtn">+ 添加连接器</button>
+                                    <button class="settings-add-btn has-icon" id="mcpAddBtn" title="添加连接器" data-i18n-title="mcp.addBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="mcp.addBtn" data-i18n-strip-plus>添加连接器</span></button>
                                 </div>
                             </div>
                             <div class="mcp-server-list" id="mcpServerList"></div>

@@ -1,4 +1,4 @@
-/* 工作区自动任务：列表内展开编辑；查看对话直接复用聊天消息列表（含流式）。 */
+/* 工作区自动任务：模块内二级编辑；查看对话直接复用聊天消息列表（含流式）。 */
 (function () {
     'use strict';
     var nav = document.getElementById('automationNavBtn');
@@ -12,8 +12,9 @@
     var closeBtn = document.getElementById('centerViewerClose');
     var autoNewBtn = document.getElementById('centerViewerAutoNew');
     var tasks = [];
-    var expandedId = null;
+    var detailId = null;
     var viewVersion = 0;
+    var detailVersion = 0;
     var NEW_ID = '__new__';
 
     function esc(v) {
@@ -37,7 +38,8 @@
         if (!viewer) return;
         if (document.body.classList.contains('other-active') && typeof window.closeOtherView === 'function') window.closeOtherView();
         viewVersion++;
-        expandedId = null;
+        detailVersion++;
+        detailId = null;
         if (newView) newView.style.display = 'none';
         if (chatView) chatView.style.display = 'none';
         document.body.classList.add('memory-active', 'memory-view-wide');
@@ -58,6 +60,7 @@
     function hide() {
         if (!viewer || !content.querySelector('.automation-page')) return;
         viewVersion++;
+        detailVersion++;
         viewer.style.display = 'none';
         viewer.classList.remove('mem-overlay', 'module-view');
         if (autoNewBtn) autoNewBtn.style.display = 'none';
@@ -79,13 +82,8 @@
     // 日后嵌入其它容器时可直接复用此内容骨架。
     function render() {
         if (!content) return;
-        content.innerHTML = '<div class="automation-page module-page" data-od-id="automation-module"><div class="module-list-toolbar"><div class="module-list-description" data-i18n="automation.subtitle">' + esc(I18n.t('automation.subtitle')) + '</div><div class="module-list-actions"><button type="button" class="settings-add-btn" id="automationAddBtn" data-i18n="centerViewer.newAutomation">' + esc(I18n.t('centerViewer.newAutomation')) + '</button></div></div><div id="autoList" class="automation-list"></div></div>';
-        document.getElementById('automationAddBtn').onclick = function () {
-            expandedId = NEW_ID;
-            renderList();
-            var input = document.querySelector('#autoList .auto-prompt');
-            if (input) input.focus();
-        };
+        content.innerHTML = '<div class="module-surface"><div class="automation-page module-page" data-od-id="automation-module"><div class="module-list-toolbar"><div class="module-list-description" data-i18n="automation.subtitle">' + esc(I18n.t('automation.subtitle')) + '</div><div class="module-list-actions"><button type="button" class="settings-add-btn has-icon" id="automationAddBtn" title="' + esc(I18n.t('centerViewer.newAutomation')) + '" data-i18n-title="centerViewer.newAutomation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="centerViewer.newAutomation">' + esc(I18n.t('centerViewer.newAutomation')) + '</span></button></div></div><div id="autoList" class="automation-list"></div><div id="automationDetail" class="automation-detail module-detail-host" style="display:none"></div></div></div>';
+        document.getElementById('automationAddBtn').onclick = function () { openDetail(NEW_ID); };
         renderList();
     }
     function displayTitle(t) {
@@ -109,9 +107,9 @@
             scheduleSelHtml(cronVal, intervalVal) +
             '</div></div>' +
             '</div>' +
-            '<div class="mem-actions"><button class="memory-btn memory-btn-primary auto-save" type="button">' + I18n.t('automation.saveTask') + '</button>' +
-            '<button class="memory-btn auto-cancel" type="button">' + I18n.t('common.cancel') + '</button>' +
-            (t.id ? '<button class="memory-btn memory-btn-danger auto-delete" type="button">' + I18n.t('common.delete') + '</button>' : '') +
+            '<div class="mem-actions"><button class="btn-primary auto-save" type="button">' + I18n.t('automation.saveTask') + '</button>' +
+            '<button class="btn-secondary auto-cancel" type="button">' + I18n.t('common.cancel') + '</button>' +
+            (t.id ? '<button class="settings-form-action-btn danger auto-delete" type="button">' + I18n.t('common.delete') + '</button>' : '') +
             '</div></div></div>';
     }
     // 输入面板式内联选择器（复用 toolbar-selector-group / model-dropdown 样式：图标 + 名称 + 箭头，hover 显背景）
@@ -577,65 +575,84 @@
             ? {type: 'AUTOMATION', id: t.id}
             : {type: 'SESSION_LOOP', id: t.taskId || t.id, sessionId: t.sessionId};
     }
-    function rowHtml(t, isNew) {
-        var open = expandedId === (isNew ? NEW_ID : t.id);
+    function rowHtml(t) {
         var state = t.running ? I18n.t('automation.status.running') : (t.enabled ? I18n.t('automation.status.enabled') : I18n.t('automation.status.paused'));
         var stateClass = t.running ? 'running' : (t.enabled ? 'enabled' : 'paused');
         // 会话任务（会话内 /loop 或循环表单创建）与自动任务同页展示，用来源徽标区分
         var isAuto = t.automation !== false;
-        var badgeHtml = isNew ? '' : '<span class="automation-source' + (isAuto ? '' : ' session') + '">' + (isAuto ? I18n.t('automation.source.auto') : I18n.t('automation.source.session')) + '</span>';
-        var actions = '';
-        if (!isNew) {
-            actions = '<div class="automation-row-actions">' +
-                actionBtn('auto-toggle', t.enabled ? I18n.t('automation.pause') : I18n.t('automation.resume'), t.enabled ? SVG_PAUSE : SVG_PLAY) +
-                actionBtn('auto-trigger', I18n.t('automation.trigger'), SVG_RUN) +
-                actionBtn('auto-session', I18n.t('automation.viewSession'), SVG_CHAT) +
-                '</div>';
-        }
-        return '<div class="mem-row automation-row' + (open ? ' open' : '') + '" data-id="' + esc(isNew ? NEW_ID : t.id) + '" data-session="' + esc(t.sessionId || '') + '">' +
-            '<div class="mem-row-head automation-row-head" role="button" tabindex="0" aria-expanded="' + open + '">' +
+        var badgeHtml = '<span class="automation-source' + (isAuto ? '' : ' session') + '">' + (isAuto ? I18n.t('automation.source.auto') : I18n.t('automation.source.session')) + '</span>';
+        var actions = '<div class="automation-row-actions">' +
+            actionBtn('auto-toggle', t.enabled ? I18n.t('automation.pause') : I18n.t('automation.resume'), t.enabled ? SVG_PAUSE : SVG_PLAY) +
+            actionBtn('auto-trigger', I18n.t('automation.trigger'), SVG_RUN) +
+            actionBtn('auto-session', I18n.t('automation.viewSession'), SVG_CHAT) +
+            '</div>';
+        return '<div class="mem-row automation-row" data-id="' + esc(t.id) + '" data-session="' + esc(t.sessionId || '') + '">' +
+            '<div class="mem-row-head automation-row-head" role="button" tabindex="0" aria-expanded="false">' +
             '<span class="mem-caret"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 4 10 8 6 12"></polyline></svg></span>' +
-            (isNew ? '<span class="mem-row-key">' + I18n.t('automation.new') + '</span>' :
-                '<span class="automation-status-dot ' + stateClass + '"></span><span class="mem-row-key automation-row-title" title="' + esc(t.prompt || '') + '">' + esc(displayTitle(t)) + '</span>' +
-                badgeHtml +
-                '<span class="automation-row-schedule">' + esc(scheduleText(t)) + '</span><span class="automation-state ' + stateClass + '">' + state + '</span>') +
-            actions +
-            '</div>' + (open ? formHtml(t) : '') + '</div>';
+            '<span class="automation-status-dot ' + stateClass + '"></span><span class="mem-row-key automation-row-title" title="' + esc(t.prompt || '') + '">' + esc(displayTitle(t)) + '</span>' +
+            badgeHtml +
+            '<span class="automation-row-schedule">' + esc(scheduleText(t)) + '</span><span class="automation-state ' + stateClass + '">' + state + '</span>' +
+            actions + '</div></div>';
     }
     function renderList() {
         var box = document.getElementById('autoList'); if (!box) return;
-        var html = expandedId === NEW_ID ? rowHtml({}, true) : '';
-        html += tasks.map(function (t) { return rowHtml(t, false); }).join('');
+        var html = tasks.map(rowHtml).join('');
         box.innerHTML = html || '<div class="panel-list-empty">' +
             '<div class="panel-list-empty-title">' + esc(I18n.t('automation.empty.title')) + '</div>' +
             '<div class="panel-list-empty-desc">' + esc(I18n.t('automation.empty.desc')) + '</div></div>';
         box.querySelectorAll('.automation-row').forEach(function (row) {
             var id = row.getAttribute('data-id');
+            var task = tasks.find(function (x) { return String(x.id) === id; }) || {};
             var head = row.querySelector('.automation-row-head');
-            function toggle() { closeAllSels(row); expandedId = expandedId === id ? null : id; renderList(); }
-            head.onclick = toggle;
-            head.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
-            if (row.classList.contains('open')) {
-                var t = tasks.find(function (x) { return x.id === id; }) || {};
-                populateSelectors(row, t);
-                bindSchedule(row, t);
-                bindPromptComplete(row);
-                row.querySelector('.auto-save').onclick = function () { save(row, id); };
-                row.querySelector('.auto-cancel').onclick = function () { expandedId = null; renderList(); };
-                var del = row.querySelector('.auto-delete');
-                if (del) del.onclick = function () { removeTask(t); };
-            }
-            if (id === NEW_ID) return;
-            var task = tasks.find(function (x) { return x.id === id; }) || {};
-            var rowSession = row.getAttribute('data-session') || '';
-            // 自动任务和会话循环任务共用列表，但后端定位键不同：
-            // 自动任务用 automation id，会话任务用 sessionId + LoopTask taskId。
+            head.onclick = function () { openDetail(id); };
+            head.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(id); } };
             var ref = taskRef(task);
-            // 行内右侧图标按钮：阻止冒泡，避免误触发行展开/收起
             row.querySelector('.auto-toggle').onclick = function (e) { e.stopPropagation(); api('POST', '/web/tasks/toggle', ref).then(load).catch(fail); };
             row.querySelector('.auto-trigger').onclick = function (e) { e.stopPropagation(); api('POST', '/web/tasks/trigger', ref).then(function () { toast(I18n.t('automation.triggered')); load(); }).catch(fail); };
-            row.querySelector('.auto-session').onclick = function (e) { e.stopPropagation(); showSession(rowSession); };
+            row.querySelector('.auto-session').onclick = function (e) { e.stopPropagation(); showSession(row.getAttribute('data-session') || ''); };
         });
+        if (detailId == null) box.style.display = '';
+    }
+    function openDetail(id) {
+        var task = id === NEW_ID ? {} : tasks.find(function (x) { return String(x.id) === String(id); });
+        if (id !== NEW_ID && !task) return;
+        detailId = id;
+        var generation = ++detailVersion;
+        var list = document.getElementById('autoList');
+        var page = document.getElementById('automationDetail');
+        if (!list || !page) return;
+        list.style.display = 'none';
+        page.style.display = '';
+        page.parentElement.classList.add('is-detail-view');
+        var toolbar = page.parentElement.querySelector('.module-list-toolbar');
+        if (toolbar) toolbar.style.display = 'none';
+        var title = id === NEW_ID ? I18n.t('automation.new') : displayTitle(task) + ' · ' + I18n.t('agents.edit');
+        page.innerHTML = '<div class="settings-view settings-view-form module-detail-page"><div class="settings-section-header"><div class="settings-title-row"><button type="button" class="settings-back-btn" data-automation-back title="' + esc(I18n.t('common.back')) + '" aria-label="' + esc(I18n.t('common.back')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h2 class="settings-section-title">' + esc(title) + '</h2></div></div><div class="module-detail-body"><div class="automation-row" data-id="' + esc(id) + '" data-session="' + esc(task.sessionId || '') + '">' + formHtml(task) + '</div></div></div>';
+        var row = page.querySelector('.automation-row');
+        page.querySelector('[data-automation-back]').onclick = backToList;
+        var prompt = row.querySelector('.auto-prompt');
+        if (id === NEW_ID && prompt) prompt.focus();
+        populateSelectors(row, task, generation);
+        bindSchedule(row, task);
+        bindPromptComplete(row);
+        row.querySelector('.auto-save').onclick = function () { save(row, id, generation); };
+        row.querySelector('.auto-cancel').onclick = backToList;
+        var del = row.querySelector('.auto-delete');
+        if (del) del.onclick = function () { removeTask(task, generation); };
+    }
+    function backToList() {
+        detailVersion++;
+        detailId = null;
+        var page = document.getElementById('automationDetail');
+        var list = document.getElementById('autoList');
+        if (page) {
+            page.innerHTML = '';
+            page.style.display = 'none';
+            page.parentElement.classList.remove('is-detail-view');
+            var toolbar = page.parentElement.querySelector('.module-list-toolbar');
+            if (toolbar) toolbar.style.display = '';
+        }
+        if (list) list.style.display = '';
     }
     // ===== 提示词补全：/ 命令、@ 子代理、$ 技能，规则与候选完全复用输入面板 =====
     function placeCmdComplete(el, input) {
@@ -792,8 +809,8 @@
             if (opening) { placeDir = null; captureOpenHeight(); requestAnimationFrame(placePopover); } else clearPopoverPosition();
         };
         current.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); current.onclick(e); } };
-        window.addEventListener('resize', function () { if (box.classList.contains('open')) placePopover(); });
-        window.addEventListener('scroll', function () { if (box.classList.contains('open')) placePopover(); }, true);
+        window.addEventListener('resize', function () { if (row.isConnected && box.classList.contains('open')) placePopover(); });
+        window.addEventListener('scroll', function () { if (row.isConnected && box.classList.contains('open')) placePopover(); }, true);
         box.querySelectorAll('.auto-schedule-tab').forEach(function (tab) { tab.onclick = function () { setMode(tab.getAttribute('data-schedule')); }; });
         box.querySelector('.auto-interval').oninput = update;
         box.querySelector('.auto-cron').oninput = update;
@@ -815,7 +832,7 @@
         box.querySelector('.auto-schedule-pop').onclick = function (e) { e.stopPropagation(); if (!e.target.closest('input')) placePopover(); };
         setMode(mode);
     }
-    function save(row, id) {
+    function save(row, id, generation) {
         // 调度方式与后端契约一致：cron 或 intervalMinutes 必须提供一个（后端 validate：另一个可为空）。
         // 三模式统一归约：visual 在提交时实时生成 cron；row 上 data-schedule-type 仅存 cron/interval。
         var schedBox = row.querySelector('.auto-schedule-select');
@@ -847,7 +864,7 @@
         if (!isCron && !(parseInt(data.intervalMinutes, 10) > 0)) { toast(I18n.t('automation.intervalInvalid'), 'error'); return; }
         var button = row.querySelector('.auto-save');
         button.disabled = true;
-        var current = id === NEW_ID ? null : (tasks.find(function (x) { return x.id === id; }) || null);
+        var current = id === NEW_ID ? null : (tasks.find(function (x) { return String(x.id) === String(id); }) || null);
         if (id !== NEW_ID) {
             var ref = taskRef(current);
             Object.keys(ref).forEach(function (key) { data[key] = ref[key]; });
@@ -857,14 +874,25 @@
             data.locale = I18n.getLocale();
         }
         api('POST', id === NEW_ID ? '/web/tasks/create' : '/web/tasks/update', data)
-            .then(function () { toast(I18n.t('toast.saveSuccess'), 'success'); expandedId = null; load(); })
-            .catch(fail).finally(function () { button.disabled = false; });
+            .then(function () {
+                if (!row.isConnected || generation !== detailVersion || detailId !== id) return;
+                toast(I18n.t('toast.saveSuccess'), 'success');
+                backToList();
+                load();
+            })
+            .catch(function (e) { if (row.isConnected && generation === detailVersion) fail(e); })
+            .finally(function () { if (row.isConnected) button.disabled = false; });
     }
-    function removeTask(t) {
+    function removeTask(t, generation) {
         if (!confirm(I18n.t('automation.confirmDelete'))) return;
-        api('POST', '/web/tasks/delete', taskRef(t)).then(function () { expandedId = null; load(); }).catch(fail);
+        var row = document.querySelector('#automationDetail .automation-row');
+        api('POST', '/web/tasks/delete', taskRef(t)).then(function () {
+            if (!row || !row.isConnected || generation !== detailVersion || String(detailId) !== String(t.id)) return;
+            backToList();
+            load();
+        }).catch(function (e) { if (row && row.isConnected && generation === detailVersion) fail(e); });
     }
-    function populateSelectors(row, t) {
+    function populateSelectors(row, t, generation) {
         // 输入面板风格选择器：选中值存 row 的 data-agent/data-model 属性，避免 DOM 重建丢失
         var agentBox = row.querySelector('.auto-select[data-kind=agent]');
         var modelBox = row.querySelector('.auto-select[data-kind=model]');
@@ -881,14 +909,15 @@
         var applySkillOptions = bindMulti(row, 'skills', I18n.t('chatcap.skills'));
         var applyMcpOptions = bindMulti(row, 'mcps', I18n.t('chatcap.mcp'));
         // 选项与输入面板同源（会话级选择器用的就是这份清单）
+        function current() { return row.isConnected && (generation == null || generation === detailVersion); }
         api('GET', '/web/chat/skills/options').then(function (data) {
-            if (!row.isConnected) return;
+            if (!current()) return;
             var opts = (data && data.data) || data || {};
             applySkillOptions(opts);
             applyMcpOptions(opts);
-        }).catch(fail);
+        }).catch(function (e) { if (current()) fail(e); });
         api('GET', '/web/chat/models').then(function (data) {
-            if (!modelBox.isConnected) return;
+            if (!current() || !modelBox.isConnected) return;
             var list = (data && data.list) || [];
             // 能力元数据（supportsReasoning / reasoningEfforts）存一份，供两行药丸的显隐与收敛使用
             modelBox.__models = list.map(function (x) { return window.modelCapabilityOf ? window.modelCapabilityOf(x) : x; });
@@ -913,11 +942,11 @@
             }).filter(function (x) { return x.value; });
             renderSelItems(modelBox, items, getSel(row, 'model'), I18n.t('automation.modelPlaceholder'), I18n.t('automation.modelDefaultDesc'));
             paintModelOptions(row);
-        }).catch(fail);
+        }).catch(function (e) { if (current()) fail(e); });
         // 内置智能体的描述按当前界面语言取（不传则后端用引擎语言）
         var agentsLocale = typeof currentUiLocale === 'function' ? currentUiLocale() : '';
         api('GET', '/web/settings/agents' + (agentsLocale ? '?locale=' + encodeURIComponent(agentsLocale) : '')).then(function (data) {
-            if (!agentBox.isConnected) return;
+            if (!current() || !agentBox.isConnected) return;
             var list = data && (data.list || data) || [];
             if (!Array.isArray(list)) list = [];
             var items = list.map(function (x) {
@@ -925,7 +954,7 @@
                 return {value: v, label: v, desc: (x && x.description) || ''};
             }).filter(function (x) { return x.value; });
             renderSelItems(agentBox, items, getSel(row, 'agent'), I18n.t('automation.agentPlaceholder'), I18n.t('automation.agentDefaultDesc'));
-        }).catch(fail);
+        }).catch(function (e) { if (current()) fail(e); });
     }
     function showSession(sessionId) {
         // 完全复用现有聊天消息列表：列表数据直接携带 sessionId，关闭面板后把该会话激活为当前聊天会话。

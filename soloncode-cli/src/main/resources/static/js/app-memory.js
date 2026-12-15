@@ -1,6 +1,6 @@
 /**
  * 心智记忆管理面板
- * 复用 centerViewer 容器在中间大面板展示：单栏手风琴列表（展开即编辑），顶部搜索 + 刷新。
+ * 复用 centerViewer 容器在中间大面板展示：单栏列表 + 独立二级新建/编辑页，顶部搜索 + 刷新。
  * 后端接口：/web/chat/memory/{list,get,save,remove,clear,reindex}
  * 记忆是 md 文件（每条一个文件 + MEMORY.md 索引）；条目标识为 <scope>:<path>，scope 为 workspace（本项目）或 user（跨项目）。
  * 索引 MEMORY.md 由模型维护，不作为条目显示、不在面板里编辑：增删改记忆时后端跟着改对应那一行；
@@ -19,10 +19,13 @@
     var memoryContent = centerViewerContent;
     var memoryBadge = document.getElementById('memoryBadge');
 
-    // 当前展开的 key（null 表示无展开；'__new__' 表示新建态）
+    // 当前二级页编辑目标（null 表示一级列表；'__new__' 表示新建态）
     var expandedKey = null;
+    var activeEditKey = null;
+    var detailRequestId = 0;
     // 全部记忆条目（各作用域合并，按修改时间倒序）
     var memoryList = [];
+    var memoryListRequestId = 0;
     // 各作用域的索引状态（来自列表接口的 groups[].index）
     var indexGroups = [];
     var memoryEnabled = true;
@@ -83,6 +86,9 @@
     // ---- 关闭：完整隐藏共享 Viewer，并恢复打开前的主视图 ----
     function closeOverlay() {
         if (!centerViewer) return;
+        activeEditKey = null;
+        expandedKey = null;
+        detailRequestId++;
 
         // 「整理记忆」和 Esc 不会触发 app-git.js 绑定在关闭按钮上的处理，
         // 因此这里不能只移除状态类，否则 centerViewer 仍以 display:flex 占据主区。
@@ -115,25 +121,29 @@
         memoryContent = document.getElementById('otherPanel') || centerViewerContent;
         if (!memoryContent) return;
         showViewer();
+        activeEditKey = null;
+        detailRequestId++;
         expandedKey = null;
         filterText = '';
-        renderShell();
+        ensureShell();
+        showListView();
         loadMemoryList();
     }
     window.renderMemoryInOther = renderMemoryInOther;
 
-    // ---- 注入面板骨架：搜索 + 刷新、索引提示、列表 ----
-    function renderShell() {
+    // ---- 一级列表与二级详情共用常驻壳，避免替换 otherPanel 时销毁共享工具栏按钮 ----
+    function ensureShell() {
         if (!memoryContent) return;
-        memoryContent.innerHTML =
-            '<div class="memory-panel' + (document.body.classList.contains('other-active') ? ' module-page module-list-card' : '') + '">' +
-            (document.body.classList.contains('other-active') ? '  <div class="mem-page-actions" id="memoryPageActions"></div>' : '') +
-            '  <div class="mem-toolbar">' +
-            '    <input type="text" class="mem-search" id="memorySearch" placeholder="' + escapeHtml(I18n.t('memory.searchPlaceholder')) + '" />' +
-            '    <button type="button" class="mem-icon-btn" id="memoryRefresh" title="' + escapeHtml(I18n.t('memory.refresh')) + '">' + SVG_REFRESH + '</button>' +
-            '  </div>' +
-            '  <div id="memoryIndexNotice"></div>' +
-            '  <div class="memory-list" id="memoryList"></div>' +
+        var shellExists = !!memoryContent.querySelector('#memoryModuleShell');
+        if (!shellExists) memoryContent.innerHTML =
+            '<div class="memory-panel module-page" id="memoryModuleShell">' +
+            '  <div class="module-list-toolbar"><div class="module-list-description" data-i18n="memory.subtitle">' + escapeHtml(I18n.t('memory.subtitle')) + '</div><div class="module-list-actions mem-page-actions" id="memoryPageActions">' +
+            '    <button type="button" class="settings-add-btn has-icon" id="memoryRefresh" title="' + escapeHtml(I18n.t('memory.refresh')) + '" data-i18n-title="memory.refresh">' + SVG_REFRESH + '<span data-i18n="common.refresh">' + escapeHtml(I18n.t('common.refresh')) + '</span></button>' +
+            '  </div></div>' +
+            '  <div class="memory-list-view" id="memoryListView">' +
+            '    <div class="mem-toolbar"><input type="text" class="mem-search" id="memorySearch" placeholder="' + escapeHtml(I18n.t('memory.searchPlaceholder')) + '" data-i18n-placeholder="memory.searchPlaceholder" /></div>' +
+            '    <div id="memoryIndexNotice"></div><div class="memory-list" id="memoryList"></div>' +
+            '  </div><div id="memoryDetailContainer" class="module-detail-host" style="display:none"></div>' +
             '</div>';
         if (document.body.classList.contains('other-active')) {
             var actions = document.getElementById('memoryPageActions');
@@ -142,22 +152,69 @@
                 if (actions && button) actions.appendChild(button);
             });
         }
-        var search = document.getElementById('memorySearch');
-        if (search) {
-            search.addEventListener('input', function () {
+        if (!shellExists) {
+            var search = document.getElementById('memorySearch');
+            if (search) search.addEventListener('input', function () {
                 filterText = (search.value || '').trim().toLowerCase();
                 renderList(currentFilter());
             });
+            var refresh = document.getElementById('memoryRefresh');
+            if (refresh) refresh.addEventListener('click', function () { detailCache = {}; loadMemoryList(); });
         }
-        var refresh = document.getElementById('memoryRefresh');
-        if (refresh) refresh.addEventListener('click', function () { detailCache = {}; loadMemoryList(); });
+    }
+
+    function showListView() {
+        var listView = document.getElementById('memoryListView');
+        var detail = document.getElementById('memoryDetailContainer');
+        if (listView) listView.style.display = '';
+        var shell = document.getElementById('memoryModuleShell');
+        if (shell) shell.classList.remove('is-detail-view');
+        if (detail) { detail.style.display = 'none'; detail.innerHTML = ''; }
+        var toolbar = document.querySelector('#memoryModuleShell .module-list-toolbar');
+        if (toolbar) toolbar.style.display = '';
+        activeEditKey = null;
+        expandedKey = null;
+        detailRequestId++;
+    }
+
+    function showDetailView(key) {
+        var listView = document.getElementById('memoryListView');
+        var detail = document.getElementById('memoryDetailContainer');
+        if (!detail || !listView) return;
+        activeEditKey = key;
+        expandedKey = key;
+        var isNew = key === NEW_KEY;
+        var item = isNew ? { key: NEW_KEY, path: '', scope: 'workspace' } : findItem(key);
+        if (!item) return;
+        listView.style.display = 'none';
+        var shell = document.getElementById('memoryModuleShell');
+        if (shell) shell.classList.add('is-detail-view');
+        var toolbar = document.querySelector('#memoryModuleShell .module-list-toolbar');
+        if (toolbar) toolbar.style.display = 'none';
+        detail.style.display = '';
+        detail.innerHTML = detailHtml(item, isNew);
+        bindRows(detail);
+        if (window.I18n && typeof window.I18n.apply === 'function') {
+            try { window.I18n.apply(detail); } catch (e) {}
+        }
+    }
+
+    function detailHtml(it, isNew) {
+        var title = isNew ? I18n.t('memory.newMemory') : escapeHtml(displayName(it.path));
+        return '<div class="module-detail-page settings-view settings-view-form">' +
+            '<div class="settings-section"><div class="settings-section-header"><div class="settings-title-row">' +
+            '<button type="button" class="settings-back-btn memory-detail-back" title="' + escapeHtml(I18n.t("common.back")) + '" data-i18n-title="common.back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>' +
+            '<span class="settings-section-title">' + title + '</span></div></div>' +
+            '<div class="module-detail-body"><div class="mem-row open" data-key="' + escapeHtml(it.key || NEW_KEY) + '">' + editorHtml(it, isNew) + '</div></div></div></div>';
     }
 
     // ---- 加载列表（各作用域合并，按修改时间倒序）----
     function loadMemoryList() {
+        var requestId = ++memoryListRequestId;
         fetch('/web/chat/memory/list')
             .then(function (r) { return r.json(); })
             .then(function (res) {
+                if (requestId !== memoryListRequestId) return;
                 var data = (res && res.code === 200 && res.data) ? res.data : null;
                 var groups = (data && Array.isArray(data.groups)) ? data.groups : [];
                 memoryEnabled = !!(data && data.enabled);
@@ -175,6 +232,7 @@
                 updateBadge();
             })
             .catch(function () {
+                if (requestId !== memoryListRequestId) return;
                 memoryList = [];
                 indexGroups = [];
                 renderList(currentFilter());
@@ -250,12 +308,7 @@
 
         var html = '';
 
-        // 新建态：置顶展开一个空白编辑行
-        if (expandedKey === NEW_KEY) {
-            html += rowHtml({ key: '', time: '' }, true, true);
-        }
-
-        if (items.length === 0 && expandedKey !== NEW_KEY) {
+        if (items.length === 0) {
             listEl.innerHTML = '<div class="panel-list-empty">' +
                 '<div class="panel-list-empty-title">' + escapeHtml(I18n.t(filter ? 'memory.noMatch' : 'memory.empty.title')) + '</div>' +
                 (filter ? '' : '<div class="panel-list-empty-desc">' + escapeHtml(I18n.t('memory.empty.desc')) + '</div>') + '</div>';
@@ -263,8 +316,7 @@
         }
 
         items.forEach(function (it) {
-            var isOpen = (it.key === expandedKey);
-            html += rowHtml(it, isOpen, false);
+            html += rowHtml(it);
         });
         listEl.innerHTML = html;
 
@@ -275,33 +327,19 @@
         return path && path.slice(-3) === '.md' ? path.slice(0, -3) : (path || '');
     }
 
-    // ---- 单行 HTML（收起头 + 可选展开体）----
-    function rowHtml(it, isOpen, isNew) {
-        var keyText = isNew ? I18n.t('memory.newMemory') : escapeHtml(displayName(it.path));
+    // ---- 列表单行；点击始终进入独立详情页 ----
+    function rowHtml(it) {
+        var keyText = escapeHtml(displayName(it.path));
         var caret = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 4 10 8 6 12"></polyline></svg>';
-        var openCls = isOpen ? ' open' : '';
-        var dataKey = isNew ? NEW_KEY : escapeHtml(it.key);
-
+        var dataKey = escapeHtml(it.key);
         var scopeLabel = it.scope === 'user' ? '' : I18n.t('memory.scopeWorkspace');
         var scopeCls = it.scope === 'user' ? '' : 'mem-scope-workspace';
-
-        var head =
-            '<div class="mem-row-head" data-key="' + dataKey + '">' +
-            '  <span class="mem-caret">' + caret + '</span>' +
-            '  <span class="mem-row-key"' + (isNew ? '' : ' title="' + escapeHtml(it.path) + '"') + '>' + keyText + '</span>' +
-            '  <span class="mem-scope-badge ' + scopeCls + '">' + (isNew ? '' : scopeLabel) + '</span>' +
-            '  <span class="mem-row-time">' + escapeHtml(it.time || '') + '</span>' +
-            '</div>';
-
-        var body = '';
-        if (isOpen) {
-            body = editorHtml(it, isNew);
-        }
-
-        return '<div class="mem-row' + openCls + '" data-key="' + dataKey + '">' + head + body + '</div>';
+        return '<div class="mem-row" data-key="' + dataKey + '"><div class="mem-row-head" data-key="' + dataKey + '" role="button" tabindex="0">' +
+            '<span class="mem-caret">' + caret + '</span><span class="mem-row-key" title="' + escapeHtml(it.path) + '">' + keyText + '</span>' +
+            '<span class="mem-scope-badge ' + scopeCls + '">' + scopeLabel + '</span><span class="mem-row-time">' + escapeHtml(it.time || '') + '</span></div></div>';
     }
 
-    // ---- 展开体：编辑表单（文件名 + 作用域 + 正文；frontmatter 元信息不显示，由后端保留或生成）----
+    // ---- 二级页编辑表单（文件名 + 作用域 + 正文；frontmatter 元信息不显示，由后端保留或生成）----
     function editorHtml(it, isNew) {
         var content = isNew ? '' : (detailCache[it.key] != null ? detailCache[it.key] : '');
         var keyVal = isNew ? '' : (it.path || '');
@@ -329,27 +367,26 @@
             '    <label class="mem-field"><span>' + I18n.t('memory.content') + '</span>' +
             '      <textarea class="mem-content" placeholder="' + I18n.t('memory.contentPlaceholder') + '">' + escapeHtml(content) + '</textarea></label>' +
             '    <div class="mem-actions">' +
-            '      <button class="memory-btn memory-btn-primary memory-save">' + I18n.t('common.save') + '</button>' +
-            (isNew ? '      <button class="memory-btn memory-cancel">' + I18n.t('common.cancel') + '</button>' : '      <button class="memory-btn memory-btn-danger memory-del">' + SVG_TRASH + ' ' + I18n.t('common.delete') + '</button>') +
+            '      <button class="btn-primary memory-save">' + I18n.t('common.save') + '</button>' +
+            '      <button class="btn-secondary memory-cancel">' + I18n.t('common.cancel') + '</button>' +
+            (isNew ? '' : '      <button class="settings-form-action-btn danger memory-del">' + SVG_TRASH + ' ' + I18n.t('common.delete') + '</button>') +
             '    </div>' +
             '  </div>' +
             '</div>';
     }
 
-    // ---- 绑定行事件 ----
-    function bindRows(listEl) {
-        Array.prototype.forEach.call(listEl.querySelectorAll('.mem-row-head'), function (head) {
-            head.addEventListener('click', function () {
-                toggleRow(head.getAttribute('data-key'));
-            });
+    // ---- 绑定列表导航与详情表单事件 ----
+    function bindRows(root) {
+        Array.prototype.forEach.call(root.querySelectorAll('.mem-row-head'), function (head) {
+            function open() { openEditor(head.getAttribute('data-key')); }
+            head.addEventListener('click', open);
+            head.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
         });
-        Array.prototype.forEach.call(listEl.querySelectorAll('.mem-row.open'), function (row) {
+        Array.prototype.forEach.call(root.querySelectorAll('.mem-row.open'), function (row) {
             var saveBtn = row.querySelector('.memory-save');
-            if (saveBtn) saveBtn.addEventListener('click', function (e) { e.stopPropagation(); saveMemory(row); });
-            var scopeBtns = row.querySelectorAll('.mem-scope-btn');
-            Array.prototype.forEach.call(scopeBtns, function (btn) {
-                btn.addEventListener('click', function (e) {
-                    e.stopPropagation();
+            if (saveBtn) saveBtn.addEventListener('click', function (e) { e.preventDefault(); saveMemory(row); });
+            Array.prototype.forEach.call(row.querySelectorAll('.mem-scope-btn'), function (btn) {
+                btn.addEventListener('click', function () {
                     if (btn.disabled) return;
                     var parent = btn.parentElement;
                     parent.querySelectorAll('.mem-scope-btn').forEach(function (b) { b.classList.remove('active'); });
@@ -357,52 +394,44 @@
                 });
             });
             var cancelBtn = row.querySelector('.memory-cancel');
-            if (cancelBtn) cancelBtn.addEventListener('click', function (e) { e.stopPropagation(); expandedKey = null; renderList(currentFilter()); });
+            if (cancelBtn) cancelBtn.addEventListener('click', function (e) { e.preventDefault(); showListView(); });
+            var backBtn = root.querySelector('.memory-detail-back');
+            if (backBtn) backBtn.addEventListener('click', showListView);
             var delBtn = row.querySelector('.memory-del');
-            if (delBtn) delBtn.addEventListener('click', function (e) { e.stopPropagation(); removeMemory(row.getAttribute('data-key')); });
-            // 阻止点 body 冒泡到 head 触发收起
-            var body = row.querySelector('.mem-row-body');
-            if (body) body.addEventListener('click', function (e) { e.stopPropagation(); });
+            if (delBtn) delBtn.addEventListener('click', function (e) { e.preventDefault(); removeMemory(row.getAttribute('data-key')); });
         });
     }
 
-    // ---- 展开/收起 ----
-    function toggleRow(key) {
-        if (expandedKey === key) {
-            expandedKey = null;
-            renderList(currentFilter());
-            return;
-        }
-        expandedKey = key;
-        renderList(currentFilter());
+    function openEditor(key) {
+        showDetailView(key);
         if (key !== NEW_KEY) loadDetail(key);
     }
 
     // ---- 新建态 ----
     function startCreate() {
-        expandedKey = NEW_KEY;
-        renderList(currentFilter());
+        openEditor(NEW_KEY);
     }
 
-    // ---- 加载详情并回填展开体 ----
+    // ---- 加载详情；仅允许仍然有效的编辑目标接收异步结果 ----
     function loadDetail(key) {
-        if (detailCache[key] != null) return; // 已缓存则跳过
+        if (detailCache[key] != null) { fillOpenRow(key); return; }
+        var requestId = ++detailRequestId;
         fetch('/web/chat/memory/get?key=' + encodeURIComponent(key))
             .then(function (r) { return r.json(); })
             .then(function (res) {
-                if (res && res.code === 200 && res.data) {
-                    detailCache[key] = res.data.content;
-                    // 若仍处于展开态，回填内容
-                    if (expandedKey === key) fillOpenRow(key);
-                }
+                if (!res || res.code !== 200 || !res.data) return;
+                if (activeEditKey !== key || expandedKey !== key || requestId !== detailRequestId) return;
+                detailCache[key] = res.data.content;
+                fillOpenRow(key);
             })
             .catch(function () {});
     }
 
     function fillOpenRow(key) {
-        var listEl = document.getElementById('memoryList');
-        if (!listEl) return;
-        var row = listEl.querySelector('.mem-row.open[data-key="' + cssEscape(key) + '"]');
+        if (activeEditKey !== key || expandedKey !== key) return;
+        var detail = document.getElementById('memoryDetailContainer');
+        if (!detail || !detail.querySelector('.module-detail-page')) return;
+        var row = detail.querySelector('.mem-row.open[data-key="' + cssEscape(key) + '"]');
         if (!row) return;
         var ta = row.querySelector('.mem-content');
         if (ta && detailCache[key] != null) ta.value = detailCache[key];
@@ -466,14 +495,14 @@
         if (!content) { memToast(I18n.t('memory.contentRequired'), true); return; }
 
         var params = isNew ? { name: name, scope: scope, content: content } : { key: rowKey, content: content };
+        var saveTarget = activeEditKey;
         post('/web/chat/memory/save', params)
             .then(function (res) {
                 if (res && res.code === 200) {
                     var savedKey = (res.data && res.data.key) || rowKey;
                     delete detailCache[savedKey];
-                    expandedKey = savedKey;
                     loadMemoryList();
-                    loadDetail(savedKey);
+                    if (activeEditKey === saveTarget && expandedKey === saveTarget) showListView();
                     memToast(I18n.t('toast.saveSuccess'), false);
                 } else {
                     memToast((res && res.description) || I18n.t('toast.saveFailed'), true);
@@ -491,7 +520,7 @@
                 .then(function (res) {
                     if (res && res.code === 200) {
                         delete detailCache[key];
-                        expandedKey = null;
+                        if (activeEditKey === key) showListView();
                         loadMemoryList();
                     } else {
                         memToast((res && res.description) || I18n.t('toast.operateFailed'), true);

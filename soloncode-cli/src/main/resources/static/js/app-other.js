@@ -107,7 +107,7 @@
         if (headerActions) { if (fullscreenBtn) headerActions.appendChild(fullscreenBtn); if (closeBtn) headerActions.appendChild(closeBtn); }
         if (fullscreenBtn) fullscreenBtn.style.display = '';
         if (closeBtn) closeBtn.style.display = '';
-        content.innerHTML = '<nav class="other-tabs" role="tablist">' + tabOrder.map(function(t){return '<button type="button" class="other-tab" data-other-tab="'+t+'" role="tab" aria-selected="false" data-i18n="'+tabNames[t]+'">'+I18n.t(tabNames[t])+'</button>';}).join('') + '<span class="other-tabs-spacer"></span><div class="other-tab-actions" id="otherTabActions"></div></nav><section class="other-panel" id="otherPanel"></section>';
+        content.innerHTML = '<div class="other-nav"><nav class="other-tabs" role="tablist">' + tabOrder.map(function(t){return '<button type="button" class="other-tab" data-other-tab="'+t+'" role="tab" aria-selected="false" data-i18n="'+tabNames[t]+'">'+I18n.t(tabNames[t])+'</button>';}).join('') + '</nav><div class="other-tab-actions" id="otherTabActions"></div></div><section class="other-panel" id="otherPanel"></section>';
         var actions = document.getElementById('otherTabActions');
         if (actions) { if (fullscreenBtn) actions.appendChild(fullscreenBtn); if (closeBtn) actions.appendChild(closeBtn); }
         content.addEventListener('click', onTabClick);
