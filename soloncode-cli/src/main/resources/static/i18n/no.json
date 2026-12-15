@@ -908,7 +908,7 @@
   "msg.rejected": "Avvist: ",
   "msg.rerun": "Kjør på nytt",
   "msg.subTask": "Deloppgave",
-  "msg.taskKind": "Oppgave",
+  "msg.taskKind": "Deloppgave",
   "msg.taskDone": " fullført, ",
   "msg.taskFailed": " mislyktes, ",
   "msg.taskRunning": " kjører, ",

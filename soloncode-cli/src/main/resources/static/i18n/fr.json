@@ -913,7 +913,7 @@
   "msg.rejected": "Rejeté : ",
   "msg.rerun": "Réexécuter",
   "msg.subTask": "Sous-tâche",
-  "msg.taskKind": "Tâche",
+  "msg.taskKind": "Sous-tâche",
   "msg.taskDone": " terminée, ",
   "msg.taskFailed": " échouée, ",
   "msg.taskRunning": " en cours, ",

@@ -908,7 +908,7 @@
   "msg.rejected": "Rejeitado: ",
   "msg.rerun": "Executar novamente",
   "msg.subTask": "Subtarefa",
-  "msg.taskKind": "Tarefa",
+  "msg.taskKind": "Subtarefa",
   "msg.taskDone": " concluída, ",
   "msg.taskFailed": " falhou, ",
   "msg.taskRunning": " em execução, ",

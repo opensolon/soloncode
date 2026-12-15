@@ -20,18 +20,16 @@
     padding: 0;
     border: 1px solid var(--border-color);
     border-radius: 50%;
-    background: var(--bg-main);
+    background: transparent;
     color: var(--text-secondary);
-    box-shadow: var(--shadow);
     cursor: pointer;
     pointer-events: auto;
-    transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+    transition: color .2s ease, background-color .2s ease;
 }
 .msg-quick-action-icon { display: block; width: 20px; height: 20px; flex: none; }
 .msg-quick-action:hover:not(:disabled) {
     color: var(--text-primary);
     background: var(--bg-hover);
-    border-color: var(--text-tertiary);
 }
 .msg-quick-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .msg-quick-action:disabled { opacity: .55; cursor: default; }

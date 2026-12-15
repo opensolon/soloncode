@@ -908,7 +908,7 @@
   "msg.rejected": "Reddedildi: ",
   "msg.rerun": "Yeniden Çalıştır",
   "msg.subTask": "Alt görev",
-  "msg.taskKind": "Görev",
+  "msg.taskKind": "Alt görev",
   "msg.taskDone": " tamamlandı, ",
   "msg.taskFailed": " başarısız, ",
   "msg.taskRunning": " çalışıyor, ",

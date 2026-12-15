@@ -908,7 +908,7 @@
   "msg.rejected": "Odrzucono: ",
   "msg.rerun": "Uruchom ponownie",
   "msg.subTask": "Podzadanie",
-  "msg.taskKind": "Zadanie",
+  "msg.taskKind": "Podzadanie",
   "msg.taskDone": " zakończono, ",
   "msg.taskFailed": " niepowodzenie, ",
   "msg.taskRunning": " w toku, ",

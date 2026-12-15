@@ -908,7 +908,7 @@
   "msg.rejected": "Đã từ chối: ",
   "msg.rerun": "Chạy lại",
   "msg.subTask": "Nhiệm vụ con",
-  "msg.taskKind": "Nhiệm vụ",
+  "msg.taskKind": "Nhiệm vụ con",
   "msg.taskDone": " hoàn tất, ",
   "msg.taskFailed": " thất bại, ",
   "msg.taskRunning": " đang chạy, ",

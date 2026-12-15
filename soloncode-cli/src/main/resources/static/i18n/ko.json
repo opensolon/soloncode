@@ -908,7 +908,7 @@
   "msg.rejected": "거부됨: ",
   "msg.rerun": "다시 실행",
   "msg.subTask": "하위 작업",
-  "msg.taskKind": "작업",
+  "msg.taskKind": "하위 작업",
   "msg.taskDone": " 완료, ",
   "msg.taskFailed": " 실패, ",
   "msg.taskRunning": " 실행 중, ",

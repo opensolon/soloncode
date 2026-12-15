@@ -908,7 +908,7 @@
   "msg.rejected": "প্রত্যাখ্যাত:",
   "msg.rerun": "আবার চালান",
   "msg.subTask": "সাবটাস্ক",
-  "msg.taskKind": "টাস্ক",
+  "msg.taskKind": "সাবটাস্ক",
   "msg.taskDone": " সম্পন্ন হয়েছে,",
   "msg.taskFailed": " ব্যর্থ হয়েছে,",
   "msg.taskRunning": " চলছে,",
