@@ -10,8 +10,6 @@
     var parseKvLines = core.parseKvLines;
     var postJson = core.postJson;
     var showToast = core.showToast;
-    var setScopeValue = core.setScopeValue;
-    var setScopeReadonly = core.setScopeReadonly;
 
     var $llmModelList = $('#llmModelList');
     var $llmCheckResult = $('#llmCheckResult');
@@ -101,7 +99,7 @@
                 var standardTag = standard ? ' <span class="settings-inline-tag">[' + escapeHtml(standard) + ']</span>' : '';
                 html += '<div class="settings-list-item' + (!enabled ? ' disabled' : '') + '" data-model="' + escapeAttr(name) + '">' 
                     + '<div class="settings-list-icon">' + escapeHtml(icon) + '</div>'
-                    + '<div class="settings-list-info"><div class="settings-list-title">' + escapeHtml(displayName) + standardTag + (isDefault ? ' <span class="llm-default-badge">' + I18n.t('llm.defaultBadge') + '</span>' : '') + (item.scope === 'workspace' ? ' <span class="mounts-scope-badge scope-workspace">' + I18n.t('llm.workspaceBadge') + '</span>' : '') + '</div><div class="llm-model-meta">'
+                    + '<div class="settings-list-info"><div class="settings-list-title">' + escapeHtml(displayName) + standardTag + (isDefault ? ' <span class="llm-default-badge">' + I18n.t('llm.defaultBadge') + '</span>' : '') + '</div><div class="llm-model-meta">'
                     + '<span class="llm-api-hint">' + metaLine + '</span>'
                     + '</div></div><div class="settings-list-actions">'
                     + '<button class="settings-action-btn edit llm-edit-btn" title="' + I18n.t('llm.edit') + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'
@@ -136,7 +134,6 @@
         $('#llmStandard, #llmApiUrl, #llmApiKey, #llmHeaders, #llmModel, #llmName, #llmTimeout, #llmContextLength, #llmConcurrency, #llmDefaultOptions, #llmInputModalities').val('');
         $('#llmProvider').val('');
         $('#llmIsDefaultModel').prop('checked', false);
-        setScopeValue('llmScope', 'user');
         $('#llmApiKey').attr('placeholder', 'sk-...');
         $llmCheckResult.hide();
     }
@@ -153,7 +150,6 @@
         $('#llmHeaders').val(headersToText(item.headers));
         if (item.model) $('#llmModel').val(item.model);
         if (item.name) $('#llmName').val(item.name);
-        if (item.scope) setScopeValue('llmScope', item.scope);
         if (item.timeout) $('#llmTimeout').val(item.timeout);
         if (item.contextLength) {
             var cl2 = item.contextLength;
@@ -199,7 +195,7 @@
         var standard = $('#llmStandard').val();
         var timeout = $('#llmTimeout').val().trim();
         if (!apiUrl || !model || !alias) { showToast(I18n.t('llm.requiredFields'), 'error'); return null; }
-        var bodyObj = { apiUrl: apiUrl, model: model, name: alias, standard: standard, scope: $('#llmScope').val() || 'user' };
+        var bodyObj = { apiUrl: apiUrl, model: model, name: alias, standard: standard, scope: 'user' };
         if (apiKey) bodyObj.apiKey = apiKey;
         // 自定义请求头总是提交：空对象表示清掉
         bodyObj.headers = readLlmHeaders();

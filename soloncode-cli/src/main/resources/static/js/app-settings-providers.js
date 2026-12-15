@@ -168,16 +168,6 @@
             });
             renderModelsList();
         });
-
-        // 作用域切换
-        $('.settings-scope-toggle').on('click', '.settings-scope-btn', function () {
-            var $toggle = $(this).closest('.settings-scope-toggle');
-            var target = $toggle.data('target');
-            var scope = $(this).data('scope');
-            $toggle.find('.settings-scope-btn').removeClass('active');
-            $(this).addClass('active');
-            $('#' + target).val(scope);
-        });
     }
 
     // ==================== 列表视图 ====================
@@ -232,7 +222,6 @@
         }
 
         var modelsCountHtml = '<span class="' + countClass + '">' + I18n.t('provider.modelCount', {m: m, n: n}) + '</span>';
-        var scopeBadge = provider.scope === 'workspace' ? '<span class="mounts-scope-badge scope-workspace">' + I18n.t('provider.scope.workspace') + '</span>' : '';
 
         return '<div class="settings-list-item' + (provider.enabled === false ? ' disabled' : '') + '" data-name="' + escapeAttr(provider.name) + '">' +
             '<div class="settings-list-icon">' + escapeHtml(getStandardAbbr(provider.standard) || 'F') + '</div>' +
@@ -241,7 +230,6 @@
                     '<span class="provider-title-name">' + escapeHtml(provider.name) + '</span>' +
                     '<span class="settings-inline-tag">[' + escapeHtml(provider.standard || 'openai') + ']</span>' +
                     modelsCountHtml +
-                    scopeBadge +
                 '</div>' +
                 '<div class="settings-list-desc">' + escapeHtml(provider.apiUrl || I18n.t('provider.notConfigured')) + '</div>' +
             '</div>' +
@@ -275,12 +263,6 @@
         $('#providerApiUrl').val(provider ? provider.apiUrl : '');
         $('#providerApiKey').val(provider ? provider.apiKey : '');
         $('#providerHeaders').val(headersToText(provider ? provider.headers : null));
-        $('#providerScope').val(provider ? (provider.scope || 'user') : 'user');
-
-        // 设置作用域按钮状态
-        var scope = provider ? (provider.scope || 'user') : 'user';
-        $('.settings-scope-toggle[data-target="providerScope"] .settings-scope-btn').removeClass('active');
-        $('.settings-scope-toggle[data-target="providerScope"] .settings-scope-btn[data-scope="' + scope + '"]').addClass('active');
 
         // 渲染模型列表（同步状态基于 currentProvider.models，无需额外拉取）
         renderModelsList();
@@ -755,7 +737,6 @@
         var apiUrl = $('#providerApiUrl').val();
         var apiKey = $('#providerApiKey').val();
         var headers = textToHeaders($('#providerHeaders').val());
-        var scope = $('#providerScope').val();
         var models = fetchedModels.map(function (m) {
             var model = { id: m.id, manual: m.manual || false };
             if (m.displayName) {
@@ -795,7 +776,7 @@
             apiUrl: apiUrl,
             apiKey: apiKey,
             headers: headers,
-            scope: scope,
+            scope: 'user',
             models: models,
             enabled: true
         };

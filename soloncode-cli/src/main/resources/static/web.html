@@ -1343,17 +1343,19 @@
                                 </div>
                             </div>
                             <div class="agents-form">
-                                <div class="form-group">
-                                    <label data-i18n="form.name">名称 <span class="required">*</span></label>
-                                    <input type="text" id="agentsName" placeholder="backend-dev"/>
-                                </div>
-                                <div class="form-group">
-                                    <label data-i18n="form.scope">作用域</label>
-                                     <input type="hidden" id="agentsScope" value="user"/>
-                                     <div class="settings-scope-toggle" data-target="agentsScope">
-                                         <button class="settings-scope-btn active" data-scope="user" type="button" data-i18n="scope.user">用户（全局）</button>
-                                         <button class="settings-scope-btn" data-scope="workspace" type="button" data-i18n="scope.workspace">工作区（本地）</button>
-                                     </div>
+                                <div class="settings-name-scope-row">
+                                    <div class="form-group">
+                                        <label data-i18n="form.name">名称 <span class="required">*</span></label>
+                                        <input type="text" id="agentsName" placeholder="backend-dev"/>
+                                    </div>
+                                    <div class="form-group settings-scope-form-group">
+                                        <label data-i18n="form.scope">作用域</label>
+                                        <input type="hidden" id="agentsScope" value="user"/>
+                                        <div class="settings-scope-toggle" data-target="agentsScope">
+                                            <button class="settings-scope-btn active" data-scope="user" type="button" data-i18n="scope.user">用户（全局）</button>
+                                            <button class="settings-scope-btn" data-scope="workspace" type="button" data-i18n="scope.workspace">工作区（本地）</button>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label data-i18n="agents.description">描述 <span class="required">*</span></label>
@@ -1471,15 +1473,7 @@
                                                 <label data-i18n="form.name">名称 <span class="required">*</span></label>
                                                 <input type="text" id="llmName" placeholder="my-model"/>
                                             </div>
-                                            <div class="form-group">
-                                                <label data-i18n="form.scope">作用域</label>
-                                                <input type="hidden" id="llmScope" value="user"/>
-                                                <input type="hidden" id="llmProvider" value=""/>
-                                                <div class="settings-scope-toggle" data-target="llmScope">
-                                                    <button class="settings-scope-btn active" data-scope="user" type="button" data-i18n="scope.user">用户（全局）</button>
-                                                    <button class="settings-scope-btn" data-scope="workspace" type="button" data-i18n="scope.workspace">工作区（本地）</button>
-                                                </div>
-                                            </div>
+                                            <input type="hidden" id="llmProvider" value=""/>
                                             <div class="form-group">
                                                 <label data-i18n="form.apiStandard">API 规范</label>
                                                 <select id="llmStandard" class="form-select-custom">
@@ -1595,14 +1589,7 @@
                                                 <label data-i18n="form.name">名称 <span class="required">*</span></label>
                                                 <input type="text" id="providerName" placeholder="deepseek"/>
                                             </div>
-                                            <div class="form-group">
-                                                <label data-i18n="form.scope">作用域</label>
-                                             <input type="hidden" id="providerScope" value="user"/>
-                                             <div class="settings-scope-toggle" data-target="providerScope">
-                                                 <button class="settings-scope-btn active" data-scope="user" type="button" data-i18n="scope.user">用户（全局）</button>
-                                                 <button class="settings-scope-btn" data-scope="workspace" type="button" data-i18n="scope.workspace">工作区（本地）</button>
-                                             </div>
-                                            </div>
+
                                             <div class="form-group">
                                                 <label data-i18n="form.apiStandard">API 规范</label>
                                                 <select id="providerStandard" class="form-select-custom">
@@ -1761,17 +1748,19 @@
                                 </div>
                             </div>
                             <div class="mounts-add-form">
-                                <div class="form-group">
-                                    <label data-i18n="form.name">名称 <span class="required">*</span></label>
-                                 <input type="text" id="mountsAlias" placeholder="@my-mount" data-i18n-placeholder="mounts.aliasPlaceholder"/>
-                                </div>
-                                <div class="form-group">
-                                    <label data-i18n="form.scope">作用域</label>
-                                 <input type="hidden" id="mountsScope" value="user"/>
-                                 <div class="settings-scope-toggle" data-target="mountsScope">
-                                     <button class="settings-scope-btn active" data-scope="user" type="button" data-i18n="scope.user">用户（全局）</button>
-                                     <button class="settings-scope-btn" data-scope="workspace" type="button" data-i18n="scope.workspace">工作区（本地）</button>
-                                 </div>
+                                <div class="settings-name-scope-row">
+                                    <div class="form-group">
+                                        <label data-i18n="form.name">名称 <span class="required">*</span></label>
+                                        <input type="text" id="mountsAlias" placeholder="@my-mount" data-i18n-placeholder="mounts.aliasPlaceholder"/>
+                                    </div>
+                                    <div class="form-group settings-scope-form-group">
+                                        <label data-i18n="form.scope">作用域</label>
+                                        <input type="hidden" id="mountsScope" value="user"/>
+                                        <div class="settings-scope-toggle" data-target="mountsScope">
+                                            <button class="settings-scope-btn active" data-scope="user" type="button" data-i18n="scope.user">用户（全局）</button>
+                                            <button class="settings-scope-btn" data-scope="workspace" type="button" data-i18n="scope.workspace">工作区（本地）</button>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label data-i18n="mounts.contentType">内容类型</label>
@@ -1922,21 +1911,23 @@
                             </div>
                             <div class="mcp-market-hint" id="mcpMarketHint" style="display:none"></div>
                             <div class="mcp-add-form" id="mcpAddForm">
-                                <div class="form-group">
-                                    <label data-i18n="form.name">名称 <span class="required">*</span></label>
-                                    <input type="text" id="mcpName" placeholder="my-mcp-server"/>
+                                <div class="settings-name-scope-row">
+                                    <div class="form-group">
+                                        <label data-i18n="form.name">名称 <span class="required">*</span></label>
+                                        <input type="text" id="mcpName" placeholder="my-mcp-server"/>
+                                    </div>
+                                    <div class="form-group settings-scope-form-group">
+                                        <label data-i18n="form.scope">作用域</label>
+                                        <input type="hidden" id="mcpScope" value="user"/>
+                                        <div class="settings-scope-toggle" data-target="mcpScope">
+                                            <button class="settings-scope-btn active" data-scope="user" type="button" data-i18n="scope.user">用户（全局）</button>
+                                            <button class="settings-scope-btn" data-scope="workspace" type="button" data-i18n="scope.workspace">工作区（本地）</button>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label data-i18n="mcp.descriptionLabel">描述</label>
                                     <textarea id="mcpDescription" rows="2" placeholder="这个连接器能做什么（会展示给模型，帮助它在工具较多时选对服务）" data-i18n-placeholder="mcp.descriptionPlaceholder"></textarea>
-                                </div>
-                                <div class="form-group">
-                                    <label data-i18n="form.scope">作用域</label>
-                                 <input type="hidden" id="mcpScope" value="user"/>
-                                 <div class="settings-scope-toggle" data-target="mcpScope">
-                                     <button class="settings-scope-btn active" data-scope="user" type="button" data-i18n="scope.user">用户（全局）</button>
-                                     <button class="settings-scope-btn" data-scope="workspace" type="button" data-i18n="scope.workspace">工作区（本地）</button>
-                                 </div>
                                 </div>
                                 <div class="form-group">
                                     <label data-i18n="form.type">类型</label>
