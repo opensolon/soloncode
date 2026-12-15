@@ -76,9 +76,9 @@
         return '<div class="mem-row-body"><div class="automation-form mem-form">' +
             '<div class="automation-title-field"><label for="autoTaskTitle">' + esc(I18n.t('automation.titleLabel')) + '</label>' +
             '<input id="autoTaskTitle" class="auto-title" type="text" maxlength="80" required autocomplete="off" value="' + esc(t.name || '') + '" placeholder="' + esc(I18n.t('automation.titlePlaceholder')) + '"></div>' +
+            '<div class="automation-prompt-field"><label for="autoTaskPrompt">' + esc(I18n.t('loop.taskDesc')) + '</label>' +
             '<div class="auto-input-box">' +
-            '<div class="auto-prompt-label">' + esc(I18n.t('loop.taskDesc')) + '</div>' +
-            '<textarea class="auto-prompt" rows="2" aria-label="' + esc(I18n.t('loop.taskDesc')) + '" placeholder="' + I18n.t('automation.promptPlaceholder') + '">' + esc(t.prompt || '') + '</textarea>' +
+            '<textarea id="autoTaskPrompt" class="auto-prompt" rows="2" aria-label="' + esc(I18n.t('loop.taskDesc')) + '" placeholder="' + I18n.t('automation.promptPlaceholder') + '">' + esc(t.prompt || '') + '</textarea>' +
             // / @ $ 补全框：与输入面板同一套实现（app-history.js 的 CmdComplete），打开时改 fixed 定位避免被列表裁掉
             '<div class="cmd-complete auto-cmd-complete"></div>' +
             '<div class="input-toolbar"><div class="toolbar-left">' +
@@ -87,12 +87,11 @@
             selHtml('skills', (t.skills || []).join(','), I18n.t('chatcap.skills')) +
             selHtml('mcps', (t.mcps || []).join(','), I18n.t('chatcap.mcp')) +
             scheduleSelHtml(cronVal, intervalVal) +
-            '</div></div>' +
-            '</div>' +
+            '</div></div></div>' +
             '<div class="form-actions form-actions-end"><button class="btn-primary auto-save" type="button">' + I18n.t('automation.saveTask') + '</button>' +
             '<button class="btn-secondary auto-cancel" type="button">' + I18n.t('common.cancel') + '</button>' +
             (t.id ? '<button class="settings-form-action-btn danger auto-delete" type="button">' + I18n.t('common.delete') + '</button>' : '') +
-            '</div></div></div>';
+            '</div></div></div></div>';
     }
     // 输入面板式内联选择器（复用 toolbar-selector-group / model-dropdown 样式：图标 + 名称 + 箭头，hover 显背景）
     // getModelItem/getAgentItem：row 私有数据（存 data-* 属性，行重建不丢失）；setXxx 同步回写
