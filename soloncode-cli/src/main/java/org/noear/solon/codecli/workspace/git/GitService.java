@@ -15,7 +15,11 @@
  */
 package org.noear.solon.codecli.workspace.git;
 
+import org.noear.solon.ai.agent.AgentEvent;
 import org.noear.solon.ai.agent.AgentSession;
+import org.noear.solon.ai.agent.react.LlmErrorEvent;
+import org.noear.solon.ai.agent.react.RunEndEvent;
+import org.noear.solon.ai.chat.message.AssistantMessage;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.input.HarnessInput;
 import org.noear.solon.ai.harness.input.InputOutcome;
@@ -835,21 +839,35 @@ public class GitService {
                 return Result.failure(500, reason);
             }
 
-            String summary = outcome.getRequest()
-                    .call()
-                    .getContent();
+            // 等流结束，只取本轮代理的最终答复。模型出错后仍可能收到带兜底正文的 RunEndEvent。
+            AgentEvent result = outcome.getRequest().stream()
+                    .filter(event -> event instanceof LlmErrorEvent || event instanceof RunEndEvent)
+                    .filter(event -> Objects.equals(outcome.getAgentName(), event.getAgentName()))
+                    .reduce((prev, next) -> prev instanceof LlmErrorEvent ? prev : next)
+                    .block();
+
+            if (result instanceof LlmErrorEvent) {
+                return Result.failure(500, ((LlmErrorEvent) result).getType());
+            }
+
+            RunEndEvent end = (RunEndEvent) result;
+            if (end == null || end.isAbnormal() || end.getLlmErrorType() != null) {
+                return Result.failure(500, "git-summary did not complete successfully");
+            }
 
             // 清理 Markdown 格式
-            if (summary != null) {
-                summary = summary.replace("**", "")
-                        .replace("*", "")
-                        .replaceAll("^#+\\s", "")
-                        .replace("`", "")
-                        .trim();
+            String summary = AssistantMessage.stripThinkTags(end.getText()).trim()
+                    .replace("**", "")
+                    .replace("*", "")
+                    .replaceAll("^#+\\s", "")
+                    .replace("`", "")
+                    .trim();
+            if (summary.isEmpty()) {
+                return Result.failure(500, "git-summary returned no text");
             }
 
             Map<String, Object> data = new LinkedHashMap<>();
-            data.put("summary", summary != null ? summary : "");
+            data.put("summary", summary);
             return Result.succeed(data);
         } catch (Throwable e) {
             LOG.error("[Web] gitSummary error: {}", e.getMessage());
