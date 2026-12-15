@@ -29,7 +29,7 @@ test('all six module lists share toolbar/actions and preserve secondary titles',
   assert.match(css, /\.module-page \.module-list-toolbar > div:first-child > \.settings-section-title \{ display: none; \}/);
   assert.doesNotMatch(css, /body\.other-active .*\.settings-section-header > div:first-child > \.settings-section-title/);
   assert.doesNotMatch(css, /body\.other-active \.mem-page-actions/);
-  assert.match(css, /\.module-list-actions \.center-viewer-action-btn > svg \{ width: 14px; height: 14px;/);
+  assert.match(css, /\.module-list-actions \.module-view-control > svg \{ width: 14px; height: 14px;/);
 });
 
 test('22 locale packs retain labels without duplicate plus; I18n.apply touches only the label', () => {

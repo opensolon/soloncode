@@ -15,8 +15,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border: 1px solid var(--border-color);
     border-radius: 50%;
@@ -39,5 +39,5 @@
 .msg-quick-action[hidden] { display: none !important; }
 @media (max-width: 600px) {
     .msg-quick-actions { right: 24px; bottom: 8px; gap: 6px; }
-    .msg-quick-action { width: 44px; height: 44px; }
+    .msg-quick-action { width: 40px; height: 40px; }
 }

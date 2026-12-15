@@ -7,10 +7,16 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'../../main/resources/static');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
+test('GWork assistant timestamp aligns to the 10px inset used by message text',()=>{
+  const css=read('css/message-gwork.css');
+  assert.match(css,/\.msg-row\.assistant \.msg-bubble > \.msg-content > \.md-content \{ padding: 2px 10px; \}/);
+  assert.match(css,/\.msg-row\.assistant \.msg-time \{ padding-left: 10px; \}/);
+});
+
 test('other hub keeps scrollable role=tablist separate from fixed right-side actions',()=>{
   const source=read('js/app-other.js');
   assert.match(source,/<div class="other-nav"><nav class="other-tabs" role="tablist">/);
-  assert.match(source,/<\/nav><div class="other-tab-actions" id="otherTabActions"><\/div><\/div>/);
+  assert.match(source,/<\/nav><div class="other-tab-actions" id="otherTabActions">[\s\S]*?otherViewFullscreen[\s\S]*?otherViewClose[\s\S]*?<\/div><\/div>/);
   assert.doesNotMatch(source,/other-tabs-spacer/);
   const css=read('css/app.css');
   assert.match(css,/\.other-tabs\s*\{[^}]*flex: 1 1 0;[^}]*min-width: 0;[^}]*overflow-x: auto;/);
@@ -19,7 +25,7 @@ test('other hub keeps scrollable role=tablist separate from fixed right-side act
 
 test('other navigation click is transient and never persists a sidebar selected state',()=>{
   const source=read('js/app-other.js');
-  assert.match(source,/if \(nav\) nav\.addEventListener\('click', function\(\)\{open\('agents'\);\}\);/);
+  assert.match(source,/if \(nav\) nav\.addEventListener\('click', function \(\) \{ open\('agents'\); \}\);/);
   assert.doesNotMatch(source,/nav\.classList\.(?:add|remove)\('active'\)/);
   assert.doesNotMatch(source,/automationNav\.classList\.remove\('active'\)/);
   assert.doesNotMatch(read('js/app-automation.js'),/nav\.classList\.add\('active'\)/);
@@ -29,7 +35,7 @@ test('both module editors have bounded flex hosts and only automation selectors 
   assert.match(read('js/app-automation.js'),/id="automationDetail" class="automation-detail module-detail-host" style="display:none"/);
   assert.match(read('js/app-memory.js'),/id="memoryDetailContainer" class="module-detail-host" style="display:none"/);
   const css=read('css/app.css');
-  assert.match(css,/\.module-view \.module-surface, \.other-view \.other-panel\s*\{ display: flex; flex-direction: column; \}/);
+  assert.match(css,/\.management-viewer\.module-view \.module-surface, \.management-viewer\.other-view \.other-panel\s*\{ display: flex; flex-direction: column; \}/);
   assert.match(css,/\.module-detail-host\s*\{[^}]*display: flex;[^}]*flex: 1 1 0;[^}]*min-height: 0;[^}]*overflow: hidden;/);
   assert.match(css,/\.module-detail-body\s*\{[^}]*min-height: 0;[^}]*overflow-y: auto;/);
   assert.match(css,/\.module-detail-page \.automation-form \.toolbar-left\s*\{[^}]*flex-wrap: wrap;/);
@@ -38,7 +44,16 @@ test('both module editors have bounded flex hosts and only automation selectors 
 
 test('management surfaces are flat and only their page owns the responsive content inset',()=>{
   const css=read('css/app.css');
-  const outer=css.match(/\.module-view \.module-surface, \.other-view \.other-panel\s*\{([^}]+)\}/)[1];
+  const html=read('web.html');
+  const center=html.slice(html.indexOf('id="centerViewer"'),html.indexOf('id="managementViewer"'));
+  const management=html.slice(html.indexOf('id="managementViewer"'),html.indexOf('<!-- File Tree Panel'));
+  assert.match(center,/id="centerViewerContent"/);
+  assert.doesNotMatch(center,/moduleViewHeader|otherViewHeader|managementMemory/);
+  assert.match(management,/id="managementViewerContent"/);
+  assert.doesNotMatch(management,/class="center-viewer-content|id="centerViewerContent/);
+  for(const id of ['managementMemoryNew','managementMemoryClear','managementMemoryOrganize']) assert.match(management,new RegExp('id="'+id+'"'));
+  assert.doesNotMatch(html,/centerViewerMem(New|Clear|Organize)|centerViewerAutoNew/);
+  const outer=css.match(/\.management-viewer\.module-view \.module-surface, \.management-viewer\.other-view \.other-panel\s*\{([^}]+)\}/)[1];
   assert.match(outer,/padding: 0;/);
   assert.match(outer,/background: var\(--bg-primary\);/);
   assert.match(outer,/flex: 1;[^}]*min-height: 0;[^}]*overflow: auto;/);
@@ -60,14 +75,16 @@ test('management surfaces are flat and only their page owns the responsive conte
 
 test('flat management headers use theme surfaces and fine separators without styling generic viewers',()=>{
   const css=read('css/app.css');
-  assert.match(css,/\.center-viewer:is\(\.module-view, \.other-view\)\s*\{ background: var\(--bg-primary\); \}/);
-  assert.match(css,/\.center-viewer\.module-view \.center-viewer-header,\s*\.center-viewer\.other-view \.other-nav\s*\{ background: var\(--bg-primary\); \}/);
+  assert.match(css,/\.management-viewer:is\(\.module-view, \.other-view\)\s*\{ background: var\(--bg-primary\); \}/);
+  assert.match(css,/\.management-viewer\.module-view \.module-view-header,\s*\.management-viewer\.other-view \.other-view-header\s*\{ background: var\(--bg-primary\); \}/);
   assert.match(css,/\.other-nav\s*\{[^}]*border-bottom: 1px solid var\(--border-color\);/);
-  assert.match(css,/\.center-viewer\.module-view \.center-viewer-header-actions,\s*\.center-viewer\.other-view \.other-tab-actions\s*\{ border-left: 1px solid var\(--border-color\); padding-left: 8px; \}/);
+  assert.match(css,/\.management-viewer\.module-view \.module-view-actions,\s*\.management-viewer\.other-view \.other-tab-actions\s*\{ border-left: 1px solid var\(--border-color\); padding-left: 8px; \}/);
   assert.match(css,/\.module-view \.module-page \.settings-view-form, \.other-view \.module-page \.settings-view-form\s*\{ animation: settings-slide-in-right 0\.25s ease-out; \}/);
   assert.match(css,/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.module-view \.module-page \.settings-view-form, \.other-view \.module-page \.settings-view-form\s*\{ animation: none; \}/);
-  // Other management panels are moved back on close; styling must not follow them into Settings.
+  // Other management panels and actions move back to their exact owners on close/tab changes.
   assert.match(read('js/app-other.js'),/activeContent\.classList\.remove\('module-page'\)/);
+  assert.match(read('js/app-other.js'),/settingsBody\.appendChild\(activeContent\)/);
+  assert.match(read('js/app-other.js'),/managementMemoryNew.*managementMemoryOrganize.*managementMemoryClear/);
 });
 
 test('automation new/cancel/back share toolbar restoration, and save uses the same transition',()=>{

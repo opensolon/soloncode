@@ -19,6 +19,8 @@
 .msg-row.assistant .inline-thinking { padding-left: 10px; }
 .msg-row.assistant .msg-trace { align-self: flex-end; font-size: var(--fs-xs); line-height: 1.2; }
 .msg-row.assistant .msg-actions { padding-left: 10px; }
+/* Assistant markdown and actions are inset 10px; timestamp shares their left edge. */
+.msg-row.assistant .msg-time { padding-left: 10px; }
 
 /* Reason groups are structural containers only, never a panel around the conversation. */
 .msg-row.assistant .reason-group {

@@ -3,14 +3,12 @@
     'use strict';
     var nav = document.getElementById('automationNavBtn');
     var badge = document.getElementById('automationBadge');
-    var viewer = document.getElementById('centerViewer');
-    var content = document.getElementById('centerViewerContent');
-    var label = document.getElementById('centerViewerLabel');
-    var file = document.getElementById('centerViewerFile');
+    var manager = window.ManagementViewer;
+    var viewer = document.getElementById('managementViewer');
+    var content = document.getElementById('managementViewerContent');
+    var label = document.getElementById('moduleViewTitle');
     var newView = document.getElementById('newChatView');
     var chatView = document.getElementById('chatView');
-    var closeBtn = document.getElementById('centerViewerClose');
-    var autoNewBtn = document.getElementById('centerViewerAutoNew');
     var tasks = [];
     var detailId = null;
     var viewVersion = 0;
@@ -35,39 +33,22 @@
         });
     }
     function show() {
-        if (!viewer) return;
-        if (document.body.classList.contains('other-active') && typeof window.closeOtherView === 'function') window.closeOtherView();
-        viewVersion++;
-        detailVersion++;
-        detailId = null;
-        if (newView) newView.style.display = 'none';
-        if (chatView) chatView.style.display = 'none';
-        document.body.classList.add('memory-active', 'memory-view-wide');
-        viewer.classList.add('mem-overlay');
-        viewer.style.display = 'flex';
-        if (label) label.textContent = I18n.t('loop.title');
-        if (file) file.textContent = '';
-        if (autoNewBtn) autoNewBtn.style.display = 'none';
-        ['centerViewerMdToggle','centerViewerCopyBtn','centerViewerMemNew','centerViewerMemClear','centerViewerMemOrganize'].forEach(function (id) {
-            var el = document.getElementById(id); if (el) el.style.display = 'none';
+        if (!viewer || !manager) return;
+        manager.open('automation', I18n.t('loop.title'), function () {
+            viewVersion++;
+            detailVersion++;
+            detailId = null;
+            if (newView) newView.style.display = 'none';
+            if (chatView) chatView.style.display = 'none';
+            render();
+            load();
         });
-        var fullscreenBtn = document.getElementById('centerViewerFullscreen');
-        if (fullscreenBtn) fullscreenBtn.style.display = '';
-        viewer.classList.add('module-view');
-        render();
-        load();
     }
     function hide() {
         if (!viewer || !content.querySelector('.automation-page')) return;
         viewVersion++;
         detailVersion++;
-        viewer.style.display = 'none';
-        viewer.classList.remove('mem-overlay', 'module-view');
-        if (autoNewBtn) autoNewBtn.style.display = 'none';
-        document.body.classList.remove('memory-active', 'memory-view-wide');
-        if (chatView) chatView.style.display = '';
-        if (newView) newView.style.display = '';
-        if (chatView && chatView.classList.contains('active') && newView) newView.style.display = 'none';
+        if (manager) manager.close('automation');
     }
     function cronToText(cron) {
         var v = cronToVisual(cron);
@@ -78,8 +59,7 @@
         if (t.cron) return cronToText(t.cron);
         return I18n.t('loop.every', {n: t.intervalMinutes || 5});
     }
-    // 模块操作属于内容本身，不搬动共享 viewer 的 header 按钮。
-    // 日后嵌入其它容器时可直接复用此内容骨架。
+    // Fullscreen/close belong to the independent header; add belongs to the list toolbar.
     function render() {
         if (!content) return;
         content.innerHTML = '<div class="module-surface"><div class="automation-page module-page" data-od-id="automation-module"><div class="module-list-toolbar"><div class="module-list-description" data-i18n="automation.subtitle">' + esc(I18n.t('automation.subtitle')) + '</div><div class="module-list-actions"><button type="button" class="settings-add-btn has-icon" id="automationAddBtn" title="' + esc(I18n.t('centerViewer.newAutomation')) + '" data-i18n-title="centerViewer.newAutomation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="centerViewer.newAutomation">' + esc(I18n.t('centerViewer.newAutomation')) + '</span></button></div></div><div id="autoList" class="automation-list"></div><div id="automationDetail" class="automation-detail module-detail-host" style="display:none"></div></div></div>';
@@ -995,12 +975,12 @@
         }
     }
     if (nav) nav.addEventListener('click', show);
-    if (closeBtn) closeBtn.addEventListener('click', hide);
+
+    if (manager) manager.setCloseHook('automation', function () { viewVersion++; detailVersion++; });
     // 语言切换时若面板正打开，重渲染以应用新文案（列表数据已在内存，无需重新拉取）
     document.addEventListener('i18n:switched', function () {
         if (!viewer || viewer.style.display === 'none' || !content.querySelector('.automation-page')) return;
         if (label) label.textContent = I18n.t('loop.title');
-        if (file) file.textContent = I18n.t('automation.subtitle');
         renderList();
     });
     // 点击选择器外部时关闭下拉（全局仅注册一次，避免 renderList 重复挂监听）

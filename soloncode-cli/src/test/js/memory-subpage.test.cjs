@@ -42,7 +42,7 @@ const invoke = (name, context) => {
   assert.match(source, /id="memoryDetailContainer"/);
 });
 
-test('create, back/cancel and toolbar use a persistent shell and existing shared action nodes', () => {
+test('create, back/cancel and toolbar use a persistent shell with independent management action nodes', () => {
   const detailView = bodyOf('showDetailView');
   const listView = bodyOf('showListView');
   const create = bodyOf('startCreate');
@@ -57,8 +57,8 @@ test('create, back/cancel and toolbar use a persistent shell and existing shared
   assert.match(source, /cancelBtn\.addEventListener\('click',[\s\S]*?showListView\(\)/);
 });
 
-test('re-entering memory tab moves shared action buttons back into the persistent page toolbar', () => {
-  const buttons = Object.fromEntries(['centerViewerMemNew', 'centerViewerMemOrganize', 'centerViewerMemClear'].map(id => [id, {parent: null}]));
+test('re-entering memory tab rehomes independent action buttons without replacing nodes or listeners', () => {
+  const buttons = Object.fromEntries(['managementMemoryNew', 'managementMemoryOrganize', 'managementMemoryClear'].map(id => [id, {parent: null, listener: function () {}}]));
   const actions = {appendChild(button) { button.parent = this; }};
   const shell = {};
   const memoryContent = {
@@ -81,6 +81,8 @@ test('re-entering memory tab moves shared action buttons back into the persisten
   Object.values(buttons).forEach(button => { button.parent = 'shared-header'; });
   ensureShell();
   assert.ok(Object.values(buttons).every(button => button.parent === actions));
+  assert.ok(Object.values(buttons).every(button => typeof button.listener === 'function'));
+  assert.doesNotMatch(source, /centerViewerMem(?:New|Clear|Organize)/);
 });
 
 test('stale detail response is not cached or rendered after its edit target becomes invalid', async () => {

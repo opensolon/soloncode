@@ -540,6 +540,8 @@
             return; // 同步路径已通过回调重入；异步路径等待确认
         }
 
+        if (typeof window.closeManagementViewer === 'function') window.closeManagementViewer();
+        document.body.classList.remove('other-active');
         viewerMode = 'file';
         var requestSerial = ++fileViewRequestSerial;
 
@@ -576,8 +578,6 @@
         // 更新 header（显示带工作区前缀的路径）
         if (centerViewerLabel) centerViewerLabel.textContent = I18n.t('centerViewer.fileContent');
         if (centerViewerFile) centerViewerFile.textContent = displayPath;
-        var _autoNewFile = document.getElementById('centerViewerAutoNew');
-        if (_autoNewFile) _autoNewFile.style.display = 'none';
 
         // 清理操作栏
         var oldActions = centerViewer.querySelector('.center-viewer-actions');
@@ -677,12 +677,6 @@
         if (_copyBtn) _copyBtn.style.display = 'none';
         var _fullscreen = document.getElementById('centerViewerFullscreen');
         if (_fullscreen) _fullscreen.style.display = 'none';
-        var _memNew = document.getElementById('centerViewerMemNew');
-        if (_memNew) _memNew.style.display = 'none';
-        var _memClearHide = document.getElementById('centerViewerMemClear');
-        if (_memClearHide) _memClearHide.style.display = 'none';
-        var _memOrganizeHide = document.getElementById('centerViewerMemOrganize');
-        if (_memOrganizeHide) _memOrganizeHide.style.display = 'none';
         var _addToChatMedia = document.getElementById('centerViewerAddToChat');
         if (_addToChatMedia) _addToChatMedia.style.display = 'none';
 
@@ -712,8 +706,6 @@
         if (_copyBtn) _copyBtn.style.display = 'none';
         var _fullscreen = document.getElementById('centerViewerFullscreen');
         if (_fullscreen) _fullscreen.style.display = 'none';
-        var _memNew = document.getElementById('centerViewerMemNew');
-        if (_memNew) _memNew.style.display = 'none';
         var _addToChatBin = document.getElementById('centerViewerAddToChat');
         if (_addToChatBin) _addToChatBin.style.display = 'none';
 
@@ -761,14 +753,6 @@
         // 显示全屏按钮（可能在审查详情中被隐藏）
         var _fullscreenReset = document.getElementById('centerViewerFullscreen');
         if (_fullscreenReset) _fullscreenReset.style.display = '';
-
-        // 隐藏记忆面板专用的「新建」按钮
-        var _memNewReset = document.getElementById('centerViewerMemNew');
-        if (_memNewReset) _memNewReset.style.display = 'none';
-        var _memClearReset = document.getElementById('centerViewerMemClear');
-        if (_memClearReset) _memClearReset.style.display = 'none';
-        var _memOrganizeReset = document.getElementById('centerViewerMemOrganize');
-        if (_memOrganizeReset) _memOrganizeReset.style.display = 'none';
 
         // 显示「加入对话内容」按钮（文件视图可用）
         var _addToChat = document.getElementById('centerViewerAddToChat');
@@ -1270,7 +1254,15 @@
 
     function openDiffViewer(path, status) {
         if (!centerViewer) return;
+        if (fileEditorState) {
+            confirmDiscardFileEdit(function () { openDiffViewer(path, status); });
+            return;
+        }
 
+        if (typeof window.closeManagementViewer === 'function') window.closeManagementViewer();
+        document.body.classList.remove('other-active');
+        var requestSerial = ++fileViewRequestSerial;
+        fileRenderSerial++;
         viewerMode = 'diff';
 
         // 隐藏欢迎页和聊天视图
@@ -1287,17 +1279,9 @@
         var _mdToggle = document.getElementById('centerViewerMdToggle');
         var _copyBtn = document.getElementById('centerViewerCopyBtn');
         var _fullscreenBtn = document.getElementById('centerViewerFullscreen');
-        var _memNewBtn = document.getElementById('centerViewerMemNew');
-        var _autoNewBtn = document.getElementById('centerViewerAutoNew');
-        var _memClearBtn = document.getElementById('centerViewerMemClear');
-        var _memOrganizeBtn = document.getElementById('centerViewerMemOrganize');
         if (_mdToggle) _mdToggle.style.display = 'none';
         if (_copyBtn) _copyBtn.style.display = 'none';
         if (_fullscreenBtn) _fullscreenBtn.style.display = '';
-        if (_memNewBtn) _memNewBtn.style.display = 'none';
-        if (_autoNewBtn) _autoNewBtn.style.display = 'none';
-        if (_memClearBtn) _memClearBtn.style.display = 'none';
-        if (_memOrganizeBtn) _memOrganizeBtn.style.display = 'none';
         // Diff 视图显示「加入对话内容」按钮（支持行号选择）
         var _addToChatDiff = document.getElementById('centerViewerAddToChat');
         if (_addToChatDiff) _addToChatDiff.style.display = '';
@@ -1331,6 +1315,7 @@
             fetch(dirTreeUrl)
                 .then(function(r) { return r.json(); })
                 .then(function(res) {
+                    if (requestSerial !== fileViewRequestSerial) return;
                     var dirListEl = document.getElementById('gitDirFileList');
                     if (!dirListEl) return;
                     var children = (res && res.data) ? res.data : [];
@@ -1365,6 +1350,7 @@
                     });
                 })
                 .catch(function(e) {
+                    if (requestSerial !== fileViewRequestSerial) return;
                     var dirListEl = document.getElementById('gitDirFileList');
                     if (dirListEl) dirListEl.innerHTML = '<div style="color:var(--color-danger);font-size:12px">' + I18n.t('gitdiff.loadFailed') + ': ' + escapeHtml(e.message) + '</div>';
                 });
@@ -1376,6 +1362,7 @@
         fetch(gitUrl('/web/chat/git/diff', 'path=' + encodeURIComponent(path)))
             .then(function(r) { return r.json(); })
             .then(function(res) {
+                if (requestSerial !== fileViewRequestSerial) return;
                 var d = (res && res.data) ? res.data : {};
                 var diffText = d.diff || '';
                 if (!diffText.trim()) {
@@ -1390,9 +1377,11 @@
                 }
             })
             .catch(function(e) {
+                if (requestSerial !== fileViewRequestSerial) return;
                 if (centerViewerContent) centerViewerContent.innerHTML = '<div class="center-viewer-scroll" style="padding:20px;color:#cb2431">' + I18n.t('gitdiff.loadFailed') + ': ' + escapeHtml(e.message) + '</div>';
             })
             .finally(function() {
+                if (requestSerial !== fileViewRequestSerial) return;
                 renderViewerActions(path, status);
             });
     }
@@ -2100,8 +2089,8 @@
     // ---- Diff Viewer：关闭，恢复原始视图 ----
     function closeCenterViewer() {
         if (!centerViewer) return;
-        if (document.body.classList.contains('other-active') && typeof window.closeOtherView === 'function') {
-            window.closeOtherView();
+        if (typeof window.ManagementViewer !== 'undefined' && window.ManagementViewer.active()) {
+            window.closeManagementViewer();
             return;
         }
 
@@ -2118,9 +2107,11 @@
 
         centerViewer.style.display = 'none';
         diffViewerActive = false;
+        fileViewRequestSerial++;
+        fileRenderSerial++;
 
         // 恢复主区顶部条（审查/文件详情/记忆面板均在打开时将其隐藏）
-        document.body.classList.remove('memory-active', 'memory-view-wide');
+        document.body.classList.remove('memory-active', 'memory-view-wide', 'other-active');
         centerViewer.classList.remove('mem-overlay');
 
         // 清理操作栏
@@ -2566,5 +2557,17 @@
     window.loadGitWorkspaces = loadGitWorkspaces;
     window.openFileViewer = openFileViewer;
     window.closeCenterViewer = closeCenterViewer;
+    window.prepareCenterViewerForManagement = function (afterClose) {
+        if (fileEditorState) {
+            confirmDiscardFileEdit(function () {
+                closeCenterViewer();
+                if (typeof afterClose === 'function') afterClose();
+            });
+            return false;
+        }
+        closeCenterViewer();
+        if (typeof afterClose === 'function') afterClose();
+        return true;
+    };
     window.guessLang = guessLang;
 })();

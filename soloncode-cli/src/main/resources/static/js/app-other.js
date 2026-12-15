@@ -1,16 +1,11 @@
-/* Other hub: hosts the existing settings panels in the shared center viewer without cloning their IDs or logic. */
+/* Other hub hosts existing settings panels in the independent management surface. */
 (function () {
     'use strict';
     var nav = document.getElementById('otherNavBtn');
-    var headerActions = document.querySelector('.center-viewer-header-actions');
-    var fullscreenBtn = document.getElementById('centerViewerFullscreen');
-    var closeBtn = document.getElementById('centerViewerClose');
-    var viewer = document.getElementById('centerViewer');
-    var content = document.getElementById('centerViewerContent');
-    var newView = document.getElementById('newChatView');
-    var chatView = document.getElementById('chatView');
-    var label = document.getElementById('centerViewerLabel');
-    var file = document.getElementById('centerViewerFile');
+    var manager = window.ManagementViewer;
+    var viewer = document.getElementById('managementViewer');
+    var content = document.getElementById('managementViewerContent');
+    var header = document.getElementById('otherViewHeader');
     var settingsBody = document.querySelector('.settings-body');
     var activeContent = null;
     var activeTab = 'agents';
@@ -19,51 +14,52 @@
     var tabOrder = ['agents', 'skills', 'mcp', 'mounts', 'memory'];
 
     function restoreContent() {
+        if (typeof window.suspendMemoryView === 'function') window.suspendMemoryView();
         if (activeContent) {
             activeContent.classList.remove('module-page');
             if (settingsBody) settingsBody.appendChild(activeContent);
         }
         activeContent = null;
     }
+    function restoreButtons() {
+        ['managementMemoryNew','managementMemoryOrganize','managementMemoryClear'].forEach(function (id) {
+            var button = document.getElementById(id), stash = document.getElementById('moduleActionStash');
+            if (button && stash) stash.appendChild(button);
+        });
+    }
+    function close() {
+        restoreContent();
+        restoreButtons();
+        if (header) header.innerHTML = '';
+        if (content) content.innerHTML = '';
+        var defaultSettingsTab = document.querySelector('.settings-tab[data-tab="general"]');
+        var active = document.querySelector('.settings-tab.active');
+        if (defaultSettingsTab && active && ['agents','skills','mcp','mounts'].indexOf(active.getAttribute('data-tab')) >= 0) defaultSettingsTab.click();
+    }
+    if (manager) manager.setCloseHook('other', close);
+
     function setTab(tab) {
         if (tabOrder.indexOf(tab) < 0) tab = 'agents';
         activeTab = tab;
-        var buttons = content.querySelectorAll('[data-other-tab]');
-        Array.prototype.forEach.call(buttons, function (b) {
+        header.querySelectorAll('[data-other-tab]').forEach(function (b) {
             var on = b.getAttribute('data-other-tab') === tab;
             b.classList.toggle('active', on);
             b.setAttribute('aria-selected', on ? 'true' : 'false');
         });
+        restoreContent();
+        restoreButtons();
+        var panelHost = document.getElementById('otherPanel');
+        if (!panelHost) return;
+        panelHost.innerHTML = '';
         if (tab === 'memory') {
-            restoreContent();
-            moveMemoryActions(null);
             if (typeof window.renderMemoryInOther === 'function') window.renderMemoryInOther();
             return;
         }
-        restoreContent();
-        moveMemoryActions(null);
-        var targetPanel = document.getElementById('otherPanel');
-        if (targetPanel) targetPanel.innerHTML = '';
-        if (label) label.textContent = I18n.t('sidebar.other');
-        ['centerViewerMemNew','centerViewerMemClear','centerViewerMemOrganize'].forEach(function(id){var el=document.getElementById(id); if(el) el.style.display='none';});
         if (!window.__settingsModulesReady) {
             window.loadSettingsModules().then(function () {
-                if (document.body.classList.contains('other-active') && activeTab === tab) activateSettingsTab(tab);
+                if (manager.active() === 'other' && activeTab === tab) activateSettingsTab(tab);
             });
         } else activateSettingsTab(tab);
-    }
-    function moveMemoryActions(target) {
-        ['centerViewerMemNew', 'centerViewerMemOrganize', 'centerViewerMemClear'].forEach(function (id) {
-            var button = document.getElementById(id);
-            if (!button) return;
-            if (target) target.appendChild(button);
-            else if (headerActions) {
-                // 全屏和关闭按钮在容器导航栏中时，不再是 headerActions 的子节点。
-                var anchor = fullscreenBtn && fullscreenBtn.parentNode === headerActions ? fullscreenBtn
-                    : (closeBtn && closeBtn.parentNode === headerActions ? closeBtn : null);
-                headerActions.insertBefore(button, anchor);
-            }
-        });
     }
     function activateSettingsTab(tab) {
         if (!document.querySelector('.settings-tab[data-tab="' + tab + '"]')) return;
@@ -80,59 +76,38 @@
         if (opts && opts.view) {
             if (tab === 'skills' && window._skillModule) window._skillModule.resetAndLoad(opts.view);
             else if (tab === 'mcp' && window._settingsMcpMarket && opts.view === 'market') {
-                window._settingsMcpMarket.reset();
-                window._settingsMcpMarket.show();
+                window._settingsMcpMarket.reset(); window._settingsMcpMarket.show();
             }
         }
     }
     function open(tab, opts) {
-        if (!viewer || !content) return;
-        if (content.querySelector('.automation-page') && typeof window.closeAutomationViewer === 'function') {
-            window.closeAutomationViewer();
-        }
-        document.body.classList.add('memory-active', 'memory-view-wide', 'other-active');
-        if (newView) newView.style.display = 'none';
-        if (chatView) chatView.style.display = 'none';
-        viewer.classList.add('mem-overlay');
-        viewer.style.display = 'flex';
-        if (label) label.textContent = I18n.t('sidebar.other');
-        if (file) file.textContent = '';
-        ['centerViewerMdToggle','centerViewerCopyBtn','centerViewerMemNew','centerViewerMemClear','centerViewerMemOrganize','centerViewerAutoNew'].forEach(function(id){var el=document.getElementById(id); if(el) el.style.display='none';});
-        viewer.classList.add('other-view');
-        restoreContent();
-        // 重建壳前先收回共享操作按钮，避免被 innerHTML 一并移除。
-        moveMemoryActions(null);
-        if (headerActions) { if (fullscreenBtn) headerActions.appendChild(fullscreenBtn); if (closeBtn) headerActions.appendChild(closeBtn); }
-        if (fullscreenBtn) fullscreenBtn.style.display = '';
-        if (closeBtn) closeBtn.style.display = '';
-        content.innerHTML = '<div class="other-nav"><nav class="other-tabs" role="tablist">' + tabOrder.map(function(t){return '<button type="button" class="other-tab" data-other-tab="'+t+'" role="tab" aria-selected="false" data-i18n="'+tabNames[t]+'">'+I18n.t(tabNames[t])+'</button>';}).join('') + '</nav><div class="other-tab-actions" id="otherTabActions"></div></div><section class="other-panel" id="otherPanel"></section>';
-        var actions = document.getElementById('otherTabActions');
-        if (actions) { if (fullscreenBtn) actions.appendChild(fullscreenBtn); if (closeBtn) actions.appendChild(closeBtn); }
-        content.addEventListener('click', onTabClick);
+        if (!manager || !viewer || !content) return;
         pendingOptions = opts || null;
-        setTab(tab || activeTab);
+        var targetTab = tab || activeTab;
+        if (manager.active() !== 'other') {
+            manager.open('other', '', function () { renderShell(); setTab(targetTab); });
+        } else {
+            setTab(targetTab);
+        }
+    }
+    function renderShell() {
+        header.innerHTML = '<div class="other-nav"><nav class="other-tabs" role="tablist">' + tabOrder.map(function (t) {
+            return '<button type="button" class="other-tab" data-other-tab="' + t + '" role="tab" aria-selected="false" data-i18n="' + tabNames[t] + '">' + I18n.t(tabNames[t]) + '</button>';
+        }).join('') + '</nav><div class="other-tab-actions" id="otherTabActions"><button type="button" class="module-view-control" id="otherViewFullscreen" title="全屏" data-i18n-title="centerViewer.fullscreen" aria-label="全屏"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button><button type="button" class="module-view-control" id="otherViewClose" title="关闭 (Esc)" data-i18n-title="centerViewer.close" aria-label="关闭 (Esc)" data-i18n-aria="centerViewer.close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></div>';
+        content.innerHTML = '<section class="other-panel" id="otherPanel"></section>';
+        header.removeEventListener('click', onTabClick);
+        header.addEventListener('click', onTabClick);
+        if (window.I18n) I18n.apply(header);
+        if (manager.refreshControls) manager.refreshControls();
+        document.getElementById('otherViewFullscreen').addEventListener('click', function () { manager.fullscreen(); });
+        document.getElementById('otherViewClose').addEventListener('click', function () { manager.close('other'); });
     }
     function onTabClick(e) {
         var btn = e.target.closest('[data-other-tab]');
         if (btn) setTab(btn.getAttribute('data-other-tab'));
     }
-    function close() {
-        if (!document.body.classList.contains('other-active')) return;
-        restoreContent();
-        moveMemoryActions(null);
-        if (headerActions) { if (fullscreenBtn) headerActions.appendChild(fullscreenBtn); if (closeBtn) headerActions.appendChild(closeBtn); }
-        if (content) { content.removeEventListener('click', onTabClick); content.innerHTML = ''; }
-        document.body.classList.remove('other-active', 'memory-active', 'memory-view-wide');
-        if (viewer) { viewer.style.display = 'none'; viewer.classList.remove('mem-overlay', 'other-view'); }
-        if (chatView) chatView.style.display = '';
-        if (newView) newView.style.display = '';
-        if (chatView && chatView.classList.contains('active') && newView) newView.style.display = 'none';
-        var defaultSettingsTab = document.querySelector('.settings-tab[data-tab="general"]');
-        if (defaultSettingsTab && document.querySelector('.settings-tab.active') && ['agents', 'skills', 'mcp', 'mounts'].indexOf(document.querySelector('.settings-tab.active').getAttribute('data-tab')) >= 0) defaultSettingsTab.click();
-    }
-    if (nav) nav.addEventListener('click', function(){open('agents');});
-    if (closeBtn) closeBtn.addEventListener('click', close);
-    window.openOtherTab = function(tab, opts){open(tab, opts);};
-    window.selectOtherTab = function(tab){if (!document.body.classList.contains('other-active')) open(tab); else setTab(tab);};
-    window.closeOtherView = close;
+    if (nav) nav.addEventListener('click', function () { open('agents'); });
+    window.openOtherTab = open;
+    window.selectOtherTab = function (tab) { if (manager.active() !== 'other') open(tab); else setTab(tab); };
+    window.closeOtherView = function () { if (manager.active() === 'other') manager.close('other'); };
 })();

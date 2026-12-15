@@ -31,7 +31,7 @@ public class FileEditorWebContractTest {
     }
 
     @Test
-    @DisplayName("共享宿主只管理布局，不允许业务切换外层滚动状态")
+    @DisplayName("文件宿主只管理文件/审查布局，管理模块使用独立宿主")
     void sharedViewerIsLayoutOnly() throws IOException {
         String html = resourceText("/static/web.html");
         String css = resourceText("/static/css/app.css");
@@ -71,16 +71,17 @@ public class FileEditorWebContractTest {
         assertRule(css, ".file-view-md-frame", "display: block", "height: 100%");
         assertRule(css, ".file-edit-wrap", "flex: 1", "min-height: 0", "overflow: hidden");
         assertRule(css, ".center-viewer-content .file-view-media", "min-height: 0", "overflow: auto");
-        assertRule(css, ".center-viewer-content .memory-panel", "flex: 1", "min-height: 0");
+        assertRule(css, ".management-viewer-content .memory-panel", "flex: 1", "min-height: 0");
         assertRule(css, ".automation-page", "flex: 1", "min-height: 0");
         assertRule(css, ".memory-list", "min-height: 0", "overflow-y: auto");
         assertRule(css, ".automation-list", "min-height: 0", "overflow-y: auto");
     }
 
     private void assertRule(String css, String selector, String... declarations) {
-        int start = css.indexOf(selector + " {");
-        assertTrue(start >= 0, "missing selector: " + selector);
-        String rule = css.substring(start, css.indexOf('}', start));
+        java.util.regex.Matcher match = java.util.regex.Pattern.compile(
+                "(?m)^\\s*" + java.util.regex.Pattern.quote(selector) + " \\{([^}]*)\\}").matcher(css);
+        assertTrue(match.find(), "missing selector: " + selector);
+        String rule = match.group(1);
         for (String declaration : declarations) {
             assertTrue(rule.contains(declaration + ";"), selector + " must declare " + declaration);
         }

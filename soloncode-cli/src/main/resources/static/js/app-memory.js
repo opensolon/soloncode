@@ -1,6 +1,6 @@
 /**
  * 心智记忆管理面板
- * 复用 centerViewer 容器在中间大面板展示：单栏列表 + 独立二级新建/编辑页，顶部搜索 + 刷新。
+ * 在独立 managementViewer / Other 面板中展示：单栏列表 + 独立二级新建/编辑页。
  * 后端接口：/web/chat/memory/{list,get,save,remove,clear,reindex}
  * 记忆是 md 文件（每条一个文件 + MEMORY.md 索引）；条目标识为 <scope>:<path>，scope 为 workspace（本项目）或 user（跨项目）。
  * 索引 MEMORY.md 由模型维护，不作为条目显示、不在面板里编辑：增删改记忆时后端跟着改对应那一行；
@@ -9,14 +9,13 @@
 (function () {
     'use strict';
 
-    var centerViewer = document.getElementById('centerViewer');
-    var centerViewerContent = document.getElementById('centerViewerContent');
-    var centerViewerLabel = document.getElementById('centerViewerLabel');
-    var centerViewerFile = document.getElementById('centerViewerFile');
+    var manager = window.ManagementViewer;
+    var managementViewer = document.getElementById('managementViewer');
+    var managementContent = document.getElementById('managementViewerContent');
     var newChatView = document.getElementById('newChatView');
     var chatView = document.getElementById('chatView');
     var memoryNavBtn = document.getElementById('memoryNavBtn');
-    var memoryContent = centerViewerContent;
+    var memoryContent = managementContent;
     var memoryBadge = document.getElementById('memoryBadge');
 
     // 当前二级页编辑目标（null 表示一级列表；'__new__' 表示新建态）
@@ -46,69 +45,23 @@
 
     // ---- 中间面板显隐（参与 flex 布局：占据左侧边栏之后的整个区域，随边栏收起响应式变宽）----
     function showViewer() {
-        if (!centerViewer) return;
-        if (newChatView) newChatView.style.display = 'none';
-        if (chatView) chatView.style.display = 'none';
-        if (!document.body.classList.contains('other-active')) document.body.classList.add('memory-active', 'memory-view-wide');
-        centerViewer.classList.add('mem-overlay');
-        centerViewer.style.display = 'flex';
-
-        if (document.body.classList.contains('other-active')) {
-            if (centerViewerLabel) centerViewerLabel.textContent = I18n.t('sidebar.other');
-            if (centerViewerFile) centerViewerFile.textContent = '';
-        } else {
-            if (centerViewerLabel) centerViewerLabel.textContent = I18n.t('memory.title');
-            if (centerViewerFile) centerViewerFile.textContent = I18n.t('memory.subtitle');
-        }
-
-        // 记忆面板 header 保留「新建」「全屏」「关闭」：显式复位 header 按钮，
-        // 避免看过审查/文件详情后 MD 切换、复制按钮的显隐状态残留过来
-        var _mdToggle = document.getElementById('centerViewerMdToggle');
-        var _copyBtn = document.getElementById('centerViewerCopyBtn');
-        var _fullscreenBtn = document.getElementById('centerViewerFullscreen');
-        var _memNewBtn = document.getElementById('centerViewerMemNew');
-        var _autoNewBtn = document.getElementById('centerViewerAutoNew');
-        var _memClearBtn = document.getElementById('centerViewerMemClear');
-        var _memOrganizeBtn = document.getElementById('centerViewerMemOrganize');
-        if (_mdToggle) _mdToggle.style.display = 'none';
-        if (_copyBtn) _copyBtn.style.display = 'none';
-        if (_fullscreenBtn) _fullscreenBtn.style.display = '';
-        if (_memNewBtn) _memNewBtn.style.display = '';
-        if (_autoNewBtn) _autoNewBtn.style.display = 'none';
-        if (_memClearBtn) _memClearBtn.style.display = '';
-        if (_memOrganizeBtn) _memOrganizeBtn.style.display = '';
-
-        // 清理 git 模块可能残留的操作栏
-        var oldActions = centerViewer.querySelector('.center-viewer-actions');
-        if (oldActions) oldActions.remove();
+        if (!managementViewer || !manager || manager.active() !== 'other') return;
     }
 
-    // ---- 关闭：完整隐藏共享 Viewer，并恢复打开前的主视图 ----
-    function closeOverlay() {
-        if (!centerViewer) return;
+    // Invalidate requests before Other removes the memory DOM (tab switch, close, file/review entry).
+    function suspendMemoryView() {
         activeEditKey = null;
         expandedKey = null;
         detailRequestId++;
+        memoryListRequestId++;
+    }
+    window.suspendMemoryView = suspendMemoryView;
 
-        // 「整理记忆」和 Esc 不会触发 app-git.js 绑定在关闭按钮上的处理，
-        // 因此这里不能只移除状态类，否则 centerViewer 仍以 display:flex 占据主区。
-        if (document.fullscreenElement === centerViewer && document.exitFullscreen) {
-            document.exitFullscreen().catch(function () {});
-        }
-        centerViewer.style.display = 'none';
-        if (document.body.classList.contains('other-active')) {
-            if (typeof window.closeOtherView === 'function') window.closeOtherView();
-        } else {
-            document.body.classList.remove('memory-active', 'memory-view-wide');
-        }
-        centerViewer.classList.remove('mem-overlay');
-
-        // showViewer() 写入了内联 display:none；关闭时必须清除，交还给原有 CSS 状态控制。
-        if (chatView) chatView.style.display = '';
-        if (newChatView) newChatView.style.display = '';
-        if (chatView && chatView.classList.contains('active') && newChatView) {
-            newChatView.style.display = 'none';
-        }
+    // ---- 关闭独立管理视图，并恢复打开前的主视图 ----
+    function closeOverlay() {
+        if (!managementViewer) return;
+        suspendMemoryView();
+        if (manager && manager.active() === 'other') manager.close('other');
     }
 
     // ---- 打开面板 ----
@@ -118,7 +71,8 @@
     }
 
     function renderMemoryInOther() {
-        memoryContent = document.getElementById('otherPanel') || centerViewerContent;
+        if (!manager || manager.active() !== 'other') return;
+        memoryContent = document.getElementById('otherPanel');
         if (!memoryContent) return;
         showViewer();
         activeEditKey = null;
@@ -147,7 +101,7 @@
             '</div>';
         if (document.body.classList.contains('other-active')) {
             var actions = document.getElementById('memoryPageActions');
-            ['centerViewerMemNew', 'centerViewerMemOrganize', 'centerViewerMemClear'].forEach(function (id) {
+            ['managementMemoryNew', 'managementMemoryOrganize', 'managementMemoryClear'].forEach(function (id) {
                 var button = document.getElementById(id);
                 if (actions && button) actions.appendChild(button);
             });
@@ -550,22 +504,12 @@
         memoryNavBtn.addEventListener('click', openMemoryViewer);
     }
 
-    // 关闭按钮（与 git 模块共享）：隐藏的同时清理覆盖层状态
-    var centerViewerClose = document.getElementById('centerViewerClose');
-    if (centerViewerClose) {
-        centerViewerClose.addEventListener('click', closeOverlay);
-    }
+    // Management memory controls are independent nodes and retain their listeners across tab moves.
+    var managementMemoryNew = document.getElementById('managementMemoryNew');
+    if (managementMemoryNew) managementMemoryNew.addEventListener('click', function () { startCreate(); });
 
-    // header 「新建」按钮（与 git 模块共享容器，仅记忆面板时显示）
-    var centerViewerMemNew = document.getElementById('centerViewerMemNew');
-    if (centerViewerMemNew) {
-        centerViewerMemNew.addEventListener('click', function () { startCreate(); });
-    }
-
-    // header 「整理记忆」按钮：关闭面板并填入 /memory 命令，交由 Agent 执行整理
-    var centerViewerMemOrganize = document.getElementById('centerViewerMemOrganize');
-    if (centerViewerMemOrganize) {
-        centerViewerMemOrganize.addEventListener('click', function () {
+    var managementMemoryOrganize = document.getElementById('managementMemoryOrganize');
+    if (managementMemoryOrganize) managementMemoryOrganize.addEventListener('click', function () {
             closeOverlay();
             if (typeof window.fillMemoryText === 'function') {
                 window.fillMemoryText();
@@ -574,12 +518,11 @@
                 if (input) { input.value = '/memory'; input.focus(); }
             }
         });
-    }
 
     // header 「清空记忆」按钮：确认后逐个作用域清空（含跨项目记忆，确认框里写明）
-    var centerViewerMemClear = document.getElementById('centerViewerMemClear');
-    if (centerViewerMemClear) {
-        centerViewerMemClear.addEventListener('click', function () {
+    var managementMemoryClear = document.getElementById('managementMemoryClear');
+    if (managementMemoryClear) {
+        managementMemoryClear.addEventListener('click', function () {
             if (!memoryList.length && !indexGroups.some(function (g) { return g.index && g.index.exists; })) {
                 memToast(I18n.t('memory.empty.title'), false);
                 return;
@@ -604,10 +547,7 @@
             });
         });
     }
-    // Esc 关闭时一并清理
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeOverlay();
-    });
+
 
     // 首次进入时刷新一次徽标
     loadMemoryList();

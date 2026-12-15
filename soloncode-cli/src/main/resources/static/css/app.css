@@ -2517,16 +2517,29 @@ body.memory-active .main-header { display: none; }
 body.memory-view-wide #workspaceToggleBtn,
 body.memory-view-wide #workspaceResizeHandle,
 body.memory-view-wide #workspacePanel { display: none !important; }
-.center-viewer.mem-overlay {
+.management-viewer.mem-overlay {
     animation: mem-overlay-in 0.18s ease-out;
 }
-.center-viewer:is(.module-view, .other-view) { background: var(--bg-primary); }
-.center-viewer.module-view .center-viewer-header,
-.center-viewer.other-view .other-nav { background: var(--bg-primary); }
-.center-viewer.module-view .center-viewer-header { padding-left: 24px; padding-right: 24px; }
-.center-viewer.module-view .center-viewer-header-actions,
-.center-viewer.other-view .other-tab-actions { border-left: 1px solid var(--border-color); padding-left: 8px; }
-body.other-active .center-viewer-header { display: none; }
+.management-viewer:fullscreen { width: 100%; height: 100%; background: var(--bg-primary); }
+.management-viewer:is(.module-view, .other-view) { background: var(--bg-primary); }
+.management-viewer.module-view .module-view-header,
+.management-viewer.other-view .other-view-header { background: var(--bg-primary); }
+.management-viewer.module-view .module-view-header { padding-left: 24px; padding-right: 24px; }
+.management-viewer.module-view .module-view-actions,
+.management-viewer.other-view .other-tab-actions { border-left: 1px solid var(--border-color); padding-left: 8px; }
+.management-viewer { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.module-view-header, .other-view-header { flex: 0 0 auto; border-bottom: 1px solid var(--border-color); }
+.module-view-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 24px; }
+.module-view-title { min-width: 0; color: var(--text-primary); font-size: var(--fs-md); font-weight: 600; }
+.module-view-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.module-view-control { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border: 0; border-radius: 8px; padding: 0 8px; color: var(--text-secondary); background: transparent; cursor: pointer; }
+.module-view-control:hover { color: var(--text-primary); background: var(--bg-hover); }
+.module-view-control svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.module-view-header .management-memory-action { display: inline-flex; }
+.module-action-stash[hidden] { display: none !important; }
+.management-viewer-content { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; flex-direction: column; background: var(--bg-primary); }
+.other-view-header { display: flex; flex: 0 0 auto; border-bottom: 0; }
+.other-view-header .other-nav { width: 100%; }
 .other-nav {
     display: flex;
     align-items: center;
@@ -2536,7 +2549,7 @@ body.other-active .center-viewer-header { display: none; }
     padding: 0 24px;
     min-height: 58px;
     border-bottom: 1px solid var(--border-color);
-    background: var(--bg-secondary);
+    background: var(--bg-primary);
 }
 .other-tabs {
     display: flex;
@@ -2548,9 +2561,7 @@ body.other-active .center-viewer-header { display: none; }
     overscroll-behavior-x: contain;
 }
 .other-tab-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
-body.other-active .other-tab-actions .center-viewer-close { margin-left: 2px; }
-body.other-active .other-tab-actions .center-viewer-action-btn,
-body.other-active .other-tab-actions .center-viewer-close { flex-shrink: 0; }
+body.other-active .other-tab-actions .module-view-control { flex-shrink: 0; }
 .other-tab {
     flex: 0 0 auto;
     border: 0;
@@ -2565,9 +2576,9 @@ body.other-active .other-tab-actions .center-viewer-close { flex-shrink: 0; }
 .other-tab:hover { color: var(--text-primary); background: var(--bg-hover); }
 .other-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 /* Management only: edge-to-edge surface; .module-page owns the single content inset. */
-.module-view .module-surface, .other-view .other-panel { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 0; background: var(--bg-primary); }
-.module-view .module-surface, .other-view .other-panel { display: flex; flex-direction: column; }
-.mem-page-actions .center-viewer-action-btn { display: inline-flex !important; }
+.management-viewer.module-view .module-surface, .management-viewer.other-view .other-panel { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 0; background: var(--bg-primary); }
+.management-viewer.module-view .module-surface, .management-viewer.other-view .other-panel { display: flex; flex-direction: column; }
+.mem-page-actions .module-view-control { display: inline-flex !important; }
 @media (max-width: 768px) {
     .newchat-primary { padding-bottom: clamp(32px, 6vh, 56px); }
     .newchat-extension-space { flex-basis: clamp(20px, 4vh, 36px); }
@@ -2576,7 +2587,8 @@ body.other-active .other-tab-actions .center-viewer-close { flex-shrink: 0; }
     .other-nav { padding-left: 44px; padding-right: 10px; min-height: 52px; }
     .other-tab-actions { gap: 2px; }
     .other-tab { padding: 10px 8px; font-size: var(--fs-sm); }
-    .center-viewer.module-view .center-viewer-header { padding-left: 44px; padding-right: 14px; }
+    .management-viewer.module-view .module-view-header { padding-left: 44px; padding-right: 14px; }
+    .management-viewer.other-view .other-nav { padding-left: 44px; padding-right: 10px; min-height: 52px; }
 }
 @keyframes mem-overlay-in {
     from { opacity: 0; }
@@ -3880,7 +3892,7 @@ pre:hover .code-copy-btn { opacity: 1; }
 
 
 /* ===== 心智记忆管理面板 ===== */
-.center-viewer-content .memory-panel { white-space: normal; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; font-size: var(--fs-md); }
+.management-viewer-content .memory-panel { white-space: normal; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; font-size: var(--fs-md); }
 .memory-btn { height: 32px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: var(--fs-base); transition: all 0.15s; }
 .memory-btn-danger { color: var(--color-danger); display: inline-flex; align-items: center; gap: 4px; }
 .memory-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
@@ -4063,11 +4075,11 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .module-list-description { min-width: 0; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.5; }
 .module-list-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; max-width: 100%; }
 .module-list-toolbar .module-list-actions .settings-add-btn,
-.module-list-toolbar .module-list-actions .center-viewer-action-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; box-sizing: border-box; width: auto; min-width: 32px; height: 32px; padding: 0 12px; gap: 6px; border: 1px dashed var(--border-color); border-radius: 6px; background: transparent; color: var(--accent); font-size: var(--fs-sm); line-height: 1; white-space: nowrap; cursor: pointer; }
+.module-list-toolbar .module-list-actions .module-view-control { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; box-sizing: border-box; width: auto; min-width: 32px; height: 32px; padding: 0 12px; gap: 6px; border: 1px dashed var(--border-color); border-radius: 6px; background: transparent; color: var(--accent); font-size: var(--fs-sm); line-height: 1; white-space: nowrap; cursor: pointer; }
 .module-list-actions .settings-add-btn:hover,
-.module-list-actions .center-viewer-action-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+.module-list-actions .module-view-control:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
 .module-list-actions .settings-add-btn > svg,
-.module-list-actions .center-viewer-action-btn > svg { width: 14px; height: 14px; flex-shrink: 0; }
+.module-list-actions .module-view-control > svg { width: 14px; height: 14px; flex-shrink: 0; }
 /* Hide only redundant LIST titles, never editor/market/detail titles. */
 .module-page .module-list-toolbar > div:first-child > .settings-section-title { display: none; }
 .module-page .settings-section-header { align-items: center; margin-bottom: 14px; }

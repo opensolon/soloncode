@@ -17,21 +17,23 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  */
 public class MemoryPanelWebContractTest {
     @Test
-    void organizeAction_completelyClosesViewerBeforeFillingCommand() throws IOException {
+    void organizeAction_closesIndependentManagementViewerBeforeFillingCommand() throws IOException {
         String javascript = resourceText("/static/js/app-memory.js");
+        String management = resourceText("/static/js/app-management.js");
 
-        assertTrue(javascript.contains("centerViewer.style.display = 'none';"),
-                "关闭记忆面板必须隐藏共享 Viewer，不能只移除样式类");
-        assertTrue(javascript.contains("if (chatView) chatView.style.display = '';"),
-                "关闭记忆面板后必须清除聊天视图的内联隐藏状态");
-        assertTrue(javascript.contains("if (newChatView) newChatView.style.display = '';"),
-                "关闭记忆面板后必须清除欢迎视图的内联隐藏状态");
+        assertTrue(management.contains("viewer.style.display = 'none';"),
+                "关闭管理面板必须隐藏独立 Viewer");
+        assertTrue(management.contains("document.body.classList.remove('memory-active', 'memory-view-wide', 'other-active');"),
+                "关闭管理面板必须清理覆盖层状态");
+        assertTrue(management.contains("if (chat) chat.style.display = '';"));
+        assertTrue(management.contains("if (welcome) welcome.style.display = '';"));
 
-        int organizeHandler = javascript.indexOf("centerViewerMemOrganize.addEventListener('click'");
+        int organizeHandler = javascript.indexOf("managementMemoryOrganize.addEventListener('click'");
         int closeCall = javascript.indexOf("closeOverlay();", organizeHandler);
         int fillCall = javascript.indexOf("window.fillMemoryText();", organizeHandler);
         assertTrue(organizeHandler >= 0 && closeCall > organizeHandler && fillCall > closeCall,
-                "整理记忆必须先完整关闭面板，再向当前输入框填入命令");
+                "整理记忆必须先关闭管理面板，再向当前输入框填入命令");
+        assertFalse(javascript.contains("centerViewerMemOrganize"), "记忆操作不再借用文件查看器节点");
     }
 
     @Test
@@ -71,9 +73,11 @@ public class MemoryPanelWebContractTest {
         assertTrue(memory.contains("<span class=\"mem-scope-badge ' + scopeCls + '\">"));
         assertTrue(memory.contains("it.scope === 'user' ? '' : I18n.t('memory.scopeWorkspace')"));
         assertFalse(memory.contains("mem-row-desc") || memory.contains("mem-group"));
-        // 新建、清空在面板头部
-        assertTrue(memory.contains("if (_memNewBtn) _memNewBtn.style.display = '';"));
-        assertTrue(memory.contains("if (_memClearBtn) _memClearBtn.style.display = '';"));
+        // 新建、整理、清空使用独立管理节点，绝不再依附文件详情 header。
+        assertTrue(memory.contains("getElementById('managementMemoryNew')"));
+        assertTrue(memory.contains("getElementById('managementMemoryOrganize')"));
+        assertTrue(memory.contains("getElementById('managementMemoryClear')"));
+        assertFalse(memory.contains("centerViewerMemNew"));
         // 搜索（文件名、名字、描述）与刷新
         assertTrue(memory.contains("id=\"memorySearch\"") && memory.contains("id=\"memoryRefresh\""));
         assertTrue(memory.contains("[it.path, it.name, it.description]"));
@@ -111,13 +115,37 @@ public class MemoryPanelWebContractTest {
     @Test
     void managementSurfaces_keepOneInsetAndThemeAwareFlatBackground() throws IOException {
         String css = resourceText("/static/css/app.css");
-        assertTrue(css.contains(".center-viewer:is(.module-view, .other-view) { background: var(--bg-primary); }"));
-        assertTrue(css.contains(".module-view .module-surface, .other-view .other-panel { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 0; background: var(--bg-primary); }"));
+        assertTrue(css.contains(".management-viewer:is(.module-view, .other-view) { background: var(--bg-primary); }"));
+        assertTrue(css.contains(".management-viewer.module-view .module-surface, .management-viewer.other-view .other-panel { flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 0; background: var(--bg-primary); }"));
         assertTrue(css.contains(".module-view .module-page, .other-view .module-page { box-sizing: border-box; background: var(--bg-primary); border-radius: 0; margin: 0; padding: 24px; min-width: 0; }"));
         assertTrue(css.contains(".module-view .module-page, .other-view .module-page { padding: 14px; }"));
         assertFalse(css.contains(".module-page { background: var(--bg-primary); border-radius: 12px;"));
         assertTrue(css.contains(".module-detail-host {"));
         assertTrue(css.contains(".module-detail-body {"));
+    }
+
+    @Test
+    void managementViewer_isIndependentSiblingWithIndependentHeadersAndControls() throws IOException {
+        String html = resourceText("/static/web.html");
+        int fileStart = html.indexOf("<div class=\"center-viewer\" id=\"centerViewer\"");
+        int managementStart = html.indexOf("<div class=\"management-viewer\" id=\"managementViewer\"");
+        int treeStart = html.indexOf("<!-- File Tree Panel");
+        assertTrue(fileStart >= 0 && managementStart > fileStart && treeStart > managementStart);
+        String fileViewer = html.substring(fileStart, managementStart);
+        String management = html.substring(managementStart, treeStart);
+        assertTrue(fileViewer.contains("id=\"centerViewerContent\""));
+        assertFalse(fileViewer.contains("moduleViewHeader"));
+        assertFalse(fileViewer.contains("otherViewHeader"));
+        assertTrue(management.contains("id=\"managementViewerContent\""));
+        assertFalse(management.contains("centerViewerContent"));
+        assertFalse(management.contains("class=\"center-viewer-content\""));
+        for (String id : new String[]{"managementMemoryNew", "managementMemoryClear", "managementMemoryOrganize"}) {
+            assertTrue(management.contains("id=\"" + id + "\""), id);
+        }
+        assertFalse(html.contains("centerViewerMemNew"));
+        assertFalse(html.contains("centerViewerAutoNew"));
+        String scripts = html.substring(html.indexOf("<script src=\"/js/app-management.js\""));
+        assertTrue(scripts.indexOf("app-management.js") < scripts.indexOf("app-git.js"));
     }
 
     private String resourceText(String path) throws IOException {
