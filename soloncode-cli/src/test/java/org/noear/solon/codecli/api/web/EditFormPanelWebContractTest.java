@@ -14,6 +14,7 @@ public class EditFormPanelWebContractTest {
     void automationAndOtherForms_useCenteredFixedSizeModalWithoutNavigationAnimation() throws IOException {
         String html = resourceText("/static/web.html");
         String css = resourceText("/static/css/settings.css");
+        String appCss = resourceText("/static/css/app.css");
         String management = resourceText("/static/js/app-management.js");
         String automation = resourceText("/static/js/app-automation.js");
         String agents = resourceText("/static/js/app-settings-agents.js");
@@ -31,6 +32,13 @@ public class EditFormPanelWebContractTest {
         assertTrue(css.contains("animation: none !important;"));
         assertTrue(management.contains("window.EditFormPanel = {") && management.contains("editPanel.appendChild(element);"));
         assertTrue(automation.contains("window.EditFormPanel.show(formPanel, backToList, {hideBack: true, hideCancel: true});"));
+        assertTrue(automation.contains("class=\"auto-prompt\" rows=\"5\""), "自动化任务描述文本域为五行");
+        assertTrue(appCss.contains(".automation-prompt-field .auto-input-box > textarea.auto-prompt,")
+                && appCss.contains(".automation-prompt-field .auto-input-box > textarea.auto-prompt:focus { border: none; outline: none; resize: none; background: transparent; box-shadow: none;"),
+                "自动化任务描述文本域局部无边框/背景/内阴影且不可缩放，focus 时保留外层卡片效果");
+        assertTrue(appCss.contains(".auto-input-box:focus-within { border-color: var(--accent); box-shadow: var(--shadow), 0 0 0 3px rgba(79,110,247,0.06); }"), "聚焦反馈仍由外层输入卡片提供");
+        assertTrue(automation.contains("class=\"automation-row open\""), "自动化任务弹窗保持展开行状态，避免 mem-row 的 overflow:hidden 裁切选择器下拉层");
+        assertTrue(automation.contains("formPanel.querySelector('[data-automation-back]').onclick = backToList;"), "表单移入弹窗后应在新容器中绑定返回按钮，避免空指针中断选择器事件绑定");
         assertTrue(agents.contains("window.EditFormPanel.show($formView[0]"));
         assertTrue(agents.contains("{hideBack: true, hideCancel: true}"));
         assertTrue(mcp.contains("{hideBack: !mcpFormReturnToMarket, hideCancel: true}"));

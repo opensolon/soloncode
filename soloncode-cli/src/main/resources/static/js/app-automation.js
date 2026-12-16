@@ -78,7 +78,7 @@
             '<input id="autoTaskTitle" class="auto-title" type="text" maxlength="80" required autocomplete="off" value="' + esc(t.name || '') + '" placeholder="' + esc(I18n.t('automation.titlePlaceholder')) + '"></div>' +
             '<div class="automation-prompt-field"><label for="autoTaskPrompt">' + esc(I18n.t('loop.taskDesc')) + '</label>' +
             '<div class="auto-input-box">' +
-            '<textarea id="autoTaskPrompt" class="auto-prompt" rows="2" aria-label="' + esc(I18n.t('loop.taskDesc')) + '" placeholder="' + I18n.t('automation.promptPlaceholder') + '">' + esc(t.prompt || '') + '</textarea>' +
+            '<textarea id="autoTaskPrompt" class="auto-prompt" rows="5" aria-label="' + esc(I18n.t('loop.taskDesc')) + '" placeholder="' + I18n.t('automation.promptPlaceholder') + '">' + esc(t.prompt || '') + '</textarea>' +
             // / @ $ 补全框：与输入面板同一套实现（app-history.js 的 CmdComplete），打开时改 fixed 定位避免被列表裁掉
             '<div class="cmd-complete auto-cmd-complete"></div>' +
             '<div class="input-toolbar"><div class="toolbar-left">' +
@@ -610,11 +610,11 @@
         var toolbar = page.parentElement.querySelector('.module-list-toolbar');
         if (toolbar) toolbar.style.display = 'none';
         var title = id === NEW_ID ? I18n.t('automation.new') : I18n.t('automation.editTitle');
-        page.innerHTML = '<div class="settings-view settings-view-form module-detail-page"><div class="settings-section-header"><div class="settings-title-row"><button type="button" class="settings-back-btn" data-automation-back title="' + esc(I18n.t('common.back')) + '" aria-label="' + esc(I18n.t('common.back')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h2 class="settings-section-title">' + esc(title) + '</h2></div></div><div class="module-detail-body"><div class="automation-row" data-id="' + esc(id) + '" data-session="' + esc(task.sessionId || '') + '">' + formHtml(task) + '</div></div></div>';
+        page.innerHTML = '<div class="settings-view settings-view-form module-detail-page"><div class="settings-section-header"><div class="settings-title-row"><button type="button" class="settings-back-btn" data-automation-back title="' + esc(I18n.t('common.back')) + '" aria-label="' + esc(I18n.t('common.back')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h2 class="settings-section-title">' + esc(title) + '</h2></div></div><div class="module-detail-body"><div class="automation-row open" data-id="' + esc(id) + '" data-session="' + esc(task.sessionId || '') + '">' + formHtml(task) + '</div></div></div>';
         var formPanel = page.querySelector('.settings-view-form');
         window.EditFormPanel.show(formPanel, backToList, {hideBack: true, hideCancel: true});
         var row = formPanel.querySelector('.automation-row');
-        page.querySelector('[data-automation-back]').onclick = backToList;
+        formPanel.querySelector('[data-automation-back]').onclick = backToList;
         var taskTitle = row.querySelector('.auto-title');
         if (id === NEW_ID && taskTitle) taskTitle.focus();
         populateSelectors(row, task, generation);

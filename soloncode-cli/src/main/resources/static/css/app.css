@@ -4206,7 +4206,8 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 /* 自动任务表单：任务描述/智能体/模型 合成聊天输入面板式一体卡片 */
 .auto-input-box { background: var(--bg-input-box); border: 1px solid var(--border-input); border-radius: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; transition: all 0.25s; }
 .auto-input-box:focus-within { border-color: var(--accent); box-shadow: var(--shadow), 0 0 0 3px rgba(79,110,247,0.06); }
- .auto-input-box .auto-prompt { border: none; outline: none; resize: vertical; background: transparent; padding: 4px 14px 4px; font-family: var(--font-sans); font-size: var(--fs-md); color: var(--text-primary); min-height: calc(44px * var(--font-scale)); line-height: 1.6; box-sizing: border-box; }
+ .automation-prompt-field .auto-input-box > textarea.auto-prompt,
+ .automation-prompt-field .auto-input-box > textarea.auto-prompt:focus { border: none; outline: none; resize: none; background: transparent; box-shadow: none; padding: 4px 14px 4px; font-family: var(--font-sans); font-size: var(--fs-md); color: var(--text-primary); min-height: calc(44px * var(--font-scale)); line-height: 1.6; box-sizing: border-box; }
 .auto-input-box .auto-prompt::placeholder { color: var(--text-secondary); }
 /* 一体卡片内选择器：复用 toolbar-selector-group，下拉向下弹（编辑区在页面中部，不同于输入面板的向上弹） */
 /* 宽度必须定死：基础 .model-dropdown 是 width:max-content + max-width:90vw，技能描述一长就涨到 90vw，
