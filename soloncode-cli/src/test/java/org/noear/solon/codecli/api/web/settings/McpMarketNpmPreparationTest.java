@@ -28,9 +28,12 @@ class McpMarketNpmPreparationTest {
     }
 
     @Test
-    void rejectsArgumentsThatCouldEscapeThePackageNameBoundary() {
+    void rejectsMaliciousOrAmbiguousPackageAndImageArguments() {
         assertNull(McpMarketPreparation.packageArgumentOf(Collections.singletonList("../../evil;touch")));
+        assertNull(McpMarketPreparation.packageArgumentOf(Arrays.asList("@safe/package", "--registry=https://evil.test")));
         assertNull(McpMarketPreparation.packageArgumentOf(Collections.<String>emptyList()));
+        assertNull(McpMarketPreparation.dockerImageOf(Arrays.asList("run", "evil/image", "--privileged")));
+        assertNull(McpMarketPreparation.dockerImageOf(Collections.singletonList("https://evil.test/image")));
     }
 
     @Test
@@ -44,7 +47,9 @@ class McpMarketNpmPreparationTest {
         assertTrue(prepare >= 0 && installRequest > prepare && resolveAfterInstall > installRequest,
                 "安装/检测接口成功后才解析并打开配置草稿");
         assertTrue(js.contains("mcp.marketInstallDetected"), "已准备的本地依赖也要明确提示");
-        assertTrue(js.contains("['npx', 'uvx', 'docker']"), "仅对显式支持的本地运行时显示准备流程");
+        assertTrue(js.contains("['npx', 'docker']"), "仅对不会执行第三方安装脚本的准备方式显示流程");
+        assertTrue(js.contains("JSON.stringify({ id: id, configId: configId, marketName: _marketName || '' })"), "请求只携带市场条目标识，不传命令或用户提供的包/镜像参数");
+        assertFalse(js.contains("['npx', 'uvx', 'docker']"), "uvx 安装可能执行构建脚本，不自动准备");
     }
 
     @Test

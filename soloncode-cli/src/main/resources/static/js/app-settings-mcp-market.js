@@ -383,7 +383,7 @@
             var configs = detail.configs || [];
             var selected = configs.find(function (item) { return item.configId === configId; });
             var runtime = String(selected && selected.command || '').toLowerCase();
-            if (['npx', 'uvx', 'docker'].indexOf(runtime) < 0) {
+            if (['npx', 'docker'].indexOf(runtime) < 0) {
                 resolveDraftNow(id, configId);
                 return;
             }

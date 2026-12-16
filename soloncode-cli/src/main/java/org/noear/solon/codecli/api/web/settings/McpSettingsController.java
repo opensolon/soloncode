@@ -153,8 +153,9 @@ public class McpSettingsController extends BaseSettingsController{
     }
 
     /**
-     * 为市场中的 stdio 连接器准备本地运行依赖（npm/uv 工具安装或 Docker 镜像拉取），不写 MCP 配置。
+     * 为市场中的 stdio 连接器准备本地运行依赖（npm 缓存或 Docker 镜像），不写 MCP 配置。
      * 安装目标只从服务端市场元数据解析，客户端不能提交任意命令或包名。
+     */
     @Post
     @Mapping("/web/settings/mcp/market/install")
     public Result mcpMarketInstall(@Body String json) {
@@ -189,11 +190,7 @@ public class McpSettingsController extends BaseSettingsController{
             if (packageName == null) return Result.failure("Unable to identify a safe npm package from market metadata");
             return prepareNpmPackage(packageName);
         }
-        if ("uvx".equals(command)) {
-            String packageName = McpMarketPreparation.packageArgumentOf(selected.getArgs());
-            if (packageName == null) return Result.failure("Unable to identify a safe Python package from market metadata");
-            return prepareUvPackage(packageName);
-        }
+        // uv tool install 可能触发源代码构建钩子；当前不自动执行第三方构建脚本。
         if ("docker".equals(command)) {
             String image = McpMarketPreparation.dockerImageOf(selected.getArgs());
             if (image == null) return Result.failure("Unable to identify a safe Docker image from market metadata");
@@ -212,18 +209,6 @@ public class McpSettingsController extends BaseSettingsController{
         List<String> install = executableCommand("npm");
         install.add("cache"); install.add("add"); install.add(packageName);
         return finishPreparation("npm", install, 180000);
-    }
-
-    private Result prepareUvPackage(String packageName) {
-        List<String> check = executableCommand("uv");
-        check.add("tool"); check.add("list");
-        CommandResult existing = runPreparationCommand(check, 15000);
-        if (existing != null && existing.isSuccess() && existing.getText().contains(packageName)) {
-            return Result.succeed(Collections.singletonMap("alreadyPresent", true));
-        }
-        List<String> install = executableCommand("uv");
-        install.add("tool"); install.add("install"); install.add(packageName);
-        return finishPreparation("uv", install, 300000);
     }
 
     private Result finishPreparation(String manager, List<String> install, int timeoutMs) {
