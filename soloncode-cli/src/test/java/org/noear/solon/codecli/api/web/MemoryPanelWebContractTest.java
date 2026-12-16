@@ -144,6 +144,15 @@ public class MemoryPanelWebContractTest {
         }
         assertFalse(html.contains("centerViewerMemNew"));
         assertFalse(html.contains("centerViewerAutoNew"));
+        assertFalse(html.contains("moduleViewFullscreen"));
+        assertFalse(html.contains("moduleViewClose"));
+        assertTrue(html.contains("id=\"moduleViewTitle\""));
+        String other = resourceText("/static/js/app-other.js");
+        assertFalse(other.contains("otherViewFullscreen"));
+        assertFalse(other.contains("otherViewClose"));
+        assertTrue(other.contains("role=\"tablist\""));
+        String managementScript = resourceText("/static/js/app-management.js");
+        assertTrue(managementScript.contains("button.className = 'edit-form-close';"));
         String scripts = html.substring(html.indexOf("<script src=\"/js/app-management.js\""));
         assertTrue(scripts.indexOf("app-management.js") < scripts.indexOf("app-git.js"));
     }

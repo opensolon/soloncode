@@ -6,8 +6,6 @@
     var automationHeader = document.getElementById('moduleViewHeader');
     var otherHeader = document.getElementById('otherViewHeader');
     var titleNode = document.getElementById('moduleViewTitle');
-    var fullscreen = document.getElementById('moduleViewFullscreen');
-    var closeButton = document.getElementById('moduleViewClose');
     var editOverlay = document.getElementById('editFormOverlay');
     var editPanel = document.getElementById('editFormPanel');
     var editFormState = null;
@@ -25,7 +23,6 @@
     }
     function hide() {
         if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true);
-        if (document.fullscreenElement === viewer && document.exitFullscreen) document.exitFullscreen().catch(function () {});
         viewer.style.display = 'none';
         viewer.classList.remove('mem-overlay', 'module-view', 'other-view');
         automationHeader.style.display = 'none';
@@ -59,7 +56,6 @@
         if (titleNode) titleNode.textContent = title || '';
         viewer.style.display = 'flex';
         current = name;
-        updateControlLabels();
         return true;
     }
     function open(name, title, ready) {
@@ -81,50 +77,13 @@
         if (ready) ready();
         return true;
     }
-    function updateControlLabels() {
-        if (!window.I18n) return;
-        document.querySelectorAll('#moduleViewClose, #otherViewClose').forEach(function (button) {
-            button.title = I18n.t('centerViewer.close');
-            button.setAttribute('aria-label', button.title);
-        });
-        var active = document.fullscreenElement === viewer;
-        var key = active ? 'gitdiff.exitFullscreen' : 'centerViewer.fullscreen';
-        document.querySelectorAll('#moduleViewFullscreen, #otherViewFullscreen').forEach(function (button) {
-            button.title = I18n.t(key);
-            button.setAttribute('aria-label', button.title);
-        });
-    }
-    function toggleFullscreen() {
-        if (!current) return;
-        if (document.fullscreenElement === viewer) {
-            if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
-        } else if (viewer.requestFullscreen) {
-            viewer.requestFullscreen().catch(function (e) { console.warn('[management] fullscreen error', e); });
-        }
-    }
-    if (closeButton) closeButton.addEventListener('click', function () { close(); });
-    if (fullscreen) fullscreen.addEventListener('click', toggleFullscreen);
-    document.addEventListener('i18n:switched', updateControlLabels);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && current) close(); });
-    function refreshControls() {
-        var active = document.fullscreenElement === viewer;
-        var svg = active
-            ? '<path d="M4 14h6v6m10-10h-6V4M4 10h6V4m10 10h-6v6"/>'
-            : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
-        document.querySelectorAll('#moduleViewFullscreen, #otherViewFullscreen').forEach(function (button) {
-            button.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg>';
-        });
-        updateControlLabels();
-    }
-    document.addEventListener('fullscreenchange', refreshControls);
     window.ManagementViewer = {
         viewer: viewer, content: content,
         open: open,
         close: close,
         active: function () { return current; },
-        setCloseHook: function (name, fn) { closeHooks[name] = fn; },
-        refreshControls: refreshControls,
-        fullscreen: toggleFullscreen
+        setCloseHook: function (name, fn) { closeHooks[name] = fn; }
     };
     window.closeManagementViewer = function () { close(); };
 

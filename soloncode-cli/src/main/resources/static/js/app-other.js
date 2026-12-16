@@ -101,14 +101,11 @@
     function renderShell() {
         header.innerHTML = '<div class="other-nav"><nav class="other-tabs" role="tablist">' + tabOrder.map(function (t) {
             return '<button type="button" class="other-tab" data-other-tab="' + t + '" role="tab" aria-selected="false" data-i18n="' + tabNames[t] + '">' + I18n.t(tabNames[t]) + '</button>';
-        }).join('') + '</nav><div class="other-tab-actions" id="otherTabActions"><button type="button" class="module-view-control" id="otherViewFullscreen" title="全屏" data-i18n-title="centerViewer.fullscreen" aria-label="全屏"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button><button type="button" class="module-view-control" id="otherViewClose" title="关闭 (Esc)" data-i18n-title="centerViewer.close" aria-label="关闭 (Esc)" data-i18n-aria="centerViewer.close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></div>';
+        }).join('') + '</nav></div>';
         content.innerHTML = '<section class="other-panel" id="otherPanel"></section>';
         header.removeEventListener('click', onTabClick);
         header.addEventListener('click', onTabClick);
         if (window.I18n) I18n.apply(header);
-        if (manager.refreshControls) manager.refreshControls();
-        document.getElementById('otherViewFullscreen').addEventListener('click', function () { manager.fullscreen(); });
-        document.getElementById('otherViewClose').addEventListener('click', function () { manager.close('other'); });
     }
     function onTabClick(e) {
         var btn = e.target.closest('[data-other-tab]');
