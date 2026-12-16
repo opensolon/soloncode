@@ -25,9 +25,14 @@
     var $mcpToolsTitle = $('#mcpToolsTitle');
     var mcpEditName = null;
     var mcpCachedList = [];
+    var mcpFormReturnToMarket = false;
 
-    function showMcpListView() { $mcpToolsView.hide(); $mcpFormView.hide(); $('#mcpMarketView').hide(); $mcpListView.addClass('slide-back').show(); setTimeout(function(){ $mcpListView.removeClass('slide-back'); }, 260); }
-    function showMcpFormView(title, isEdit) { $mcpToolsView.hide(); $('#mcpMarketView').hide(); $mcpFormTitle.text(title || I18n.t('mcp.formTitle')); $mcpListView.hide(); $mcpFormView.show(); $('#mcpFormActions').toggle(!!isEdit); }
+    function showMcpListView() { if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true); $mcpToolsView.hide(); $mcpFormView.hide(); $('#mcpMarketView').hide(); $mcpListView.show(); }
+    function showMcpFormView(title, isEdit, returnToMarket) {
+        mcpFormReturnToMarket = !!returnToMarket;
+        $mcpToolsView.hide(); $('#mcpMarketView').hide(); $mcpFormTitle.text(title || I18n.t('mcp.formTitle')); $mcpListView.hide(); $mcpFormView.show(); $('#mcpFormActions').toggle(!!isEdit);
+        if (window.EditFormPanel) window.EditFormPanel.show($mcpFormView[0], function () { showMcpListView(); resetMcpForm(); }, {hideBack: !mcpFormReturnToMarket, hideCancel: true});
+    }
     function setMcpType(type) {
         $mcpTypeBtns.removeClass('active');
         $mcpTypeBtns.filter('[data-type="' + type + '"]').addClass('active');
@@ -331,7 +336,7 @@
     function fillMarketDraft(draft) {
         mcpEditName = null;
         resetMcpForm();
-        showMcpFormView(I18n.t('mcp.marketFormTitle'), false);
+        showMcpFormView(I18n.t('mcp.marketFormTitle'), false, true);
         $mcpSaveBtn.text(I18n.t('mcp.saveBtn'));
 
         // 与已配置项重名时自动追加后缀，避免保存时被重名校验拒绝
@@ -538,7 +543,7 @@
         if (!server) return;
         mcpEditName = name;
         showMcpFormView(I18n.t('mcp.editTitle'), true);
-        $mcpSaveBtn.text(I18n.t('mcp.updateBtn'));
+        $mcpSaveBtn.text(I18n.t('common.save'));
         $('#mcpName').val(server.name).prop('readOnly', true).addClass('readonly-gray');
         fillMcpForm(server);
     }
@@ -570,7 +575,16 @@
     // MCP 按钮事件
     // 「添加连接器」统一进「连接器市场」二级页（入口绑定在 app-settings-mcp-market.js），
     // 空表单由市场页右上角「手动添加」调用 showAddForm() 打开。
-    $('#mcpBackBtn').on('click', function () { showMcpListView(); resetMcpForm(); });
+    $('#mcpBackBtn').on('click', function () {
+        if (mcpFormReturnToMarket && window.EditFormPanel) {
+            window.EditFormPanel.hide(true);
+            showMcpListView();
+            if (window._settingsMcpMarket) window._settingsMcpMarket.show();
+            return;
+        }
+        showMcpListView();
+        resetMcpForm();
+    });
 
     $mcpTypeBtns.on('click', function () { setMcpType($(this).attr('data-type')); });
 
@@ -589,7 +603,7 @@
             .fail(function () { showToast(I18n.t('toast.networkError'), 'error'); })
             .always(function () {
                 $mcpSaveBtn.prop('disabled', false)
-                    .text(mcpEditName ? I18n.t('mcp.updateBtn') : I18n.t('mcp.saveBtn'));
+                    .text(I18n.t('common.save'));
             });
     });
 
@@ -1222,7 +1236,7 @@
         reset: resetMcpForm,
         showList: showMcpListView,
         /** 打开空白的「添加连接器」表单（市场页「手动添加」调用） */
-        showAddForm: function () { resetMcpForm(); showMcpFormView(I18n.t('mcp.formTitle'), false); },
+        showAddForm: function () { resetMcpForm(); showMcpFormView(I18n.t('mcp.formTitle'), false, true); },
         /** 用市场草稿打开添加表单（由 app-settings-mcp-market.js 调用） */
         showDraft: fillMarketDraft
     };

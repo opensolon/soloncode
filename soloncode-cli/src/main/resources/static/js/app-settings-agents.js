@@ -190,10 +190,10 @@
     }
 
     function showListView() {
+        if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true);
         $('#agentsToolsSelector').hide();
         $formView.hide();
-        $listView.addClass('slide-back').show();
-        setTimeout(function () { $listView.removeClass('slide-back'); }, 260);
+        $listView.show();
     }
 
     function showFormView(title, editing) {
@@ -201,6 +201,7 @@
         $listView.hide();
         $formView.show();
         $('#agentsFormActions').toggle(!!editing);
+        if (window.EditFormPanel) window.EditFormPanel.show($formView[0], function () { showListView(); resetForm(); }, {hideBack: true, hideCancel: true});
     }
 
     function loadList() {
@@ -338,7 +339,7 @@
             setScopeReadonly('agentsScope', false);
             $('#agentsFormDeleteBtn').toggle(!builtinSource);
             $('#agentsFormCopyBtn').show();
-            $saveBtn.show().text(I18n.t('agents.updateBtn'));
+            $saveBtn.show().text(I18n.t('common.save'));
         });
     }
 

@@ -88,7 +88,7 @@
             selHtml('mcps', (t.mcps || []).join(','), I18n.t('chatcap.mcp')) +
             scheduleSelHtml(cronVal, intervalVal) +
             '</div></div></div>' +
-            '<div class="form-actions form-actions-end"><button class="btn-primary auto-save" type="button">' + I18n.t('automation.saveTask') + '</button>' +
+            '<div class="form-actions form-actions-end"><button class="btn-primary auto-save" type="button">' + I18n.t('common.save') + '</button>' +
             '<button class="btn-secondary auto-cancel" type="button">' + I18n.t('common.cancel') + '</button>' +
             (t.id ? '<button class="settings-form-action-btn danger auto-delete" type="button">' + I18n.t('common.delete') + '</button>' : '') +
             '</div></div></div></div>';
@@ -610,7 +610,9 @@
         if (toolbar) toolbar.style.display = 'none';
         var title = id === NEW_ID ? I18n.t('automation.new') : I18n.t('automation.editTitle');
         page.innerHTML = '<div class="settings-view settings-view-form module-detail-page"><div class="settings-section-header"><div class="settings-title-row"><button type="button" class="settings-back-btn" data-automation-back title="' + esc(I18n.t('common.back')) + '" aria-label="' + esc(I18n.t('common.back')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h2 class="settings-section-title">' + esc(title) + '</h2></div></div><div class="module-detail-body"><div class="automation-row" data-id="' + esc(id) + '" data-session="' + esc(task.sessionId || '') + '">' + formHtml(task) + '</div></div></div>';
-        var row = page.querySelector('.automation-row');
+        var formPanel = page.querySelector('.settings-view-form');
+        window.EditFormPanel.show(formPanel, backToList, {hideBack: true, hideCancel: true});
+        var row = formPanel.querySelector('.automation-row');
         page.querySelector('[data-automation-back]').onclick = backToList;
         var taskTitle = row.querySelector('.auto-title');
         if (id === NEW_ID && taskTitle) taskTitle.focus();
@@ -623,6 +625,7 @@
         if (del) del.onclick = function () { removeTask(task, generation); };
     }
     function backToList() {
+        if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true);
         detailVersion++;
         detailId = null;
         var page = document.getElementById('automationDetail');

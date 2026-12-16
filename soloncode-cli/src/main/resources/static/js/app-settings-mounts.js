@@ -75,8 +75,8 @@
         syncMountsPickBtn();
     }).catch(function () { });
 
-    function showMountsListView() { $mountsFormView.hide(); $mountsSkillsView.hide(); $mountsListView.addClass('slide-back').show(); setTimeout(function(){ $mountsListView.removeClass('slide-back'); }, 260); }
-    function showMountsFormView(title) { $mountsFormTitle.text(title || I18n.t('mounts.addTitle')); $mountsListView.hide(); $mountsSkillsView.hide(); $mountsFormView.show(); }
+    function showMountsListView() { if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true); $mountsFormView.hide(); $mountsSkillsView.hide(); $mountsListView.show(); }
+    function showMountsFormView(title) { $mountsFormTitle.text(title || I18n.t('mounts.addTitle')); $mountsListView.hide(); $mountsSkillsView.hide(); $mountsFormView.show(); if (window.EditFormPanel) window.EditFormPanel.show($mountsFormView[0], function () { showMountsListView(); }, {hideBack: true, hideCancel: true}); }
     function showMountsSkillsView() { $mountsListView.hide(); $mountsFormView.hide(); $mountsSkillsView.show(); }
     function setMountsType(type) {
         $mountsTypeBtns.removeClass('active');
@@ -180,7 +180,7 @@
         if (isSystem) { $('#mountsDescription').addClass('readonly-gray'); }
         else { $('#mountsDescription').removeClass('readonly-gray'); }
 
-        $mountsSaveBtn.text(I18n.t('mounts.updateBtn'));
+        $mountsSaveBtn.text(I18n.t('common.save'));
         syncMountsPickBtn();
         showMountsFormView(I18n.t('mounts.editTitle'));
     }

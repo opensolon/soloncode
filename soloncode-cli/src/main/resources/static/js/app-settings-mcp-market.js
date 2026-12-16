@@ -60,6 +60,7 @@
         $('#mcpFormView').hide();
         $('#mcpToolsView').hide();
         $mcpMarketView.show();
+        if (window.EditFormPanel) window.EditFormPanel.show($mcpMarketView[0], function () { showListView(); }, {hideBack: true, hideCancel: true});
 
         if (!_loaded) {
             _loaded = true;
@@ -70,9 +71,9 @@
     }
 
     function showListView() {
+        if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true);
         $mcpMarketView.hide();
-        $mcpListView.addClass('slide-back').show();
-        setTimeout(function () { $mcpListView.removeClass('slide-back'); }, 260);
+        $mcpListView.show();
     }
 
     // ==================== 市场下拉 ====================

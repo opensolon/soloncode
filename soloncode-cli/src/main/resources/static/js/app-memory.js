@@ -118,6 +118,7 @@
     }
 
     function showListView() {
+        if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true);
         var listView = document.getElementById('memoryListView');
         var detail = document.getElementById('memoryDetailContainer');
         if (listView) listView.style.display = '';
@@ -147,7 +148,9 @@
         if (toolbar) toolbar.style.display = 'none';
         detail.style.display = '';
         detail.innerHTML = detailHtml(item, isNew);
-        bindRows(detail);
+        var formPanel = detail.querySelector('.module-detail-page');
+        if (window.EditFormPanel) window.EditFormPanel.show(formPanel, showListView, {hideBack: true, hideCancel: true});
+        bindRows(formPanel || detail);
         if (window.I18n && typeof window.I18n.apply === 'function') {
             try { window.I18n.apply(detail); } catch (e) {}
         }
@@ -387,8 +390,10 @@
     function fillOpenRow(key) {
         if (activeEditKey !== key || expandedKey !== key) return;
         var detail = document.getElementById('memoryDetailContainer');
-        if (!detail || !detail.querySelector('.module-detail-page')) return;
-        var row = detail.querySelector('.mem-row.open[data-key="' + cssEscape(key) + '"]');
+        var formRoot = window.EditFormPanel && window.EditFormPanel.active()
+            ? document.getElementById('editFormPanel') : detail;
+        if (!formRoot || !formRoot.querySelector('.module-detail-page')) return;
+        var row = formRoot.querySelector('.mem-row.open[data-key="' + cssEscape(key) + '"]');
         if (!row) return;
         var ta = row.querySelector('.mem-content');
         if (ta && detailCache[key] != null) ta.value = detailCache[key];

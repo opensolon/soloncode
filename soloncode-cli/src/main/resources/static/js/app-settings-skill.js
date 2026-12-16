@@ -245,16 +245,16 @@
         if (_currentView === 'market') {
             $skillsViewInstalled.hide();
             $skillsViewMarket.show();
+            if (window.EditFormPanel) window.EditFormPanel.show($skillsViewMarket[0], function () { switchView('installed'); }, {hideBack: true, hideCancel: true});
             if (!_marketLoaded) {
                 _marketLoaded = true;
                 loadMarketOptions();
                 loadSkillsList(null);
             }
         } else {
+            if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true);
             $skillsViewMarket.hide();
-            // 返回列表页时播放入场动画，方向与二级页进入相反
-            $skillsViewInstalled.addClass('slide-back').show();
-            setTimeout(function () { $skillsViewInstalled.removeClass('slide-back'); }, 260);
+            $skillsViewInstalled.show();
             if (_installedDirty) loadInstalledSkills();
         }
     }

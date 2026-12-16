@@ -3,6 +3,14 @@
 .settings-btn:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--accent); }
 
 .settings-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; display: flex; align-items: center; justify-content: center; animation: settings-fade-in 0.2s ease-out; }
+.edit-form-overlay { position: fixed; inset: 0; z-index: 10001; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,0.5); }
+.edit-form-panel { position: relative; width: 720px; height: 500px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column; overflow: auto; border: 1px solid var(--border-color); border-radius: 16px; background-color: var(--bg-settings-surface); background-image: linear-gradient(var(--bg-settings-overlay), var(--bg-settings-overlay)), var(--bg-settings-image); background-size: var(--bg-settings-image-size); background-position: var(--bg-settings-image-position); background-repeat: var(--bg-settings-image-repeat); box-shadow: 0 12px 48px rgba(0,0,0,0.25); }
+.edit-form-close { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 0; border-radius: 8px; color: var(--text-secondary); background: transparent; cursor: pointer; }
+.edit-form-close:hover { color: var(--text-primary); background: var(--bg-hover); }
+.edit-form-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.edit-form-panel > .settings-view-form { display: block !important; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px; animation: none !important; }
+.edit-form-panel .module-detail-body { min-height: 0; }
+@media (max-width: 680px) { .edit-form-overlay { padding: 10px; } .edit-form-panel { width: 95vw; height: 90vh; max-width: none; max-height: none; border-radius: 12px; } .edit-form-panel > .settings-view-form { padding: 14px; } }
 @keyframes settings-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 .settings-panel {
