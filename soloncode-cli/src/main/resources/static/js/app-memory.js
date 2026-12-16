@@ -327,9 +327,9 @@
             '    <label class="mem-field"><span>' + I18n.t('memory.content') + '</span>' +
             '      <textarea class="mem-content" placeholder="' + I18n.t('memory.contentPlaceholder') + '">' + escapeHtml(content) + '</textarea></label>' +
             '    <div class="form-actions form-actions-end">' +
+            (isNew ? '' : '      <button class="settings-form-action-btn danger memory-del">' + SVG_TRASH + ' ' + I18n.t('common.delete') + '</button>') +
             '      <button class="btn-primary memory-save">' + I18n.t('common.save') + '</button>' +
             '      <button class="btn-secondary memory-cancel">' + I18n.t('common.cancel') + '</button>' +
-            (isNew ? '' : '      <button class="settings-form-action-btn danger memory-del">' + SVG_TRASH + ' ' + I18n.t('common.delete') + '</button>') +
             '    </div>' +
             '  </div>' +
             '</div>';

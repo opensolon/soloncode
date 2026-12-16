@@ -54,7 +54,6 @@
     var $formView = $('#providersFormView');
     var $providerList = $('#providerList');
     var $formTitle = $('#providerFormTitle');
-    var $formActions = $('#providerFormActions');
     var $modelsList = $('#providerModelsList');
     var $modelsEmpty = $('#providerModelsEmpty');
 
@@ -255,7 +254,7 @@
 
         // 设置标题
         $formTitle.text(I18n.t(provider ? 'provider.editTitle' : 'provider.addTitle'));
-        $formActions.toggle(!!provider);
+        $('#providerFormDeleteBtn').toggle(!!provider);
 
         // 填充表单
         $('#providerName').val(provider ? provider.name : '').prop('readonly', !!provider);

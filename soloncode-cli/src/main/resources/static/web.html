@@ -1343,7 +1343,6 @@
                                     <span class="settings-section-title" id="agentsFormTitle">添加智能体</span>
                                 </div>
                                 <div class="settings-form-actions" id="agentsFormActions" style="display:none">
-                                    <button class="settings-form-action-btn" id="agentsFormCopyBtn" title="复制为新定义" data-i18n-title="agents.copyTitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> <span data-i18n="agents.copy">复制</span></button>
                                      <button class="settings-form-action-btn danger" id="agentsFormDeleteBtn" title="删除" data-i18n-title="agents.deleteTitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg> <span data-i18n="agents.delete">删除</span></button>
                                 </div>
                             </div>
@@ -1462,16 +1461,7 @@
                                                 </button>
                                                 <span class="settings-section-title" id="llmFormTitle">添加模型</span>
                                             </div>
-                                            <div class="settings-form-actions" id="llmFormActions" style="display:none">
-                                                <button class="settings-form-action-btn" id="llmFormCopyBtn" title="复制" data-i18n-title="common.copy">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                                                     <span data-i18n="llm.copy">复制</span>
-                                                </button>
-                                                <button class="settings-form-action-btn danger" id="llmFormDeleteBtn" title="删除" data-i18n-title="common.delete">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                                                     <span data-i18n="llm.delete">删除</span>
-                                                </button>
-                                            </div>
+
                                         </div>
                                         <div class="llm-add-form" id="llmAddForm">
                                             <div class="form-group">
@@ -1562,7 +1552,11 @@
                                                 <div class="settings-inline-actions">
                                                     <button class="btn-secondary" id="llmTestBtn">
                                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                                                         <span data-i18n="llm.testBtn">测试连接</span>
+                                                         <span data-i18n="llm.testBtn">测试</span>
+                                                    </button>
+                                                    <button class="settings-form-action-btn danger" id="llmFormDeleteBtn" title="删除" data-i18n-title="common.delete" style="display:none">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                                        <span data-i18n="llm.delete">删除</span>
                                                     </button>
                                                     <button class="btn-primary" id="llmSaveBtn" data-i18n="llm.saveBtn">保存</button>
                                                 </div>
@@ -1582,12 +1576,7 @@
                                                  </button>
                                                 <span class="settings-section-title" id="providerFormTitle">添加供应商</span>
                                             </div>
-                                            <div class="settings-form-actions" id="providerFormActions" style="display:none">
-                                                <button class="settings-form-action-btn danger" id="providerFormDeleteBtn" title="删除" data-i18n-title="provider.deleteTitle">
-                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                                                     <span data-i18n="provider.deleteBtn">删除</span>
-                                                 </button>
-                                            </div>
+
                                         </div>
                                         <div class="openapi-add-form" id="providerAddForm">
                                             <div class="form-group">
@@ -1643,6 +1632,10 @@
                                             </div>
 
                                             <div class="form-actions form-actions-end">
+                                                <button class="settings-form-action-btn danger" id="providerFormDeleteBtn" title="删除" data-i18n-title="provider.deleteTitle" style="display:none">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                                    <span data-i18n="provider.deleteBtn">删除</span>
+                                                </button>
                                                 <button class="btn-primary" id="providerSaveBtn" data-i18n="provider.saveBtn">保存</button>
                                             </div>
                                         </div>
@@ -1748,9 +1741,6 @@
                                     <button class="settings-back-btn" id="mountsBackBtn" title="返回" data-i18n-title="common.back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
                                     <span class="settings-section-title" id="mountsFormTitle">添加挂载</span>
                                 </div>
-                                <div class="settings-form-actions" id="mountsFormActions" style="display:none">
-                                    <button class="settings-form-action-btn danger" id="mountsFormDeleteBtn" title="删除" data-i18n-title="common.delete"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg> <span data-i18n="common.delete">删除</span></button>
-                                </div>
                             </div>
                             <div class="mounts-add-form">
                                 <div class="settings-name-scope-row">
@@ -1797,6 +1787,7 @@
                                  <input type="text" id="mountsDescription" placeholder="简要描述此挂载用途" data-i18n-placeholder="mounts.descriptionPlaceholder"/>
                                 </div>
                                 <div class="form-actions form-actions-end">
+                                    <button class="settings-form-action-btn danger" id="mountsFormDeleteBtn" title="删除" data-i18n-title="common.delete" style="display:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg> <span data-i18n="common.delete">删除</span></button>
                                     <button class="btn-primary" id="mountsSaveBtn" data-i18n="mounts.saveBtn">保存</button>
                                 </div>
                                 <div class="mounts-divider" id="mountsPresetsDivider"></div>
@@ -1903,16 +1894,6 @@
                                      </button>
                                     <span class="settings-section-title" id="mcpFormTitle">添加连接器</span>
                                 </div>
-                                <div class="settings-form-actions" id="mcpFormActions" style="display:none">
-                                    <button class="settings-form-action-btn" id="mcpFormCopyBtn" title="复制" data-i18n-title="common.copy">
-                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                                         <span data-i18n="mcp.copyBtn">复制</span>
-                                     </button>
-                                     <button class="settings-form-action-btn danger" id="mcpFormDeleteBtn" title="删除" data-i18n-title="mcp.deleteTitle">
-                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                                         <span data-i18n="mcp.deleteBtn">删除</span>
-                                     </button>
-                                </div>
                             </div>
                             <div class="mcp-market-hint" id="mcpMarketHint" style="display:none"></div>
                             <div class="mcp-add-form" id="mcpAddForm">
@@ -1983,7 +1964,11 @@
                                     <div class="settings-inline-actions">
                                         <button class="btn-secondary settings-icon-btn" id="mcpCheckBtn">
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                                             <span data-i18n="mcp.checkBtn">检测连接</span>
+                                             <span data-i18n="mcp.checkBtn">检测</span>
+                                         </button>
+                                         <button class="settings-form-action-btn danger" id="mcpFormDeleteBtn" title="删除" data-i18n-title="mcp.deleteTitle" style="display:none">
+                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                             <span data-i18n="mcp.deleteBtn">删除</span>
                                          </button>
                                          <button class="btn-primary" id="mcpSaveBtn" data-i18n="mcp.saveBtn">保存</button>
                                     </div>

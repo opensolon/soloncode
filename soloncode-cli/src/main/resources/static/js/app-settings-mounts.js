@@ -173,6 +173,7 @@
         // 编辑模式：隐藏保存按钮（系统挂载）、预设区；非系统：显示删除按钮
         $mountsSaveBtn.toggle(!isSystem);
         $('#mountsFormActions').toggle(!isSystem);
+        $('#mountsFormDeleteBtn').toggle(!isSystem);
         $('#mountsPresetsDivider, .mounts-presets').hide(); // 编辑时始终隐藏预设区
 
         // 只读输入控件浅灰底色
@@ -422,6 +423,7 @@
         setScopeValue('mountsScope', 'user');
         setScopeReadonly('mountsScope', false);
         $('#mountsFormActions').hide();
+        $('#mountsFormDeleteBtn').hide();
         $('#mountsPresetsDivider, .mounts-presets').show();
         $mountsSaveBtn.text(I18n.t('mounts.saveBtn')).show();
         syncMountsPickBtn();

@@ -309,7 +309,6 @@
         setScopeValue('agentsScope', 'user');
         setScopeReadonly('agentsScope', false);
         $('#agentsFormActions, #agentsFormDeleteBtn').hide();
-        $('#agentsFormCopyBtn').show();
         $saveBtn.show().text(I18n.t('agents.saveBtn'));
     }
 
@@ -338,7 +337,6 @@
             setScopeValue('agentsScope', scope);
             setScopeReadonly('agentsScope', false);
             $('#agentsFormDeleteBtn').toggle(!builtinSource);
-            $('#agentsFormCopyBtn').show();
             $saveBtn.show().text(I18n.t('common.save'));
         });
     }
@@ -417,7 +415,6 @@
         $('#agentsName').focus();
     });
     $('#agentsBackBtn').on('click', function () { showListView(); resetForm(); });
-    $('#agentsFormCopyBtn').on('click', prepareCopy);
 
     $('#agentsToolsBtn').on('click', function () {
         if ($(this).prop('disabled')) return;

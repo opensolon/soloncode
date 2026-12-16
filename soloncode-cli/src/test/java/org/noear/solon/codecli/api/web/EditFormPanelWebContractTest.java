@@ -22,6 +22,8 @@ public class EditFormPanelWebContractTest {
         String skills = resourceText("/static/js/app-settings-skill.js");
         String mcpMarket = resourceText("/static/js/app-settings-mcp-market.js");
         String memory = resourceText("/static/js/app-memory.js");
+        String llm = resourceText("/static/js/app-settings-llm.js");
+        String providers = resourceText("/static/js/app-settings-providers.js");
 
         assertTrue(html.contains("id=\"editFormOverlay\"") && html.contains("id=\"editFormPanel\""));
         assertTrue(css.contains(".edit-form-panel { position: relative; width: 720px; height: 500px; max-width: 95vw; max-height: 90vh;"));
@@ -48,6 +50,30 @@ public class EditFormPanelWebContractTest {
         assertTrue(mcp.contains("$mcpSaveBtn.text(I18n.t('common.save'));"), "编辑连接器按钮文案为保存");
         assertTrue(mounts.contains("$mountsSaveBtn.text(I18n.t('common.save'));"), "编辑挂载按钮文案为保存");
         assertTrue(management.contains("window.EditFormPanel.hide(false);"), "关闭按钮、遮罩或 Escape 应触发关闭流程");
+        assertTrue(!html.contains("id=\"agentsFormCopyBtn\"") && !html.contains("id=\"mcpFormCopyBtn\""), "智能体与连接器编辑表单不显示复制按钮");
+        int mcpCheck = html.indexOf("id=\"mcpCheckBtn\"");
+        int mcpDelete = html.indexOf("id=\"mcpFormDeleteBtn\"");
+        int mcpSave = html.indexOf("id=\"mcpSaveBtn\"");
+        assertTrue(mcpCheck >= 0 && mcpCheck < mcpDelete && mcpDelete < mcpSave, "连接器删除位于检测右侧、保存左侧");
+        assertTrue(html.contains("data-i18n=\"mcp.checkBtn\">检测</span>"), "连接器检测按钮文案简化");
+        int mountsDelete = html.indexOf("id=\"mountsFormDeleteBtn\"");
+        int mountsSave = html.indexOf("id=\"mountsSaveBtn\"");
+        assertTrue(mountsDelete >= 0 && mountsDelete < mountsSave, "挂载删除按钮位于保存左侧");
+        assertTrue(mounts.contains("$('#mountsFormDeleteBtn').hide();"), "新建挂载时隐藏删除按钮");
+        assertTrue(automation.indexOf("class=\"settings-form-action-btn danger auto-delete\"") < automation.indexOf("class=\"btn-primary auto-save\""), "自动化任务删除位于保存左侧");
+        assertTrue(automation.contains("class=\"settings-form-action-btn danger auto-delete\" type=\"button\"><svg"), "自动化任务删除按钮带图标");
+        assertTrue(memory.indexOf("class=\"settings-form-action-btn danger memory-del\"") < memory.indexOf("class=\"btn-primary memory-save\""), "长记忆删除位于保存左侧");
+        assertTrue(llm.contains("$('#llmFormDeleteBtn').toggle(!!isEdit)"), "模型删除仅在编辑模式显示");
+        assertTrue(!html.contains("id=\"llmFormCopyBtn\""), "模型编辑表单不显示复制按钮");
+        int llmDelete = html.indexOf("id=\"llmFormDeleteBtn\"");
+        int llmSave = html.indexOf("id=\"llmSaveBtn\"");
+        assertTrue(llmDelete >= 0 && llmDelete < llmSave, "模型删除位于保存左侧");
+        int providerDelete = html.indexOf("id=\"providerFormDeleteBtn\"");
+        int providerSave = html.indexOf("id=\"providerSaveBtn\"");
+        assertTrue(providerDelete >= 0 && providerDelete < providerSave, "供应商删除位于保存左侧");
+        assertTrue(providers.contains("$('#providerFormDeleteBtn').toggle(!!provider)"), "供应商删除仅在编辑模式显示");
+        assertTrue(html.contains("data-i18n=\"llm.testBtn\">测试</span>"), "模型测试按钮文案简化");
+        assertTrue(automation.contains("I18n.t('common.save')"));
     }
 
     private String resourceText(String path) throws IOException {

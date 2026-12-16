@@ -88,9 +88,10 @@
             selHtml('mcps', (t.mcps || []).join(','), I18n.t('chatcap.mcp')) +
             scheduleSelHtml(cronVal, intervalVal) +
             '</div></div></div>' +
-            '<div class="form-actions form-actions-end"><button class="btn-primary auto-save" type="button">' + I18n.t('common.save') + '</button>' +
+            '<div class="form-actions form-actions-end">' +
+            (t.id ? '<button class="settings-form-action-btn danger auto-delete" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg> ' + I18n.t('common.delete') + '</button>' : '') +
+            '<button class="btn-primary auto-save" type="button">' + I18n.t('common.save') + '</button>' +
             '<button class="btn-secondary auto-cancel" type="button">' + I18n.t('common.cancel') + '</button>' +
-            (t.id ? '<button class="settings-form-action-btn danger auto-delete" type="button">' + I18n.t('common.delete') + '</button>' : '') +
             '</div></div></div></div>';
     }
     // 输入面板式内联选择器（复用 toolbar-selector-group / model-dropdown 样式：图标 + 名称 + 箭头，hover 显背景）

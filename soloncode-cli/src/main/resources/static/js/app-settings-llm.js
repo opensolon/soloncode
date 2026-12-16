@@ -22,7 +22,7 @@
     // 列表 ⇄ 表单：整屏横向推屏（页签与列表作为一个整体一起滑走，表单从右侧推入）
     // 具体进/出由 core.llmPagerShow 切 class，这里只管两屏内部元素的显示
     function showLlmListView() { core.llmPagerShow('list'); $llmListView.show(); }
-    function showLlmFormView(title, isEdit) { $('#providersFormView').hide(); $llmFormTitle.text(title || I18n.t('llm.formTitle.add')); $llmFormView.show(); $('#llmFormActions').toggle(!!isEdit); core.llmPagerShow('form'); }
+    function showLlmFormView(title, isEdit) { $('#providersFormView').hide(); $llmFormTitle.text(title || I18n.t('llm.formTitle.add')); $llmFormView.show(); $('#llmFormDeleteBtn').toggle(!!isEdit); core.llmPagerShow('form'); }
 
     // ==================== LLM 管理 ====================
 
@@ -244,22 +244,6 @@
         }).fail(function () { showToast(I18n.t('toast.networkError'), 'error'); });
     }
 
-    function llmCopyModel(name) {
-        llmEditName = null;
-        showLlmFormView(I18n.t('llm.formTitle.add'), false);
-        $llmSaveBtn.text(I18n.t('common.save'));
-        resetLlmForm();
-
-        $.get('/web/settings/llm/models/get?name=' + encodeURIComponent(name), function (resp) {
-            if (resp.code === 200 && resp.data) {
-                fillLlmForm(resp.data);
-                $('#llmName').val((resp.data.name || resp.data.model) + '-copy');
-            } else {
-                showToast(I18n.t('llm.fetchDetailFailed') + ': ' + (resp.message || I18n.t('toast.unknownError')), 'error');
-            }
-        }).fail(function () { showToast(I18n.t('toast.networkError'), 'error'); });
-    }
-
     function llmToggleModel(name, enabled) {
         postJson('/web/settings/llm/models/toggle', { name: name, enabled: enabled }, function (resp) {
             if (resp.code !== 200) { showToast(I18n.t('toast.operateFailed') + ': ' + (resp.message || I18n.t('toast.unknownError')), 'error'); loadLlmList(); }
@@ -309,12 +293,6 @@
             .always(function () { $llmSaveBtn.prop('disabled', false); });
     });
 
-    // LLM 表单 - 复制按钮
-    $('#llmFormCopyBtn').on('click', function () {
-        var currentName = llmEditName;
-        if (!currentName) return;
-        llmCopyModel(currentName);
-    });
     // LLM 表单 - 删除按钮
     $('#llmFormDeleteBtn').on('click', function () {
         var currentName = llmEditName;

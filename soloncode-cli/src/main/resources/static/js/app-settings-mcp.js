@@ -30,7 +30,7 @@
     function showMcpListView() { if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true); $mcpToolsView.hide(); $mcpFormView.hide(); $('#mcpMarketView').hide(); $mcpListView.show(); }
     function showMcpFormView(title, isEdit, returnToMarket) {
         mcpFormReturnToMarket = !!returnToMarket;
-        $mcpToolsView.hide(); $('#mcpMarketView').hide(); $mcpFormTitle.text(title || I18n.t('mcp.formTitle')); $mcpListView.hide(); $mcpFormView.show(); $('#mcpFormActions').toggle(!!isEdit);
+        $mcpToolsView.hide(); $('#mcpMarketView').hide(); $mcpFormTitle.text(title || I18n.t('mcp.formTitle')); $mcpListView.hide(); $mcpFormView.show(); $('#mcpFormActions').toggle(!!isEdit); $('#mcpFormDeleteBtn').toggle(!!isEdit);
         if (window.EditFormPanel) window.EditFormPanel.show($mcpFormView[0], function () { showMcpListView(); resetMcpForm(); }, {hideBack: !mcpFormReturnToMarket, hideCancel: true});
     }
     function setMcpType(type) {
@@ -607,12 +607,6 @@
             });
     });
 
-    // MCP 表单 - 复制按钮
-    $('#mcpFormCopyBtn').on('click', function () {
-        var name = mcpEditName;
-        if (!name) return;
-        mcpCopyServer(name);
-    });
     // MCP 表单 - 删除按钮
     $('#mcpFormDeleteBtn').on('click', function () {
         var name = mcpEditName;
