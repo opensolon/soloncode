@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "Na przykład: codzienny przegląd wiadomości o AI",
   "automation.titleRequired": "Wpisz tytuł zadania",
   "automation.editTitle": "Edytuj zadanie automatyzacji",
-  "memory.editTitle": "Edytuj pamięć długotrwałą"
+  "memory.editTitle": "Edytuj pamięć długotrwałą",
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
 }

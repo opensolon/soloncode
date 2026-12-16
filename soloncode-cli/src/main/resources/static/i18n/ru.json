@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "Например: ежедневный обзор новостей об ИИ",
   "automation.titleRequired": "Введите название задачи",
   "automation.editTitle": "Редактировать задачу автоматизации",
-  "memory.editTitle": "Редактировать долговременную память"
+  "memory.editTitle": "Редактировать долговременную память",
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
 }

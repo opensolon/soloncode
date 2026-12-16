@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "ตัวอย่าง: สรุปข่าว AI ประจำวัน",
   "automation.titleRequired": "กรุณาระบุชื่องาน",
   "automation.editTitle": "แก้ไขงานอัตโนมัติ",
-  "memory.editTitle": "แก้ไขความจำระยะยาว"
+  "memory.editTitle": "แก้ไขความจำระยะยาว",
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
 }

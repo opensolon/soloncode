@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "예: 매일 AI 뉴스 브리핑",
   "automation.titleRequired": "작업 제목을 입력하세요",
   "automation.editTitle": "자동화 작업 편집",
-  "memory.editTitle": "장기 기억 편집"
+  "memory.editTitle": "장기 기억 편집",
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
 }

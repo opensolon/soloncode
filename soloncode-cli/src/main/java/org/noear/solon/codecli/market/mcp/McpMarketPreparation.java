@@ -8,11 +8,29 @@ public final class McpMarketPreparation {
 
     public static String packageArgumentOf(List<String> args) {
         if (args == null || args.isEmpty()) return null;
-        // 仅接受市场适配器追加在参数末尾的包标识；不扫描/猜测其它用户参数。
-        String arg = args.get(args.size() - 1);
-        if (arg == null || arg.startsWith("-") || arg.contains("://") || arg.contains("/../")) return null;
-        return arg.matches("(?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9][A-Za-z0-9._-]*(?:@[A-Za-z0-9.*~+_-]+)?")
-                ? arg : null;
+        // npx 支持包名后带服务参数：按 npx 顺序取首个包目标，之后的值属于服务参数。
+        // 显式 --package/-p 优先；非包选项与常见带值选项均不会被当成目标。
+        for (int i = 0; i < args.size(); i++) {
+            String arg = args.get(i);
+            if (arg == null || arg.isEmpty()) return null;
+            if ("--package".equals(arg) || "-p".equals(arg)) {
+                return ++i < args.size() && isPackage(args.get(i)) ? args.get(i) : null;
+            }
+            if (arg.startsWith("--package=")) {
+                String explicit = arg.substring("--package=".length());
+                return isPackage(explicit) ? explicit : null;
+            }
+            if ("--registry".equals(arg) || "--cache".equals(arg) || "--prefix".equals(arg)) { i++; continue; }
+            if ("-y".equals(arg) || "--yes".equals(arg) || "--quiet".equals(arg) || "-q".equals(arg)
+                    || "--no-install".equals(arg) || "--".equals(arg)) continue;
+            if (arg.startsWith("-") || arg.contains("://")) continue;
+            if (isPackage(arg)) return arg;
+        }
+        return null;
+    }
+
+    private static boolean isPackage(String arg) {
+        return arg != null && arg.matches("(?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9][A-Za-z0-9._-]*(?:@[A-Za-z0-9.*~+_-]+)?");
     }
 
     public static String dockerImageOf(List<String> args) {

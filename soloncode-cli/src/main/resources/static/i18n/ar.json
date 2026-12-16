@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "مثال: موجز أخبار الذكاء الاصطناعي اليومي",
   "automation.titleRequired": "أدخل عنوانًا للمهمة",
   "automation.editTitle": "تعديل مهمة تلقائية",
-  "memory.editTitle": "تعديل الذاكرة طويلة المدى"
+  "memory.editTitle": "تعديل الذاكرة طويلة المدى",
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
 }

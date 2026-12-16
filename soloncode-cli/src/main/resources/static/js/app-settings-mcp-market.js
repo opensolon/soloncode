@@ -413,8 +413,12 @@
         }).done(function (resp) {
             layer.close(loadingIndex);
             if (resp && resp.code === 200) {
-                var alreadyPresent = resp.data && resp.data.alreadyPresent;
-                showToast(I18n.t(alreadyPresent ? 'mcp.marketInstallDetected' : 'mcp.marketInstallReady'));
+                var result = resp.data || {};
+                if (result.skipped) {
+                    showToast(I18n.t('mcp.marketInstallSkipped'));
+                } else {
+                    showToast(I18n.t(result.alreadyPresent ? 'mcp.marketInstallDetected' : 'mcp.marketInstallReady'));
+                }
                 resolveDraftNow(id, configId);
             } else {
                 showToast((resp && (resp.description || resp.message)) || I18n.t('mcp.marketInstallFailed'), 'error');

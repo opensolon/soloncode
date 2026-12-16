@@ -187,7 +187,7 @@ public class McpSettingsController extends BaseSettingsController{
         String command = selected.getCommand() == null ? "" : selected.getCommand().toLowerCase(Locale.ROOT);
         if ("npx".equals(command)) {
             String packageName = McpMarketPreparation.packageArgumentOf(selected.getArgs());
-            if (packageName == null) return Result.failure("Unable to identify a safe npm package from market metadata");
+            if (packageName == null) return Result.succeed(Collections.singletonMap("skipped", true));
             return prepareNpmPackage(packageName);
         }
         // uv tool install 可能触发源代码构建钩子；当前不自动执行第三方构建脚本。

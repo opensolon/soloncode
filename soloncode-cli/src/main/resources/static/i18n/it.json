@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "Ad esempio: notizie quotidiane sull’IA",
   "automation.titleRequired": "Inserisci un titolo per l’attività",
   "automation.editTitle": "Modifica attività automatizzata",
-  "memory.editTitle": "Modifica memoria a lungo termine"
+  "memory.editTitle": "Modifica memoria a lungo termine",
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
 }

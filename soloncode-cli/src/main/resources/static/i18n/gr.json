@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "Για παράδειγμα: καθημερινή ενημέρωση ειδήσεων AI",
   "automation.titleRequired": "Εισαγάγετε τίτλο εργασίας",
   "automation.editTitle": "Επεξεργασία εργασίας αυτοματισμού",
-  "memory.editTitle": "Επεξεργασία μακροπρόθεσμης μνήμης"
+  "memory.editTitle": "Επεξεργασία μακροπρόθεσμης μνήμης",
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
 }

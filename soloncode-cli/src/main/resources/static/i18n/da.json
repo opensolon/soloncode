@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "For eksempel: daglig AI-nyhedsoversigt",
   "automation.titleRequired": "Indtast en opgavetitel",
   "automation.editTitle": "Rediger automatiseringsopgave",
-  "memory.editTitle": "Rediger langtidshukommelse"
+  "memory.editTitle": "Rediger langtidshukommelse",
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
 }

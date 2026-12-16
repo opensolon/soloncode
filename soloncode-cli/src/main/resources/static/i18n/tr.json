@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "Örneğin: Günlük yapay zeka haber özeti",
   "automation.titleRequired": "Bir görev başlığı girin",
   "automation.editTitle": "Otomasyon görevini düzenle",
-  "memory.editTitle": "Uzun süreli belleği düzenle"
+  "memory.editTitle": "Uzun süreli belleği düzenle",
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
 }

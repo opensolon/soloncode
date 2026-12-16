@@ -1490,5 +1490,6 @@
   "automation.titlePlaceholder": "例如：每日 AI 新闻推送",
   "automation.titleRequired": "请填写任务标题",
   "automation.editTitle": "编辑自动化任务",
-  "memory.editTitle": "编辑长记忆"
+  "memory.editTitle": "编辑长记忆",
+  "mcp.marketInstallSkipped": "无法安全识别包名，已跳过预下载。你仍可继续配置连接器。"
 }
