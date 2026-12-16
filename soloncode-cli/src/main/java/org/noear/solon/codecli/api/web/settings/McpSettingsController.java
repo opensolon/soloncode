@@ -199,6 +199,11 @@ public class McpSettingsController extends BaseSettingsController{
 
         command = command == null ? "" : command.toLowerCase(Locale.ROOT);
         if ("npx".equals(command)) {
+            String browserInstall = McpMarketPreparation.puppeteerBrowserInstallTarget(args);
+            if (browserInstall != null) {
+                return "prepare".equalsIgnoreCase(mode)
+                        ? preparePuppeteerBrowser(browserInstall) : checkPuppeteerBrowser(browserInstall);
+            }
             String packageName = McpMarketPreparation.packageArgumentOf(args);
             if (packageName == null) return Result.succeed(Collections.singletonMap("skipped", true));
             return "prepare".equalsIgnoreCase(mode) ? prepareNpmPackage(packageName) : checkNpmPackage(packageName);
@@ -209,6 +214,17 @@ public class McpSettingsController extends BaseSettingsController{
             return "prepare".equalsIgnoreCase(mode) ? prepareDockerImage(image) : checkDockerImage(image);
         }
         return Result.succeed(Collections.singletonMap("skipped", true));
+    }
+
+    private Result checkPuppeteerBrowser(String target) {
+        CommandResult result = runPreparationCommand(Arrays.asList("npx", "--yes", "@puppeteer/browsers", "list"), 30000);
+        return Result.succeed(Collections.singletonMap("alreadyPresent",
+                result != null && result.isSuccess() && result.getText().contains(target)));
+    }
+
+    private Result preparePuppeteerBrowser(String target) {
+        return finishPreparation("Puppeteer browser", Arrays.asList(
+                "npx", "--yes", "@puppeteer/browsers", "install", target), 300000);
     }
 
     private Result checkNpmPackage(String packageName) {

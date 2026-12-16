@@ -33,6 +33,15 @@ public final class McpMarketPreparation {
         return arg != null && arg.matches("(?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9][A-Za-z0-9._-]*(?:@[A-Za-z0-9.*~+_-]+)?");
     }
 
+    /** 只放行已知 Puppeteer 浏览器安装命令及严格版本目标，避免执行任意 npx 子命令。 */
+    public static String puppeteerBrowserInstallTarget(List<String> args) {
+        if (args == null || args.size() != 3 || !"@puppeteer/browsers".equals(args.get(0)) || !"install".equals(args.get(1))) {
+            return null;
+        }
+        String target = args.get(2);
+        return target.matches("(?:chromedriver|chrome|chrome-headless-shell|firefox)@[0-9A-Za-z._-]+") ? target : null;
+    }
+
     public static String dockerImageOf(List<String> args) {
         if (args == null || args.isEmpty()) return null;
         // 官方 Registry 适配器把镜像标识作为最后一个参数追加；不从任意 docker 参数猜镜像。

@@ -35,6 +35,7 @@
     function showMcpListView() { if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true); $mcpToolsView.hide(); $mcpFormView.hide(); $('#mcpMarketView').hide(); $mcpListView.show(); }
     function showMcpFormView(title, isEdit, returnToMarket) {
         mcpFormReturnToMarket = !!returnToMarket;
+        $mcpCheckResult.hide().empty().removeClass('success error');
         $mcpToolsView.hide(); $('#mcpMarketView').hide(); $mcpFormTitle.text(title || I18n.t('mcp.formTitle')); $mcpListView.hide(); $mcpFormView.show(); $('#mcpFormActions').toggle(!!isEdit); $('#mcpFormDeleteBtn').toggle(!!isEdit);
         if (window.EditFormPanel) window.EditFormPanel.show($mcpFormView[0], function () { showMcpListView(); resetMcpForm(); }, {hideBack: !mcpFormReturnToMarket, hideCancel: true});
     }
@@ -612,7 +613,8 @@
             $buttons.prop('disabled', false);
             if (ready) next();
         };
-        if (mcpMarketOrigin && window._settingsMcpMarket && window._settingsMcpMarket.prepareBeforeAction) {
+        if (window._settingsMcpMarket && window._settingsMcpMarket.prepareBeforeAction) {
+            // 检查当前表单配置；手动添加/编辑同样可能需要本地 npm 包或 Docker 镜像。
             window._settingsMcpMarket.prepareBeforeAction(mcpMarketOrigin, bodyObj, finish);
         } else {
             finish(true);
