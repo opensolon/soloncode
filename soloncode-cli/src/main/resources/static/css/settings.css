@@ -2421,3 +2421,60 @@ select[disabled] {
 .backup-item-secrets:hover { border-color: #f39c12; background: rgba(243, 156, 18, 0.06); box-shadow: none; }
 .backup-item-secrets .backup-item-checkbox { margin-top: 0; }
 
+/* ===== Responsive management cards: scoped to list containers only ===== */
+#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr));
+    align-content: start;
+    align-items: stretch;
+    gap: 14px;
+}
+#agentsList > .mcp-empty-state, #mcpServerList > .mcp-empty-state,
+#mountsList > .mcp-empty-state, #skillsInstalledList > :is(.skill-empty-state, .skills-installed-goto-market, .skills-load-more-wrap),
+#skillsList > :is(.skill-empty-state, .skills-load-more-wrap) { grid-column: 1 / -1; }
+#skillsList > .skills-load-more-wrap, #skillsInstalledList > .skills-load-more-wrap { padding: 10px 0 !important; }
+#skillsInstalledList > .skills-installed-goto-market { box-sizing: border-box; }
+#skillsList > .skills-installed-goto-market { grid-column: 1 / -1; }
+#skillsInstalledList > .settings-list-item, #skillsList > .settings-list-item { min-height: 124px; }
+#skillsList > .settings-list-item { align-items: flex-start; }
+#skillsList > .settings-list-item .settings-list-info { align-self: stretch; }
+#skillsList > .settings-list-item .settings-list-actions { align-self: flex-start; }
+#skillsList > .settings-list-item .skill-item-meta { flex-wrap: wrap; align-items: center; row-gap: 4px; }
+#skillsList > .settings-list-item .settings-list-desc,
+#skillsInstalledList > .settings-list-item .settings-list-desc,
+#agentsList > .agent-item .settings-list-desc,
+#mountsList > .mounts-pool-item .settings-list-desc,
+#mcpServerList > .settings-list-item .settings-list-desc { white-space: normal; overflow-wrap: anywhere; }
+#skillsList > .settings-list-item .settings-list-desc,
+#skillsInstalledList > .settings-list-item .settings-list-desc,
+#agentsList > .agent-item .settings-list-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+#skillsList > .settings-list-item .settings-list-desc[title] { -webkit-line-clamp: 2; }
+#skillsList > .settings-list-item .settings-list-icon { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 10px; }
+#skillsList > .settings-list-item.is-static { position: relative; padding: 16px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-input-box); transition: border-color .15s, box-shadow .15s; }
+#skillsList > .settings-list-item.is-static:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border-color)); box-shadow: var(--shadow); }
+#skillsList > .settings-list-item .skill-item-meta { min-width: 0; }
+#agentsList > .agent-item, #mcpServerList > .settings-list-item,
+#mountsList > .mounts-pool-item, #skillsInstalledList > .settings-list-item {
+    min-width: 0; min-height: 132px; box-sizing: border-box; align-items: flex-start;
+    padding: 16px; margin: 0; gap: 12px; border: 1px solid var(--border-color);
+    border-radius: 14px; background: var(--bg-input-box); transition: border-color .15s, box-shadow .15s;
+}
+#agentsList > .agent-item:hover, #mcpServerList > .settings-list-item:hover,
+#mountsList > .mounts-pool-item:hover, #skillsInstalledList > .settings-list-item:hover {
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--border-color)); box-shadow: var(--shadow);
+}
+#agentsList > .agent-item .settings-list-info, #mcpServerList > .settings-list-item .settings-list-info,
+#mountsList > .mounts-pool-item .settings-list-info, #skillsInstalledList > .settings-list-item .settings-list-info { align-self: stretch; }
+#agentsList > .agent-item .settings-list-title, #mcpServerList > .settings-list-item .settings-list-title,
+#mountsList > .mounts-pool-item .settings-list-title, #skillsInstalledList > .settings-list-item .settings-list-title { min-width: 0; flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+#agentsList > .agent-item .settings-list-desc, #mcpServerList > .settings-list-item .settings-list-desc,
+#mountsList > .mounts-pool-item .settings-list-desc, #skillsInstalledList > .settings-list-item .settings-list-desc { margin-top: 6px; line-height: 1.5; }
+#agentsList > .agent-item .settings-list-actions, #mcpServerList > .settings-list-item .settings-list-actions,
+#mountsList > .mounts-pool-item .settings-list-actions, #skillsInstalledList > .settings-list-item .settings-list-actions { align-self: flex-start; }
+#mountsList > .mounts-pool-item .settings-list-desc:last-child { font-family: var(--font-mono, monospace); font-size: var(--fs-2xs); }
+#mountsList > .mounts-skills-count, #mountsList > .mcp-empty-state { grid-column: 1 / -1; }
+
+@media (max-width: 700px) {
+    #agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+

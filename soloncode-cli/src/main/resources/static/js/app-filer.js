@@ -124,10 +124,10 @@
             $menu.append($item);
         }
 
-        // 0. 新建文件 / 新建文件夹（仅可写工作区或挂载中的目录）
+        // 0. 添加文件 / 添加文件夹（仅可写工作区或挂载中的目录）
         if (info.isDirectory && info.writable) {
-            addItem('filer.ctxNewFile', '新建文件', function() { promptCreateEntry(info, 'file'); });
-            addItem('filer.ctxNewFolder', '新建文件夹', function() { promptCreateEntry(info, 'directory'); });
+            addItem('filer.ctxNewFile', '添加文件', function() { promptCreateEntry(info, 'file'); });
+            addItem('filer.ctxNewFolder', '添加文件夹', function() { promptCreateEntry(info, 'directory'); });
             $menu.append($('<div>').addClass('filer-context-menu-sep'));
         }
 
@@ -213,7 +213,7 @@
         if (!layer || typeof layer.prompt !== 'function') return;
         var isDir = type === 'directory';
         layer.prompt({
-            title: isDir ? I18n.t('filer.newFolderTitle', '新建文件夹') : I18n.t('filer.newFileTitle', '新建文件'),
+            title: isDir ? I18n.t('filer.newFolderTitle', '添加文件夹') : I18n.t('filer.newFileTitle', '添加文件'),
             formType: 0,
             value: '',
             maxlength: 255,
@@ -266,7 +266,7 @@
             if (!res || res.code !== 200) {
                 var msg = (res && res.code === 409)
                     ? I18n.t('filer.nameExists', '同名文件或文件夹已存在')
-                    : ((res && (res.description || res.message)) || I18n.t('filer.createFailed', '新建失败'));
+                    : ((res && (res.description || res.message)) || I18n.t('filer.createFailed', '添加失败'));
                 showToast(msg, 'error');
                 return;
             }
@@ -281,7 +281,7 @@
             }
         })
         .catch(function() {
-            showToast(I18n.t('filer.createFailed', '新建失败'), 'error');
+            showToast(I18n.t('filer.createFailed', '添加失败'), 'error');
         });
     }
 
