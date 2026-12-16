@@ -858,37 +858,6 @@
                                 </div>
                             </div>
 
-                            <!-- 心智记忆 -->
-                            <div class="general-card">
-                                <div class="general-card-header">
-                                    <div class="general-card-text">
-                                        <div class="general-card-title" data-i18n="general.memory.title">心智记忆</div>
-                                    </div>
-                                </div>
-                                <div class="general-card-body">
-                                    <div class="general-toggle-row">
-                                        <div class="general-toggle-info">
-                                            <span class="general-toggle-desc" data-i18n="general.memory.enabledDesc">跨会话保留心智记忆；关闭可减少上下文消耗</span>
-                                        </div>
-                                        <label class="toggle-switch">
-                                            <input type="checkbox" id="generalMemoryEnabled"/>
-                                            <span class="toggle-slider"></span>
-                                        </label>
-                                    </div>
-                                    <!-- 后台提取跟随本轮对话的模型（接着本轮上下文，可命中提示词缓存）；
-                                         要换模型可在 settings.json 的 general.memoryExtractModel 里配置，设置页不提供 -->
-                                    <div class="general-toggle-row settings-gap-top-md">
-                                        <div class="general-toggle-info">
-                                            <span class="general-toggle-desc" data-i18n="general.memory.extractDesc">每轮对话结束后，在后台接着本轮上下文、用对话同一模型补记记忆（可命中提示词缓存；每轮多一次模型调用）</span>
-                                        </div>
-                                        <label class="toggle-switch">
-                                            <input type="checkbox" id="generalMemoryExtractEnabled"/>
-                                            <span class="toggle-slider"></span>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-
                             <!-- 失败重试 -->
                             <div class="general-card">
                                 <div class="general-card-header">
@@ -961,6 +930,28 @@
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalLoopEnabled"/>
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="general-toggle-row settings-gap-top-md">
+                                        <div class="general-toggle-info">
+                                            <span class="general-toggle-name" data-i18n="general.features.memoryName">Memory 长记忆</span>
+                                             <span class="general-toggle-desc" data-i18n="general.memory.enabledDesc">跨会话保留记忆；关闭可减少上下文消耗</span>
+                                        </div>
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="generalMemoryEnabled"/>
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                    </div>
+                                    <!-- 后台提取跟随本轮对话的模型（接着本轮上下文，可命中提示词缓存）；
+                                         要换模型可在 settings.json 的 general.memoryExtractModel 里配置，设置页不提供 -->
+                                    <div class="general-toggle-row settings-gap-top-md">
+                                        <div class="general-toggle-info">
+                                            <span class="general-toggle-name" data-i18n="general.features.memoryExtractName">长记忆后台提取</span>
+                                             <span class="general-toggle-desc" data-i18n="general.memory.extractDesc">每轮对话结束后，在后台接着本轮上下文、用对话同一模型补记记忆（可命中提示词缓存；每轮多一次模型调用）</span>
+                                        </div>
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="generalMemoryExtractEnabled"/>
                                             <span class="toggle-slider"></span>
                                         </label>
                                     </div>
