@@ -3,6 +3,8 @@ package org.noear.solon.codecli.api.web.settings;
 import org.noear.snack4.ONode;
 import org.noear.snack4.codec.TypeRef;
 import org.noear.solon.ai.chat.tool.FunctionTool;
+import org.noear.solon.ai.talents.cli.CommandResult;
+import org.noear.solon.ai.talents.cli.ProcessExecutor;
 import org.noear.solon.ai.mcp.client.McpClientProvider;
 import org.noear.solon.ai.mcp.client.McpClientProviders;
 import org.noear.solon.ai.mcp.client.McpServerParameters;
@@ -15,6 +17,9 @@ import org.noear.solon.codecli.config.admin.ConfigAdminService;
 import org.noear.solon.codecli.config.admin.McpConnectService;
 import org.noear.solon.codecli.config.entity.McpServerDo;
 import org.noear.solon.codecli.market.mcp.McpMarket;
+import org.noear.solon.codecli.market.mcp.McpMarketConfig;
+import org.noear.solon.codecli.market.mcp.McpMarketDetail;
+import org.noear.solon.codecli.market.mcp.McpMarketPreparation;
 import org.noear.solon.codecli.market.mcp.McpMarketItem;
 import org.noear.solon.codecli.market.mcp.McpMarketManager;
 import org.noear.solon.codecli.market.mcp.McpMarketPage;
@@ -29,7 +34,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 import java.util.*;
 
 /**
@@ -143,6 +150,116 @@ public class McpSettingsController extends BaseSettingsController{
         }
 
         return mcpMarketManager.getMarketByName(marketName).resolve(id, configId);
+    }
+
+    /**
+     * 为市场中的 stdio 连接器准备本地运行依赖（npm/uv 工具安装或 Docker 镜像拉取），不写 MCP 配置。
+     * 安装目标只从服务端市场元数据解析，客户端不能提交任意命令或包名。
+    @Post
+    @Mapping("/web/settings/mcp/market/install")
+    public Result mcpMarketInstall(@Body String json) {
+        ONode root = ONode.ofJson(json);
+        String id = root.get("id").getString();
+        String configId = root.get("configId").getString();
+        String marketName = root.get("marketName").getString();
+        if (Assert.isEmpty(id) || Assert.isEmpty(configId)) {
+            return Result.failure("id and configId are required");
+        }
+
+        Result<McpMarketDetail> detailResult =
+                mcpMarketManager.getMarketByName(marketName).detail(id);
+        if (detailResult.getCode() != 200 || detailResult.getData() == null) {
+            return Result.failure("Unable to read connector package metadata");
+        }
+
+        McpMarketConfig selected = null;
+        List<McpMarketConfig> configs = detailResult.getData().getConfigs();
+        if (configs != null) {
+            for (McpMarketConfig config : configs) {
+                if (configId.equals(config.getConfigId())) { selected = config; break; }
+            }
+        }
+        if (selected == null || !McpTypeResolver.isStdio(selected.getType())) {
+            return Result.failure("This connector does not require local preparation");
+        }
+
+        String command = selected.getCommand() == null ? "" : selected.getCommand().toLowerCase(Locale.ROOT);
+        if ("npx".equals(command)) {
+            String packageName = McpMarketPreparation.packageArgumentOf(selected.getArgs());
+            if (packageName == null) return Result.failure("Unable to identify a safe npm package from market metadata");
+            return prepareNpmPackage(packageName);
+        }
+        if ("uvx".equals(command)) {
+            String packageName = McpMarketPreparation.packageArgumentOf(selected.getArgs());
+            if (packageName == null) return Result.failure("Unable to identify a safe Python package from market metadata");
+            return prepareUvPackage(packageName);
+        }
+        if ("docker".equals(command)) {
+            String image = McpMarketPreparation.dockerImageOf(selected.getArgs());
+            if (image == null) return Result.failure("Unable to identify a safe Docker image from market metadata");
+            return prepareDockerImage(image);
+        }
+        return Result.failure("This connector runtime does not support automatic local preparation: " + command);
+    }
+
+    private Result prepareNpmPackage(String packageName) {
+        List<String> check = executableCommand("npm");
+        check.add("cache"); check.add("ls"); check.add(packageName);
+        CommandResult existing = runPreparationCommand(check, 15000);
+        if (existing != null && existing.isSuccess() && existing.getText().contains(packageName)) {
+            return Result.succeed(Collections.singletonMap("alreadyPresent", true));
+        }
+        List<String> install = executableCommand("npm");
+        install.add("cache"); install.add("add"); install.add(packageName);
+        return finishPreparation("npm", install, 180000);
+    }
+
+    private Result prepareUvPackage(String packageName) {
+        List<String> check = executableCommand("uv");
+        check.add("tool"); check.add("list");
+        CommandResult existing = runPreparationCommand(check, 15000);
+        if (existing != null && existing.isSuccess() && existing.getText().contains(packageName)) {
+            return Result.succeed(Collections.singletonMap("alreadyPresent", true));
+        }
+        List<String> install = executableCommand("uv");
+        install.add("tool"); install.add("install"); install.add(packageName);
+        return finishPreparation("uv", install, 300000);
+    }
+
+    private Result finishPreparation(String manager, List<String> install, int timeoutMs) {
+        CommandResult result = runPreparationCommand(install, timeoutMs);
+        if (result == null || !result.isSuccess()) {
+            return Result.failure(result == null || Assert.isEmpty(result.getText())
+                    ? manager + " package preparation failed" : result.getText());
+        }
+        return Result.succeed(Collections.singletonMap("alreadyPresent", false));
+    }
+
+    private Result prepareDockerImage(String image) {
+        CommandResult check = runPreparationCommand(Arrays.asList("docker", "image", "inspect", image), 15000);
+        if (check != null && check.isSuccess()) return Result.succeed(Collections.singletonMap("alreadyPresent", true));
+        CommandResult pull = runPreparationCommand(Arrays.asList("docker", "pull", image), 300000);
+        if (pull == null || !pull.isSuccess()) {
+            return Result.failure(pull == null || Assert.isEmpty(pull.getText()) ? "Docker image pull failed" : pull.getText());
+        }
+        return Result.succeed(Collections.singletonMap("alreadyPresent", false));
+    }
+
+    private List<String> executableCommand(String executable) {
+        if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+            return new ArrayList<>(Arrays.asList("cmd.exe", "/c", executable));
+        }
+        return new ArrayList<>(Collections.singletonList(executable));
+    }
+
+    private CommandResult runPreparationCommand(List<String> command, int timeoutMs) {
+        try {
+            return new ProcessExecutor().executeCmdResult(Paths.get(".").toAbsolutePath(), command,
+                    null, timeoutMs, 4000, null);
+        } catch (Exception e) {
+            LOG.warn("MCP market dependency preparation failed: {}", e.getMessage());
+            return CommandResult.failed(e.getMessage());
+        }
     }
 
     /**

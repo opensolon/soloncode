@@ -1,0 +1,68 @@
+package org.noear.solon.codecli.api.web.settings;
+
+import org.junit.jupiter.api.Test;
+import org.noear.solon.codecli.market.mcp.McpMarketPreparation;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class McpMarketNpmPreparationTest {
+    @Test
+    void selectsPackageArgumentInsteadOfNpxFlagValues() {
+        assertEquals("@modelcontextprotocol/server-filesystem", McpMarketPreparation.packageArgumentOf(
+                Arrays.asList("--yes", "--registry", "https://registry.npmjs.org", "@modelcontextprotocol/server-filesystem")));
+        assertEquals("@acme/mcp-server@1.2.3", McpMarketPreparation.packageArgumentOf(
+                Arrays.asList("--yes", "--package", "@acme/mcp-server@1.2.3")));
+    }
+
+    @Test
+    void parsesDockerImageFromMarketRunArguments() {
+        assertEquals("ghcr.io/example/server:1.2", McpMarketPreparation.dockerImageOf(
+                Arrays.asList("run", "-i", "--rm", "ghcr.io/example/server:1.2")));
+        assertNull(McpMarketPreparation.dockerImageOf(Arrays.asList("run", "--rm", "--privileged")));
+    }
+
+    @Test
+    void rejectsArgumentsThatCouldEscapeThePackageNameBoundary() {
+        assertNull(McpMarketPreparation.packageArgumentOf(Collections.singletonList("../../evil;touch")));
+        assertNull(McpMarketPreparation.packageArgumentOf(Collections.<String>emptyList()));
+    }
+
+    @Test
+    void installUiPromptsAndReportsProgressBeforeResolvingTheDraft() throws IOException {
+        String js = resource("/static/js/app-settings-mcp-market.js");
+        assertTrue(js.contains("layer.confirm(I18n.t('mcp.marketInstallConfirm')"));
+        assertTrue(js.contains("url: '/web/settings/mcp/market/install'"));
+        int prepare = js.indexOf("function prepareLocalDependency(id, configId)");
+        int installRequest = js.indexOf("url: '/web/settings/mcp/market/install'", prepare);
+        int resolveAfterInstall = js.indexOf("resolveDraftNow(id, configId)", installRequest);
+        assertTrue(prepare >= 0 && installRequest > prepare && resolveAfterInstall > installRequest,
+                "安装/检测接口成功后才解析并打开配置草稿");
+        assertTrue(js.contains("mcp.marketInstallDetected"), "已准备的本地依赖也要明确提示");
+        assertTrue(js.contains("['npx', 'uvx', 'docker']"), "仅对显式支持的本地运行时显示准备流程");
+    }
+
+    @Test
+    void installMessagesExistInEveryLocale() throws IOException {
+        String[] locales = {"ar", "bn", "br", "bs", "da", "de", "en", "es", "fr", "gr", "it", "ja", "ko", "no", "pl", "ru", "th", "tr", "uk", "vi", "zh-CN", "zh-TW"};
+        String[] keys = {"mcp.marketInstallConfirm", "mcp.marketInstallPreparing", "mcp.marketInstallReady", "mcp.marketInstallDetected", "mcp.marketInstallFailed"};
+        for (String locale : locales) {
+            String json = resource("/static/i18n/" + locale + ".json");
+            for (String key : keys) assertTrue(json.contains("\"" + key + "\""), locale + " missing " + key);
+        }
+    }
+
+    private String resource(String path) throws IOException {
+        try (InputStream in = getClass().getResourceAsStream(path)) {
+            assertNotNull(in, "missing test resource: " + path);
+            byte[] bytes = new byte[in.available()];
+            int length = in.read(bytes);
+            return new String(bytes, 0, length, StandardCharsets.UTF_8);
+        }
+    }
+}

@@ -5,8 +5,8 @@
  * 选中一种接入方式后生成配置草稿并带入「添加连接器」表单预填；
  * 右上角「手动添加」则直接打开空白表单（即原有手动添加方式）。
  *
- * 与技能市场的差异：连接器市场的「安装」不是下载解压，而是生成配置草稿；
- * 密钥等机密参数仍由用户填写，保存走原 /web/settings/mcp/servers/add 链路。
+ * 与技能市场的差异：市场条目先解析为配置草稿；npx/stdio 项会提示并检查/预下载 npm 包，
+ * 再打开表单。密钥等机密参数仍由用户填写，保存走原 /web/settings/mcp/servers/add 链路。
  *
  * 后端接口：
  *   GET  /web/settings/mcp/market/markets                 — 市场列表
@@ -376,22 +376,67 @@
         });
     }
 
+    var _installBusy = false;
+
     function resolveDraft(id, configId) {
+        fetchDetail(id, function (detail) {
+            var configs = detail.configs || [];
+            var selected = configs.find(function (item) { return item.configId === configId; });
+            var runtime = String(selected && selected.command || '').toLowerCase();
+            if (['npx', 'uvx', 'docker'].indexOf(runtime) < 0) {
+                resolveDraftNow(id, configId);
+                return;
+            }
+            if (_installBusy) return;
+            layer.confirm(I18n.t('mcp.marketInstallConfirm'), {
+                title: I18n.t('common.confirm'),
+                btn: [I18n.t('common.confirm'), I18n.t('common.cancel')],
+                shade: 0.25
+            }, function (index) {
+                layer.close(index);
+                prepareLocalDependency(id, configId);
+            });
+        });
+    }
+
+    function prepareLocalDependency(id, configId) {
+        if (_installBusy) return;
+        _installBusy = true;
+        var loadingIndex = layer.msg(I18n.t('mcp.marketInstallPreparing'), { icon: 16, time: 0, shade: 0.12 });
+        $.ajax({
+            url: '/web/settings/mcp/market/install',
+            method: 'POST',
+            data: JSON.stringify({ id: id, configId: configId, marketName: _marketName || '' }),
+            contentType: 'application/json',
+            timeout: 310000,
+            dataType: 'json'
+        }).done(function (resp) {
+            layer.close(loadingIndex);
+            if (resp && resp.code === 200) {
+                var alreadyPresent = resp.data && resp.data.alreadyPresent;
+                showToast(I18n.t(alreadyPresent ? 'mcp.marketInstallDetected' : 'mcp.marketInstallReady'));
+                resolveDraftNow(id, configId);
+            } else {
+                showToast((resp && (resp.description || resp.message)) || I18n.t('mcp.marketInstallFailed'), 'error');
+            }
+        }).fail(function () {
+            layer.close(loadingIndex);
+            showToast(I18n.t('mcp.marketInstallFailed'), 'error');
+        }).always(function () {
+            _installBusy = false;
+        });
+    }
+
+    function resolveDraftNow(id, configId) {
         $.ajax({
             url: '/web/settings/mcp/market/resolve',
             method: 'POST',
-            data: {
-                id: id,
-                configId: configId || '',
-                marketName: _marketName || ''
-            },
+            data: { id: id, configId: configId || '', marketName: _marketName || '' },
             timeout: 30000,
             dataType: 'json'
         }).done(function (resp) {
             if (resp && resp.code === 200 && resp.data) {
-                if (window._settingsMcp && window._settingsMcp.showDraft) {
-                    window._settingsMcp.showDraft(resp.data);
-                }
+                if (window._settingsMcp && window._settingsMcp.showDraft) window._settingsMcp.showDraft(resp.data);
             } else {
                 showToast((resp && (resp.description || resp.message)) || I18n.t('mcp.marketResolveFailed'), 'error');
             }
