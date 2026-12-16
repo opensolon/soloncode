@@ -1491,5 +1491,6 @@
   "automation.titleRequired": "Введіть назву завдання",
   "automation.editTitle": "Редагувати завдання автоматизації",
   "memory.editTitle": "Редагувати довготривалу пам’ять",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
+  "mcp.marketInstallDownloading": "Downloading MCP connector {name}…"
 }

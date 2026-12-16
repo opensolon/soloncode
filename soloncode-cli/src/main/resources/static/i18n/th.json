@@ -1491,5 +1491,6 @@
   "automation.titleRequired": "กรุณาระบุชื่องาน",
   "automation.editTitle": "แก้ไขงานอัตโนมัติ",
   "memory.editTitle": "แก้ไขความจำระยะยาว",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
+  "mcp.marketInstallDownloading": "Downloading MCP connector {name}…"
 }

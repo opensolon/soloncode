@@ -1491,5 +1491,6 @@
   "automation.titleRequired": "请填写任务标题",
   "automation.editTitle": "编辑自动化任务",
   "memory.editTitle": "编辑长记忆",
-  "mcp.marketInstallSkipped": "无法安全识别包名，已跳过预下载。你仍可继续配置连接器。"
+  "mcp.marketInstallSkipped": "无法安全识别包名，已跳过预下载。你仍可继续配置连接器。",
+  "mcp.marketInstallDownloading": "正在下载连接器（MCP）{name}…"
 }

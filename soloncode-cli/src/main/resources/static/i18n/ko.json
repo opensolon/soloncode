@@ -1491,5 +1491,6 @@
   "automation.titleRequired": "작업 제목을 입력하세요",
   "automation.editTitle": "자동화 작업 편집",
   "memory.editTitle": "장기 기억 편집",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
+  "mcp.marketInstallDownloading": "MCP 커넥터 {name} 다운로드 중…"
 }

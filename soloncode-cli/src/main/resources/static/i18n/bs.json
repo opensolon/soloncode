@@ -1491,5 +1491,6 @@
   "automation.titleRequired": "Unesite naziv zadatka",
   "automation.editTitle": "Uredi automatizirani zadatak",
   "memory.editTitle": "Uredi dugoročnu memoriju",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
+  "mcp.marketInstallDownloading": "Downloading MCP connector {name}…"
 }

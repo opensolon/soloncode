@@ -163,40 +163,65 @@ public class McpSettingsController extends BaseSettingsController{
         String id = root.get("id").getString();
         String configId = root.get("configId").getString();
         String marketName = root.get("marketName").getString();
-        if (Assert.isEmpty(id) || Assert.isEmpty(configId)) {
-            return Result.failure("id and configId are required");
-        }
-
-        Result<McpMarketDetail> detailResult =
-                mcpMarketManager.getMarketByName(marketName).detail(id);
-        if (detailResult.getCode() != 200 || detailResult.getData() == null) {
-            return Result.failure("Unable to read connector package metadata");
-        }
-
-        McpMarketConfig selected = null;
-        List<McpMarketConfig> configs = detailResult.getData().getConfigs();
-        if (configs != null) {
-            for (McpMarketConfig config : configs) {
-                if (configId.equals(config.getConfigId())) { selected = config; break; }
+        String mode = root.get("mode").getString();
+        String command;
+        List<String> args;
+        if (Assert.isNotEmpty(id) && Assert.isNotEmpty(configId) && Assert.isNotEmpty(marketName)) {
+            // 市场草稿：只信任服务端重新读取到的元数据，不使用请求中的命令/参数。
+            Result<McpMarketDetail> detailResult = mcpMarketManager.getMarketByName(marketName).detail(id);
+            if (detailResult.getCode() != 200 || detailResult.getData() == null) {
+                return Result.failure("Unable to read connector package metadata");
+            }
+            McpMarketConfig selected = null;
+            List<McpMarketConfig> configs = detailResult.getData().getConfigs();
+            if (configs != null) {
+                for (McpMarketConfig config : configs) {
+                    if (configId.equals(config.getConfigId())) { selected = config; break; }
+                }
+            }
+            if (selected == null || !McpTypeResolver.isStdio(selected.getType())) {
+                return Result.succeed(Collections.singletonMap("skipped", true));
+            }
+            command = selected.getCommand();
+            args = selected.getArgs();
+        } else {
+            // 手动添加/已保存配置：仅接收两个固定运行时的严格白名单目标；绝不执行表单中的命令。
+            if (!"stdio".equalsIgnoreCase(root.get("type").getString())) {
+                return Result.succeed(Collections.singletonMap("skipped", true));
+            }
+            command = root.get("command").getString();
+            args = new ArrayList<>();
+            ONode argsNode = root.get("args");
+            if (argsNode != null && argsNode.isArray()) {
+                for (ONode arg : argsNode.getArray()) args.add(arg.getString());
             }
         }
-        if (selected == null || !McpTypeResolver.isStdio(selected.getType())) {
-            return Result.failure("This connector does not require local preparation");
-        }
 
-        String command = selected.getCommand() == null ? "" : selected.getCommand().toLowerCase(Locale.ROOT);
+        command = command == null ? "" : command.toLowerCase(Locale.ROOT);
         if ("npx".equals(command)) {
-            String packageName = McpMarketPreparation.packageArgumentOf(selected.getArgs());
+            String packageName = McpMarketPreparation.packageArgumentOf(args);
             if (packageName == null) return Result.succeed(Collections.singletonMap("skipped", true));
-            return prepareNpmPackage(packageName);
+            return "prepare".equalsIgnoreCase(mode) ? prepareNpmPackage(packageName) : checkNpmPackage(packageName);
         }
-        // uv tool install 可能触发源代码构建钩子；当前不自动执行第三方构建脚本。
         if ("docker".equals(command)) {
-            String image = McpMarketPreparation.dockerImageOf(selected.getArgs());
-            if (image == null) return Result.failure("Unable to identify a safe Docker image from market metadata");
-            return prepareDockerImage(image);
+            String image = McpMarketPreparation.dockerImageOf(args);
+            if (image == null) return Result.succeed(Collections.singletonMap("skipped", true));
+            return "prepare".equalsIgnoreCase(mode) ? prepareDockerImage(image) : checkDockerImage(image);
         }
-        return Result.failure("This connector runtime does not support automatic local preparation: " + command);
+        return Result.succeed(Collections.singletonMap("skipped", true));
+    }
+
+    private Result checkNpmPackage(String packageName) {
+        List<String> check = executableCommand("npm");
+        check.add("cache"); check.add("ls"); check.add(packageName);
+        CommandResult existing = runPreparationCommand(check, 15000);
+        return Result.succeed(Collections.singletonMap("alreadyPresent",
+                existing != null && existing.isSuccess() && existing.getText().contains(packageName)));
+    }
+
+    private Result checkDockerImage(String image) {
+        CommandResult check = runPreparationCommand(Arrays.asList("docker", "image", "inspect", image), 15000);
+        return Result.succeed(Collections.singletonMap("alreadyPresent", check != null && check.isSuccess()));
     }
 
     private Result prepareNpmPackage(String packageName) {

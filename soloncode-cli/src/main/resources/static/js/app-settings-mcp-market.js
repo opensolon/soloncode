@@ -379,55 +379,35 @@
     var _installBusy = false;
 
     function resolveDraft(id, configId) {
-        fetchDetail(id, function (detail) {
-            var configs = detail.configs || [];
-            var selected = configs.find(function (item) { return item.configId === configId; });
-            var runtime = String(selected && selected.command || '').toLowerCase();
-            if (['npx', 'docker'].indexOf(runtime) < 0) {
-                resolveDraftNow(id, configId);
-                return;
-            }
-            if (_installBusy) return;
-            layer.confirm(I18n.t('mcp.marketInstallConfirm'), {
-                title: I18n.t('common.confirm'),
-                btn: [I18n.t('common.confirm'), I18n.t('common.cancel')],
-                shade: 0.25
-            }, function (index) {
-                layer.close(index);
-                prepareLocalDependency(id, configId);
-            });
-        });
+        resolveDraftNow(id, configId);
     }
 
-    function prepareLocalDependency(id, configId) {
-        if (_installBusy) return;
+    function prepareLocalDependency(origin, config, mode, callback) {
+        if (_installBusy) { callback(null); return; }
         _installBusy = true;
-        var loadingIndex = layer.msg(I18n.t('mcp.marketInstallPreparing'), { icon: 16, time: 0, shade: 0.12 });
         $.ajax({
             url: '/web/settings/mcp/market/install',
             method: 'POST',
-            data: JSON.stringify({ id: id, configId: configId, marketName: _marketName || '' }),
+            data: JSON.stringify({
+                id: origin && origin.sourceId || '', configId: origin && origin.configId || '',
+                marketName: origin && origin.source || '', mode: mode,
+                type: config && config.type || '', command: config && config.command || '', args: config && config.args || []
+            }),
             contentType: 'application/json',
-            timeout: 310000,
+            timeout: mode === 'prepare' ? 310000 : 20000,
             dataType: 'json'
         }).done(function (resp) {
-            layer.close(loadingIndex);
+            _installBusy = false;
             if (resp && resp.code === 200) {
-                var result = resp.data || {};
-                if (result.skipped) {
-                    showToast(I18n.t('mcp.marketInstallSkipped'));
-                } else {
-                    showToast(I18n.t(result.alreadyPresent ? 'mcp.marketInstallDetected' : 'mcp.marketInstallReady'));
-                }
-                resolveDraftNow(id, configId);
+                callback(resp.data || {});
             } else {
                 showToast((resp && (resp.description || resp.message)) || I18n.t('mcp.marketInstallFailed'), 'error');
+                callback(null);
             }
         }).fail(function () {
-            layer.close(loadingIndex);
-            showToast(I18n.t('mcp.marketInstallFailed'), 'error');
-        }).always(function () {
             _installBusy = false;
+            showToast(I18n.t('mcp.marketInstallFailed'), 'error');
+            callback(null);
         });
     }
 
@@ -448,6 +428,29 @@
             showToast(I18n.t('mcp.marketResolveFailed'), 'error');
         });
     }
+
+    function prepareBeforeAction(origin, config, callback) {
+        var connectorName = origin && origin.name || config && config.name || '';
+        prepareLocalDependency(origin, config, 'check', function (result) {
+            if (!result || result.skipped || result.alreadyPresent) { callback(!!result); return; }
+            layer.confirm(I18n.t('mcp.marketInstallConfirm', { name: connectorName }), {
+                title: I18n.t('common.confirm'),
+                btn: [I18n.t('common.confirm'), I18n.t('common.cancel')],
+                shade: 0.25
+            }, function (index) {
+                layer.close(index);
+                var loading = layer.msg(I18n.t('mcp.marketInstallDownloading', { name: connectorName }), { icon: 16, time: 0, shade: 0.12 });
+                prepareLocalDependency(origin, config, 'prepare', function (prepared) {
+                    layer.close(loading);
+                    if (!prepared) { callback(false); return; }
+                    callback(true);
+                });
+            }, function () { callback(false); });
+        });
+    }
+
+    window._settingsMcpMarket = window._settingsMcpMarket || {};
+    window._settingsMcpMarket.prepareBeforeAction = prepareBeforeAction;
 
     // ==================== 事件 ====================
 

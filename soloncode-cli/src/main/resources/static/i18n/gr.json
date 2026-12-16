@@ -1491,5 +1491,6 @@
   "automation.titleRequired": "Εισαγάγετε τίτλο εργασίας",
   "automation.editTitle": "Επεξεργασία εργασίας αυτοματισμού",
   "memory.editTitle": "Επεξεργασία μακροπρόθεσμης μνήμης",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
+  "mcp.marketInstallDownloading": "Downloading MCP connector {name}…"
 }

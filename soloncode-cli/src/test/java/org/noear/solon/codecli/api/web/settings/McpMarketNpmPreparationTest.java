@@ -39,26 +39,25 @@ class McpMarketNpmPreparationTest {
     }
 
     @Test
-    void installUiPromptsAndReportsProgressBeforeResolvingTheDraft() throws IOException {
-        String js = resource("/static/js/app-settings-mcp-market.js");
-        assertTrue(js.contains("layer.confirm(I18n.t('mcp.marketInstallConfirm')"));
-        assertTrue(js.contains("url: '/web/settings/mcp/market/install'"));
-        int prepare = js.indexOf("function prepareLocalDependency(id, configId)");
-        int installRequest = js.indexOf("url: '/web/settings/mcp/market/install'", prepare);
-        int resolveAfterInstall = js.indexOf("resolveDraftNow(id, configId)", installRequest);
-        assertTrue(prepare >= 0 && installRequest > prepare && resolveAfterInstall > installRequest,
-                "安装/检测接口成功后才解析并打开配置草稿");
-        assertTrue(js.contains("mcp.marketInstallDetected"), "已准备的本地依赖也要明确提示");
-        assertTrue(js.contains("mcp.marketInstallSkipped"), "无法安全识别目标时应跳过准备并继续配置");
-        assertTrue(js.contains("['npx', 'docker']"), "仅对不会执行第三方安装脚本的准备方式显示流程");
-        assertTrue(js.contains("JSON.stringify({ id: id, configId: configId, marketName: _marketName || '' })"), "请求只携带市场条目标识，不传命令或用户提供的包/镜像参数");
-        assertFalse(js.contains("['npx', 'uvx', 'docker']"), "uvx 安装可能执行构建脚本，不自动准备");
+    void preparationRunsOnlyWhenSavingOrCheckingMarketDraft() throws IOException {
+        String marketJs = resource("/static/js/app-settings-mcp-market.js");
+        String formJs = resource("/static/js/app-settings-mcp.js");
+        assertTrue(marketJs.contains("function resolveDraft(id, configId) {\n        resolveDraftNow(id, configId);"), "选择市场条目时只填充草稿，不下载");
+        assertTrue(marketJs.contains("function prepareBeforeAction(origin, config, callback)"));
+        assertTrue(marketJs.contains("prepareLocalDependency(origin, config, 'check'"), "用户操作时先检测依赖");
+        assertTrue(marketJs.contains("prepareLocalDependency(origin, config, 'prepare'"), "缺少依赖并确认后才下载");
+        assertTrue(marketJs.contains("mcp.marketInstallDownloading"), "下载时提示连接器名称");
+        assertTrue(formJs.contains("withMcpPreparation(bodyObj, function ()"), "保存和检测都要先经过准备检查");
+        assertTrue(formJs.contains("window._settingsMcpMarket.prepareBeforeAction(mcpMarketOrigin, bodyObj, finish)"));
+        assertTrue(marketJs.contains("command: config && config.command || ''"), "手动/编辑表单也能检测固定支持的运行时");
+        assertTrue(marketJs.contains("marketName: origin && origin.source || ''"), "市场来源优先采用服务端元数据解析");
+        assertFalse(marketJs.contains("['npx', 'uvx', 'docker']"), "uvx 安装可能执行构建脚本，不自动准备");
     }
 
     @Test
     void installMessagesExistInEveryLocale() throws IOException {
         String[] locales = {"ar", "bn", "br", "bs", "da", "de", "en", "es", "fr", "gr", "it", "ja", "ko", "no", "pl", "ru", "th", "tr", "uk", "vi", "zh-CN", "zh-TW"};
-        String[] keys = {"mcp.marketInstallConfirm", "mcp.marketInstallPreparing", "mcp.marketInstallReady", "mcp.marketInstallDetected", "mcp.marketInstallFailed", "mcp.marketInstallSkipped"};
+        String[] keys = {"mcp.marketInstallConfirm", "mcp.marketInstallPreparing", "mcp.marketInstallReady", "mcp.marketInstallDetected", "mcp.marketInstallFailed", "mcp.marketInstallSkipped", "mcp.marketInstallDownloading"};
         for (String locale : locales) {
             String json = resource("/static/i18n/" + locale + ".json");
             for (String key : keys) assertTrue(json.contains("\"" + key + "\""), locale + " missing " + key);

@@ -1491,5 +1491,6 @@
   "automation.titleRequired": "Saisissez un titre de tâche",
   "automation.editTitle": "Modifier la tâche d’automatisation",
   "memory.editTitle": "Modifier la mémoire à long terme",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
+  "mcp.marketInstallDownloading": "Downloading MCP connector {name}…"
 }

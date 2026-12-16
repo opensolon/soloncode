@@ -29,6 +29,8 @@
     var mcpEditName = null;
     var mcpCachedList = [];
     var mcpFormReturnToMarket = false;
+    var mcpMarketOrigin = null;
+    var mcpPreparationBusy = false;
 
     function showMcpListView() { if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true); $mcpToolsView.hide(); $mcpFormView.hide(); $('#mcpMarketView').hide(); $mcpListView.show(); }
     function showMcpFormView(title, isEdit, returnToMarket) {
@@ -297,6 +299,8 @@
 
     function resetMcpForm() {
         mcpEditName = null;
+        mcpMarketOrigin = null;
+        mcpPreparationBusy = false;
         $mcpSaveBtn.text(I18n.t('mcp.saveBtn'));
         $('#mcpName').val('').prop('readOnly', false).removeClass('readonly-gray');
         $('#mcpDescription, #mcpCommand, #mcpArgs, #mcpEnv, #mcpRemoteUrl, #mcpHeaders, #mcpTimeout').val('');
@@ -358,6 +362,9 @@
             }
         }
         $('#mcpName').val(name).prop('readOnly', false).removeClass('readonly-gray');
+        mcpMarketOrigin = {
+            source: draft.source || '', sourceId: draft.sourceId || '', configId: draft.configId || '', name: name
+        };
 
         var type = draft.type || 'stdio';
         if (type !== 'stdio' && type !== 'sse' && type !== 'streamable') {
@@ -596,23 +603,37 @@
 
     $mcpTypeBtns.on('click', function () { setMcpType($(this).attr('data-type')); });
 
+    function withMcpPreparation(bodyObj, next) {
+        if (mcpPreparationBusy) return;
+        mcpPreparationBusy = true;
+        var $buttons = $('#mcpSaveBtn, #mcpCheckBtn').prop('disabled', true);
+        var finish = function (ready) {
+            mcpPreparationBusy = false;
+            $buttons.prop('disabled', false);
+            if (ready) next();
+        };
+        if (mcpMarketOrigin && window._settingsMcpMarket && window._settingsMcpMarket.prepareBeforeAction) {
+            window._settingsMcpMarket.prepareBeforeAction(mcpMarketOrigin, bodyObj, finish);
+        } else {
+            finish(true);
+        }
+    }
+
     $mcpSaveBtn.on('click', function () {
         var bodyObj = buildMcpBodyObj();
         if (!bodyObj) return;
-        var isEdit = !!mcpEditName;
-        var url = isEdit ? '/web/settings/mcp/servers/update' : '/web/settings/mcp/servers/add';
-
-        $mcpSaveBtn.prop('disabled', true).text(I18n.t('mcp.saving'));
-        $.ajax({ url: url, method: 'POST', data: JSON.stringify(bodyObj), contentType: 'application/json', dataType: 'json' })
-            .done(function (resp) {
-                if (resp.code === 200) { showToast(isEdit ? I18n.t('mcp.updated') : I18n.t('mcp.added')); loadMcpList(); showMcpListView(); resetMcpForm(); }
-                else showToast((isEdit ? I18n.t('mcp.updateFailed') : I18n.t('mcp.addFailed')) + ': ' + (resp.message || I18n.t('toast.unknownError')), 'error');
-            })
-            .fail(function () { showToast(I18n.t('toast.networkError'), 'error'); })
-            .always(function () {
-                $mcpSaveBtn.prop('disabled', false)
-                    .text(I18n.t('common.save'));
-            });
+        withMcpPreparation(bodyObj, function () {
+            var isEdit = !!mcpEditName;
+            var url = isEdit ? '/web/settings/mcp/servers/update' : '/web/settings/mcp/servers/add';
+            $mcpSaveBtn.prop('disabled', true).text(I18n.t('mcp.saving'));
+            $.ajax({ url: url, method: 'POST', data: JSON.stringify(bodyObj), contentType: 'application/json', dataType: 'json' })
+                .done(function (resp) {
+                    if (resp.code === 200) { showToast(isEdit ? I18n.t('mcp.updated') : I18n.t('mcp.added')); loadMcpList(); showMcpListView(); resetMcpForm(); }
+                    else showToast((isEdit ? I18n.t('mcp.updateFailed') : I18n.t('mcp.addFailed')) + ': ' + (resp.message || I18n.t('toast.unknownError')), 'error');
+                })
+                .fail(function () { showToast(I18n.t('toast.networkError'), 'error'); })
+                .always(function () { $mcpSaveBtn.prop('disabled', false).text(I18n.t('common.save')); });
+        });
     });
 
     // MCP 表单 - 删除按钮
@@ -626,30 +647,31 @@
     });
 
 
-    // MCP 检测连接
+    // MCP 检测连接：市场草稿先检查本地依赖，缺失时确认下载，再继续检测。
     $('#mcpCheckBtn').on('click', function () {
         var bodyObj = buildMcpBodyObj();
         if (!bodyObj) return;
-        var $btn = $(this);
-        var btnOriginal = $btn.html();
-        $btn.prop('disabled', true).html('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> ' + I18n.t('mcp.testing'));
-        $mcpCheckResult.hide();
+        withMcpPreparation(bodyObj, function () {
+            var $btn = $('#mcpCheckBtn');
+            var btnOriginal = $btn.html();
+            $btn.prop('disabled', true).html('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> ' + I18n.t('mcp.testing'));
+            $mcpCheckResult.hide();
 
-        $.ajax({ url: '/web/settings/mcp/servers/check', method: 'POST', data: JSON.stringify(bodyObj), contentType: 'application/json', dataType: 'json', timeout: 90000 })
-            .done(function (resp) {
-                var ok = resp.code === 200;
-                var svg = ok
-                    ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> '
-                    : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> ';
-                $mcpCheckResult.attr('class', 'mcp-check-result ' + (ok ? 'success' : 'error'))
-                    .html(svg + escapeHtml(resp.message || (ok ? I18n.t('mcp.testOk') : I18n.t('mcp.testFail'))))
-                    .css('display', 'flex');
-            })
-            .fail(function (jqXHR, textStatus) {
-                var msg = textStatus === 'timeout' ? I18n.t('mcp.testTimeout') : I18n.t('toast.networkErrorRetry');
-                $mcpCheckResult.attr('class', 'mcp-check-result error').html(msg).css('display', 'flex');
-            })
-            .always(function () { $btn.prop('disabled', false).html(btnOriginal); });
+            $.ajax({ url: '/web/settings/mcp/servers/check', method: 'POST', data: JSON.stringify(bodyObj), contentType: 'application/json', dataType: 'json', timeout: 90000 })
+                .done(function (resp) {
+                    var ok = resp.code === 200;
+                    var svg = ok
+                        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> '
+                        : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> ';
+                    $mcpCheckResult.attr('class', 'mcp-check-result ' + (ok ? 'success' : 'error'))
+                        .html(svg + escapeHtml(resp.message || (ok ? I18n.t('mcp.testOk') : I18n.t('mcp.testFail')))).css('display', 'flex');
+                })
+                .fail(function (jqXHR, textStatus) {
+                    var msg = textStatus === 'timeout' ? I18n.t('mcp.testTimeout') : I18n.t('toast.networkErrorRetry');
+                    $mcpCheckResult.attr('class', 'mcp-check-result error').html(msg).css('display', 'flex');
+                })
+                .always(function () { $btn.prop('disabled', false).html(btnOriginal); });
+        });
     });
 
     // ==================== MCP 导入（增强版） ====================

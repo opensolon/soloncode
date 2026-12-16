@@ -1491,5 +1491,6 @@
   "automation.titleRequired": "কাজের শিরোনাম লিখুন",
   "automation.editTitle": "স্বয়ংক্রিয় কাজ সম্পাদনা করুন",
   "memory.editTitle": "দীর্ঘমেয়াদি স্মৃতি সম্পাদনা করুন",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
+  "mcp.marketInstallDownloading": "Downloading MCP connector {name}…"
 }

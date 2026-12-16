@@ -1491,5 +1491,6 @@
   "automation.titleRequired": "タスク名を入力してください",
   "automation.editTitle": "自動化タスクを編集",
   "memory.editTitle": "長期記憶を編集",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector."
+  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
+  "mcp.marketInstallDownloading": "MCP コネクタ {name} をダウンロードしています…"
 }
