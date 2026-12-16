@@ -28,14 +28,21 @@ public class ManagementCardActionsWebContractTest {
         assertTrue(memoryCards.contains("management-card-footer"));
         assertTrue(memoryCards.contains("mem-row-time"));
         String automation = section(resource("js/app-automation.js"), "function rowHtml(t)", "function renderList()");
-        ordered(automation, "<span class=\"mem-row-key automation-row-title\"", "management-card-title-badges", "automation-status-dot", "automation-state", "management-card-footer", "automation-row-schedule");
-        ordered(automation, "actionBtn('auto-session'", "actionBtn('auto-trigger'", "actionBtn('auto-toggle'");
+        ordered(automation, "mem-row-key automation-row-title", "management-card-footer", "automation-row-schedule", "' + badgeHtml + '");
+        assertFalse(automation.contains("automation-status-dot"), "开关已表达状态，移除状态小圆点");
+        assertFalse(automation.contains("automation-state "), "状态不再用文字徽标");
+        // 查看对话 / 立即执行 / 编辑为图标按钮；暂停 / 恢复改用与智能体卡片一致的开关控件
+        ordered(automation, "actionBtn('auto-session'", "actionBtn('auto-trigger'", "actionBtn('auto-edit'", "toggle-switch", "class=\"auto-toggle\"");
+        String actionBtnFn = section(resource("js/app-automation.js"), "function actionBtn(", "}");
+        assertFalse(actionBtnFn.contains("<span>"), "actionBtn 仅图标，不再拼接文字 span");
+        assertFalse(automation.contains("actionBtn('auto-toggle'"), "暂停 / 恢复不再是图标按钮而是开关");
+        assertFalse(automation.contains("role=\"button\""), "整卡不再可点击进入编辑");
         assertFalse(automation.contains("aria-expanded"));
         assertFalse(automation.contains("auto-delete"));
         String memory = section(resource("js/app-memory.js"), "function rowHtml(it)", "function editorHtml(it, isNew)");
-        ordered(memory, "management-card-body", "management-card-title-row", "mem-row-key", "management-card-title-badges", "management-card-footer", "mem-row-time");
+        ordered(memory, "management-card-body", "management-card-title-row", "mem-row-key", "management-card-title-badges", "management-card-footer", "mem-row-time", "memory-edit");
         assertFalse(memory.contains("mem-caret"), "记忆卡片头部不显示多余箭头图标");
-        assertFalse(memory.contains("memory-edit"), "记忆整卡已直接进入编辑，不重复增加编辑按钮");
+        assertFalse(memory.contains("role=\"button\""), "记忆整卡不再可点击，改由编辑图标按钮触发");
         assertFalse(memory.contains("memory-del"));
     }
 
@@ -47,11 +54,15 @@ public class ManagementCardActionsWebContractTest {
         assertFalse(agents.contains("role=\"button\""), "agents must not gain whole-card navigation");
         assertFalse(agents.contains("settings-action-btn delete"));
         String mcp = section(resource("js/app-settings-mcp.js"), "function renderMcpList(list)", "// MCP 列表事件委托");
-        ordered(mcp, "management-card-title-row", "management-card-title-badges", "mcp-state-badge", "settings-inline-tag", "mounts-scope-badge", "management-card-footer", "mcp-view-btn", "mcp-edit-btn", "mcp-toggle");
+        ordered(mcp, "management-card-title-row", "management-card-title-badges", "settings-inline-tag", "mounts-scope-badge", "management-card-footer", "mcp-view-btn", "mcp-edit-btn", "mcp-toggle");
+        assertFalse(mcp.contains("role=\"button\""), "MCP 整卡不再可点击进入工具列表");
+        assertTrue(mcp.contains("class=\"settings-action-btn mcp-view-btn\"") && mcp.contains("SVG_LIST"), "工具列表为图标按钮");
         assertFalse(mcp.contains("settings-action-btn delete"));
         String mounts = section(resource("js/app-settings-mounts.js"), "function renderMountsList(list)", "function getMountType(alias)");
         ordered(mounts, "management-card-title-row", "management-card-title-badges", "mounts-scope-badge", "mounts-writeable-badge", "management-card-footer", "mounts-view-btn", "mounts-edit-btn", "mounts-toggle");
         assertTrue(mounts.contains("(isSystem ? '' : '<button type=\"button\" class=\"settings-action-btn edit mounts-edit-btn\""));
+        assertFalse(mounts.contains("role=\"button\""), "挂载整卡不再可点击进入内容列表");
+        assertTrue(mounts.contains("class=\"settings-action-btn mounts-view-btn\"") && mounts.contains("SVG_LIST"), "内容列表为图标按钮");
         assertFalse(mounts.contains("settings-action-btn delete"));
         String skills = resource("js/app-settings-skill.js");
         String installed = section(skills, "function renderInstalledPageHtml(pageNum)", "function appendLoadMoreIfNeeded()");
@@ -70,18 +81,20 @@ public class ManagementCardActionsWebContractTest {
     void navigationBoundariesAndExistingEditorBindingsRemainIntact() throws IOException {
         for (String file : new String[]{"app-settings-mcp.js", "app-settings-mounts.js"}) {
             String js = resource("js/" + file);
-            assertTrue(js.contains("if ($(e.target).closest('.management-card-footer').length) return;"));
-            assertTrue(js.contains(".on('keydown', '.management-card-body', function (e)"));
-            assertTrue(js.contains("if (e.target !== this || (e.key !== 'Enter' && e.key !== ' ')) return;"));
+            // 整卡点击与键盘委托均已移除：只留图标按钮与开关
+            assertFalse(js.contains(".on('keydown', '.management-card-body', function (e)"), file);
+            assertFalse(js.contains("if ($(e.target).closest('.management-card-footer').length) return;"), file);
         }
         String automation = resource("js/app-automation.js");
-        assertTrue(automation.contains("e.target === e.currentTarget"));
+        assertFalse(automation.contains("head.onclick"), "整卡不再绑定点击编辑，改由 .auto-edit 按钮触发");
+        assertTrue(automation.contains("row.querySelector('.auto-edit').onclick = function (e) { e.stopPropagation(); openDetail(id); }"));
         assertTrue(automation.contains("var ref = taskRef(task);"));
-        assertTrue(automation.contains("row.querySelector('.auto-toggle').onclick"));
+        assertTrue(automation.contains("var toggle = row.querySelector('.auto-toggle');"));
+        assertTrue(automation.contains("toggle.onchange = function"));
         assertTrue(automation.contains("formPanel.querySelector('.automation-row')"));
         assertTrue(automation.contains("rows=\"5\""));
         String memory = resource("js/app-memory.js");
-        assertTrue(memory.contains("e.target === e.currentTarget"));
+        assertTrue(memory.contains("root.querySelectorAll('.memory-edit')"), "记忆编辑改由图标按钮触发");
         for (String selector : new String[]{".memory-save", ".memory-cancel", ".memory-del"}) {
             assertTrue(memory.contains(selector));
         }

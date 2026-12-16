@@ -13,6 +13,9 @@
     var setScopeValue = core.setScopeValue;
     var setScopeReadonly = core.setScopeReadonly;
 
+    // 列表图标：表达“查看工具列表”，与编辑铅笔图标风格统一（仅图标，title/aria-label 承载文案）。
+    var SVG_LIST = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>';
+
     var $mcpServerList = $('#mcpServerList');
     var $mcpSaveBtn = $('#mcpSaveBtn');
     var $mcpFormTitle = $('#mcpFormTitle');
@@ -134,15 +137,15 @@
                 var toggleTitle = item.enabled !== false ? I18n.t('mcp.toggleDisable') : I18n.t('mcp.toggleEnable');
                 var viewTitle = I18n.t('mcp.toolListTitle').replace(/^\s*[-–—·:]\s*/, '').trim();
                 html += '<div class="settings-list-item management-card' + (item.enabled === false ? ' disabled' : '') + '" data-name="' + escapeAttr(name) + '">'
-                    + '<div class="management-card-body" role="button" tabindex="0" aria-label="' + escapeAttr(viewTitle + ': ' + name) + '">'
+                    + '<div class="management-card-body">'
                     + '<div class="settings-list-icon">' + escapeHtml(icon) + '</div>'
                     + '<div class="settings-list-info">'
                     + '<div class="management-card-title-row"><div class="settings-list-title">' + escapeHtml(name) + '</div><div class="management-card-title-badges">'
                     + stateHtml + '<span class="settings-inline-tag">[' + escapeHtml(type) + (item.negotiatedProtocol ? ' · ' + escapeHtml(item.negotiatedProtocol) : '') + ']</span>'
                     + '<span class="mounts-scope-badge ' + (item.scope === 'workspace' ? 'scope-workspace' : 'scope-global') + '">' + I18n.t(item.scope === 'workspace' ? 'scope.workspace' : 'scope.user') + '</span>'
                     + '</div></div><div class="settings-list-desc">' + detailHtml + stateErrorHtml + '</div>'
-                    + '</div></div><div class="management-card-footer"><div class="settings-list-actions management-card-actions">'
-                    + '<button type="button" class="settings-action-btn management-card-view mcp-view-btn" data-name="' + escapeAttr(name) + '" title="' + escapeAttr(viewTitle) + '" aria-label="' + escapeAttr(viewTitle) + '">' + escapeHtml(viewTitle) + '</button>'
+                    + '</div></div><div class="management-card-footer"><div class="management-card-meta"></div><div class="settings-list-actions management-card-actions">'
+                    + '<button type="button" class="settings-action-btn mcp-view-btn" data-name="' + escapeAttr(name) + '" title="' + escapeAttr(viewTitle) + '" aria-label="' + escapeAttr(viewTitle) + '">' + SVG_LIST + '</button>'
                     + '<button type="button" class="settings-action-btn edit mcp-edit-btn" data-name="' + escapeAttr(name) + '" title="' + escapeAttr(I18n.t('mcp.edit')) + '" aria-label="' + escapeAttr(I18n.t('mcp.edit')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'
                     + '<label class="toggle-switch" title="' + escapeAttr(toggleTitle) + '">'
                     + '<input type="checkbox" aria-label="' + escapeAttr(toggleTitle) + '" ' + (item.enabled !== false ? 'checked' : '') + ' data-name="' + escapeAttr(name) + '" class="mcp-toggle"/>'
@@ -163,19 +166,6 @@
         })
         .on('click', '.mcp-view-btn', function (e) {
             e.stopPropagation();
-            var name = $(this).attr('data-name');
-            if (name) showMcpTools(name);
-        })
-        .on('keydown', '.management-card-body', function (e) {
-            if (e.target !== this || (e.key !== 'Enter' && e.key !== ' ')) return;
-            e.preventDefault();
-            var name = $(this).closest('.settings-list-item').attr('data-name');
-            if (name) showMcpTools(name);
-        })
-        .on('click', '.settings-list-item', function (e) {
-            if ($(e.target).closest('.management-card-footer').length) return;
-            if ($(e.target).closest('.toggle-switch').length) return;
-            if ($(e.target).closest('.settings-action-btn').length) return;
             var name = $(this).attr('data-name');
             if (name) showMcpTools(name);
         })

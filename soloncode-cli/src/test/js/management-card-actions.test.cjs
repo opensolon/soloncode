@@ -80,20 +80,31 @@ const text = 'Long <description> & "quoted"';
 
 test('automation puts schedule and session/run/pause actions outside the editor target', () => {
     const context = run(fn('app-automation.js','actionBtn') + fn('app-automation.js','rowHtml'), {
-        SVG_CHAT:'<svg></svg>', SVG_RUN:'<svg></svg>', SVG_PAUSE:'<svg></svg>', SVG_PLAY:'<svg></svg>',
+        SVG_CHAT:'<svg></svg>', SVG_RUN:'<svg></svg>', SVG_EDIT:'<svg></svg>',
         displayTitle:task => task.name, scheduleText:() => 'Every 10 minutes'
     });
     for (const enabled of [true, false]) for (const automation of [true, false]) {
         const html = context.rowHtml({id:'id', name:text, prompt:text, sessionId:'session', enabled, automation});
-        const {c, body, footer, controls} = card(html, ['auto-session','auto-trigger','auto-toggle']);
-        assert.equal(body.attrs.tabindex, '0');
-        assert.equal(body.attrs['aria-expanded'], undefined);
+        const {c, body, footer, actions, controls} = card(html, ['auto-session','auto-trigger','auto-edit','auto-toggle'], 'auto-toggle');
+        // explicit edit button replaces whole-card navigation: body is not a button
+        assert.equal(body.attrs.role, undefined, 'card body is no longer clickable to edit');
+        assert.equal(body.attrs.tabindex, undefined);
         assert.equal(c.attrs['data-session'], 'session');
         one(footer, 'automation-row-schedule');
-        one(footer, 'automation-state');
         one(footer, 'automation-source');
-        assert.equal(byClass(body, 'automation-state').length, 0, 'header presents the task title, not status badges');
-        assert.equal(byClass(body, 'automation-source').length, 0);
+        // toggle-switch expresses state; the standalone status dot is removed
+        assert.equal(byClass(c, 'automation-status-dot').length, 0, 'status dot removed; toggle expresses state');
+        assert.equal(byClass(c, 'automation-state').length, 0);
+        assert.equal(byClass(body, 'automation-source').length, 0, 'source badge moves beside the schedule time');
+        // session/trigger/edit are icon-only buttons like agent cards (no text span)
+        for (const btn of [controls[0], controls[1], controls[2]]) {
+            assert.equal(all(btn, n => n.tag === 'span').length, 0, 'icon-only action button has no text span');
+            assert.ok(has(btn, 'settings-action-btn'));
+        }
+        // pause/resume uses the shared toggle-switch control
+        one(actions, 'toggle-switch');
+        assert.equal(controls.at(-1).tag, 'input');
+        assert.equal(controls.at(-1).attrs.checked !== undefined, enabled, 'toggle reflects enabled state');
         assert.equal(controls.at(-1).attrs['aria-label'], t(enabled ? 'automation.pause' : 'automation.resume'));
         assert.ok(html.includes(escape(text)));
         assert.equal(all(c, n => has(n,'auto-delete')).length, 0);
@@ -117,27 +128,31 @@ test('agents retain names/scopes, hide/edit/toggle, without whole-card navigatio
 });
 
 test('connectors keep state/errors in body and protocol/scope in footer with view/edit/toggle', () => {
-    const {html} = render('app-settings-mcp.js','renderMcpList', [[{name:text, type:'streamable', negotiatedProtocol:'v1', scope:'workspace', enabled:false, description:text, state:'failed', statusMessage:'connection error'}]], {}, '$mcpServerList');
+    const {html} = render('app-settings-mcp.js','renderMcpList', [[{name:text, type:'streamable', negotiatedProtocol:'v1', scope:'workspace', enabled:false, description:text, state:'failed', statusMessage:'connection error'}]], {SVG_LIST:'<svg></svg>'}, '$mcpServerList');
     const {c, body, footer, controls} = card(html, ['mcp-view-btn','mcp-edit-btn','mcp-toggle'], 'mcp-toggle');
-    assert.equal(body.attrs.role, 'button');
-    assert.equal(body.attrs.tabindex, '0');
+    // 整卡不再可点击：查看工具列表改由图标按钮触发
+    assert.equal(body.attrs.role, undefined, 'mcp card body is no longer clickable');
+    assert.equal(body.attrs.tabindex, undefined);
     one(body,'mcp-state-badge'); one(body,'mcp-state-error');
     one(body,'settings-inline-tag'); one(body,'mounts-scope-badge');
     assert.equal(byClass(footer,'settings-inline-tag').length, 0);
     assert.equal(byClass(footer,'mounts-scope-badge').length, 0);
     assert.equal(controls[0].attrs['data-name'], escape(text));
     assert.equal(controls[0].attrs['aria-label'], 'Tool List');
+    assert.equal(all(controls[0], n => n.tag === 'span').length, 0, 'view button is icon-only');
     assert.equal(byClass(c,'delete').length, 0);
 });
 
 test('system and user mounts preserve view shortcut and only editable mounts have edit', () => {
     for (const system of [false, true]) {
-        const {html} = render('app-settings-mounts.js','renderMountsList', [[{alias:'@docs', type:'FILES', path:text, description:text, system, writeable:true, scope:'workspace'}]], {}, '$mountsList');
+        const {html} = render('app-settings-mounts.js','renderMountsList', [[{alias:'@docs', type:'FILES', path:text, description:text, system, writeable:true, scope:'workspace'}]], {SVG_LIST:'<svg></svg>'}, '$mountsList');
         const {c, body, footer, controls} = card(html, system ? ['mounts-view-btn','mounts-toggle'] : ['mounts-view-btn','mounts-edit-btn','mounts-toggle'], 'mounts-toggle');
-        assert.equal(body.attrs.role, 'button');
-        assert.equal(body.attrs.tabindex, '0');
+        // 整卡不再可点击：查看内容改由图标按钮触发
+        assert.equal(body.attrs.role, undefined, 'mount card body is no longer clickable');
+        assert.equal(body.attrs.tabindex, undefined);
         assert.equal(c.attrs['data-alias'], '@docs');
         assert.equal(controls.at(-1).attrs['data-alias'], '@docs');
+        assert.equal(all(controls[0], n => n.tag === 'span').length, 0, 'view button is icon-only');
         one(body,'mounts-writeable-badge');
         one(body,'mounts-scope-badge');
         assert.equal(byClass(footer,'mounts-writeable-badge').length, 0);
@@ -145,17 +160,17 @@ test('system and user mounts preserve view shortcut and only editable mounts hav
     }
 });
 
-test('memory keeps its whole-card editor shortcut and does not duplicate edit/delete actions', () => {
-    const context = run(fn('app-memory.js','displayName') + fn('app-memory.js','rowHtml'));
-    const {c, body, footer, actions} = card(context.rowHtml({key:'workspace/a.md', path:text + '.md', description:text, scope:'workspace', time:'2026-01-01'}), [], undefined, false);
+test('memory card exposes an icon edit button and is no longer clickable as a whole', () => {
+    const context = run(fn('app-memory.js','displayName') + fn('app-memory.js','rowHtml'), {SVG_EDIT:'<svg></svg>'});
+    const {c, body, footer, actions, controls} = card(context.rowHtml({key:'workspace/a.md', path:text + '.md', description:text, scope:'workspace', time:'2026-01-01'}), ['memory-edit']);
     one(body,'mem-row-preview'); one(body,'mem-scope-badge'); one(body,'management-card-title-badges'); one(footer,'mem-row-time');
     assert.equal(byClass(body,'mem-caret').length, 0, 'memory card header omits the redundant caret icon');
-    assert.equal(actions, null);
-    assert.equal(body.attrs.role, 'button');
-    assert.equal(body.attrs.tabindex, '0');
+    assert.equal(body.attrs.role, undefined, 'memory card body is no longer clickable');
+    assert.equal(body.attrs.tabindex, undefined);
+    assert.equal(controls[0].attrs['data-key'], 'workspace/a.md');
+    assert.equal(all(controls[0], n => n.tag === 'span').length, 0, 'edit button is icon-only');
     assert.equal(byClass(body,'mem-row-time').length, 0);
     assert.equal(c.attrs['data-key'], 'workspace/a.md');
-    assert.equal(byClass(c,'memory-edit').length, 0);
     assert.equal(byClass(c,'memory-del').length, 0);
 });
 
@@ -204,7 +219,7 @@ test('market install/reinstall menus and append rendering retain closest-card qu
     }
     const source = read('js/app-settings-skill.js');
     assert.match(source, /var \$item = \$btn\.closest\('\.settings-list-item'\);/);
-    assert.match(source, /\$item\.find\('\.settings-list-title'\)/);
+    assert.match(source, /\$item\.find\('\.management-card-title-badges'\)/);
 });
 
 function delegates(file, start, end, listName) {
@@ -221,48 +236,43 @@ function delegates(file, start, end, listName) {
     return {handlers, calls, context};
 }
 
-test('connector and mount footer gaps never navigate; view, edit and body keyboard act exactly once', () => {
+test('connector and mount cards are no longer whole-card clickable; view/edit buttons act exactly once', () => {
     for (const mounts of [false, true]) {
         const prefix = mounts ? 'mounts' : 'mcp';
         const {handlers, calls} = delegates('app-settings-' + prefix + '.js', mounts ? '    // 池列表事件委托' : '    // MCP 列表事件委托', mounts ? '    // 池内容加载与渲染' : '    // MCP 工具列表查看', mounts ? '$mountsList' : '$mcpServerList');
-        const get = (event, selector) => handlers.find(h => h.event === event && h.selector === selector).handler;
+        const get = (event, selector) => { const h = handlers.find(h => h.event === event && h.selector === selector); return h && h.handler; };
         const item = {'data-name':'server','data-alias':'@docs'};
-        let stopped = 0, prevented = 0;
-        const event = target => ({target, key:'Enter', stopPropagation(){stopped++;}, preventDefault(){prevented++;}});
-        const click = get('click', mounts ? '.mounts-pool-item' : '.settings-list-item');
-        click.call(item,event({...item,hit:'.management-card-footer'}));
-        assert.equal(calls.length,0);
-        click.call(item,event(item));
-        assert.equal(calls.length,1);
+        let stopped = 0;
+        const event = target => ({target, key:'Enter', stopPropagation(){stopped++;}, preventDefault(){}});
+        // 整卡与键盘委托均被移除：不再有 whole-item click / body keydown 导航
+        assert.equal(get('click', mounts ? '.mounts-pool-item' : '.settings-list-item'), undefined, 'whole-card click delegate removed');
+        assert.equal(get('keydown','.management-card-body'), undefined, 'body keyboard delegate removed');
         get('click','.' + prefix + '-view-btn').call(item,event(item));
-        assert.equal(calls.length,2); assert.equal(stopped,1);
+        assert.equal(calls.length,1); assert.equal(calls[0][0],'view'); assert.equal(stopped,1);
         get('click','.settings-action-btn.edit.' + prefix + '-edit-btn').call(item,event(item));
-        assert.equal(calls.length,3); assert.equal(calls[2][0],'edit'); assert.equal(stopped,2);
-        const keyboard = get('keydown','.management-card-body');
-        keyboard.call(item,event({}));
-        assert.equal(calls.length,3,'ignore bubbled descendant keyboard events');
-        for (const key of ['Enter',' ']) keyboard.call(item,{...event(item),key});
-        assert.equal(calls.length,5); assert.equal(prevented,2);
-        keyboard.call(item,{...event(item),key:'Escape'});
-        assert.equal(calls.length,5);
+        assert.equal(calls.length,2); assert.equal(calls[1][0],'edit'); assert.equal(stopped,2);
     }
 });
 
-test('memory card keyboard/click edit stays singular; editor save/cancel/delete bindings survive', () => {
-    const head = {listeners:{},getAttribute:() => 'key',addEventListener(e,h){this.listeners[e]=h;}};
+test('memory edit button opens editor once; whole card no longer navigates; editor bindings survive', () => {
     const button = {listeners:{},getAttribute:() => 'key',addEventListener(e,h){this.listeners[e]=h;}};
     const calls = [];
-    const context = run(fn('app-memory.js','bindRows'), {openEditor:key => calls.push(key)});
-    context.bindRows({querySelectorAll:selector => selector === '.mem-row-head' ? [head] : selector === '.memory-edit' ? [button] : []});
-    head.listeners.click();
-    head.listeners.keydown({target:head,currentTarget:head,key:'Enter',preventDefault(){}});
-    head.listeners.keydown({target:{},currentTarget:head,key:' ',preventDefault(){assert.fail('bubbled key should be ignored');}});
     let stopped = 0;
-    assert.deepEqual(calls,['key','key']);
-    for (const selector of ['.memory-save','.memory-cancel','.memory-del']) assert.ok(fn('app-memory.js','bindRows').includes(selector));
+    const context = run(fn('app-memory.js','bindRows'), {openEditor:key => calls.push(key)});
+    context.bindRows({querySelectorAll:selector => selector === '.memory-edit' ? [button] : []});
+    button.listeners.click({stopPropagation(){stopped++;}});
+    assert.deepEqual(calls,['key']); assert.equal(stopped,1);
+    const bind = fn('app-memory.js','bindRows');
+    assert.doesNotMatch(bind,/mem-row-head/,'whole-card head navigation removed');
+    for (const selector of ['.memory-save','.memory-cancel','.memory-del']) assert.ok(bind.includes(selector));
     const automation = fn('app-automation.js','renderList');
-    assert.match(automation,/e\.target === e\.currentTarget/);
-    for (const selector of ['.auto-toggle','.auto-trigger','.auto-session']) assert.ok(automation.includes("row.querySelector('" + selector + "').onclick"));
+    // 整卡不再点击进入编辑：由显式 .auto-edit 按钮触发 openDetail
+    assert.doesNotMatch(automation,/head\.onclick/);
+    for (const selector of ['.auto-trigger','.auto-session','.auto-edit']) assert.ok(automation.includes("row.querySelector('" + selector + "').onclick"));
+    assert.match(automation,/row\.querySelector\('\.auto-edit'\)\.onclick = function \(e\) \{ e\.stopPropagation\(\); openDetail\(id\); \}/);
+    // 暂停 / 恢复开关：通过 change 触发切换，并阻止冒泡以免误开编辑
+    assert.match(automation,/var toggle = row\.querySelector\('\.auto-toggle'\);/);
+    assert.match(automation,/toggle\.onchange = function/);
     assert.match(automation,/taskRef\(task\)/);
     assert.match(automation,/e\.stopPropagation\(\); api\('POST', '\/web\/tasks\/toggle', ref\)/);
 });

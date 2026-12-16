@@ -544,12 +544,12 @@
     // 点击行内其它区域关闭所有下拉
     function closeAllSels(row) { row.querySelectorAll('.auto-select.open').forEach(clearPopBox); }
     // 底部操作栏：可见文案与无障碍名称均复用现有翻译。
-    var SVG_PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
-    var SVG_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>';
     var SVG_RUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
     var SVG_CHAT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+    var SVG_EDIT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+    // 图标按钮与智能体卡片一致：仅图标，title/aria-label 承载文案。
     function actionBtn(cls, title, svg) {
-        return '<button class="' + cls + '" type="button" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + svg + '<span>' + esc(title) + '</span></button>';
+        return '<button class="settings-action-btn ' + cls + '" type="button" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + svg + '</button>';
     }
     function isAutomationTask(t) { return t && t.automation !== false; }
     function taskRef(t) {
@@ -558,23 +558,24 @@
             : {type: 'SESSION_LOOP', id: t.taskId || t.id, sessionId: t.sessionId};
     }
     function rowHtml(t) {
-        var state = t.running ? I18n.t('automation.status.running') : (t.enabled ? I18n.t('automation.status.enabled') : I18n.t('automation.status.paused'));
-        var stateClass = t.running ? 'running' : (t.enabled ? 'enabled' : 'paused');
         // 会话任务（会话内 /loop 或循环表单创建）与自动任务同页展示，用来源徽标区分
         var isAuto = t.automation !== false;
         var badgeHtml = '<span class="automation-source' + (isAuto ? '' : ' session') + '">' + (isAuto ? I18n.t('automation.source.auto') : I18n.t('automation.source.session')) + '</span>';
         var title = displayTitle(t);
         var description = t.name && t.prompt ? '<div class="automation-row-description">' + esc(t.prompt) + '</div>' : '';
+        var toggleTitle = t.enabled ? I18n.t('automation.pause') : I18n.t('automation.resume');
         var actions = '<div class="automation-row-actions management-card-actions">' +
             actionBtn('auto-session', I18n.t('automation.viewSession'), SVG_CHAT) +
             actionBtn('auto-trigger', I18n.t('automation.trigger'), SVG_RUN) +
-            actionBtn('auto-toggle', t.enabled ? I18n.t('automation.pause') : I18n.t('automation.resume'), t.enabled ? SVG_PAUSE : SVG_PLAY) +
+            actionBtn('auto-edit', I18n.t('automation.editTitle'), SVG_EDIT) +
+            '<label class="toggle-switch" title="' + esc(toggleTitle) + '">' +
+            '<input type="checkbox" class="auto-toggle" aria-label="' + esc(toggleTitle) + '" ' + (t.enabled ? 'checked' : '') + '/>' +
+            '<span class="toggle-slider"></span></label>' +
             '</div>';
         return '<div class="mem-row automation-row management-card" data-id="' + esc(t.id) + '" data-session="' + esc(t.sessionId || '') + '">' +
-            '<div class="mem-row-head automation-row-head management-card-body" role="button" tabindex="0" aria-label="' + esc(I18n.t('automation.editTitle') + ': ' + title) + '">' +
-            '<div class="management-card-title-row"><span class="mem-row-key automation-row-title" title="' + esc(t.prompt || title) + '">' + esc(title) + '</span>' +
-            '<div class="management-card-title-badges"><span class="automation-status-dot ' + stateClass + '"></span><span class="automation-state ' + stateClass + '">' + state + '</span>' + badgeHtml + '</div></div>' + description +
-            '</div><div class="automation-card-footer management-card-footer"><div class="management-card-meta automation-card-meta"><span class="automation-card-schedule-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="automation-row-schedule">' + esc(scheduleText(t)) + '</span></div>' + actions + '</div></div>';
+            '<div class="mem-row-head automation-row-head management-card-body">' +
+            '<div class="management-card-title-row"><span class="mem-row-key automation-row-title" title="' + esc(t.prompt || title) + '">' + esc(title) + '</span></div>' + description +
+            '</div><div class="automation-card-footer management-card-footer"><div class="management-card-meta automation-card-meta"><span class="automation-card-schedule-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="automation-row-schedule">' + esc(scheduleText(t)) + '</span>' + badgeHtml + '</div>' + actions + '</div></div>';
     }
     function renderList() {
         var box = document.getElementById('autoList'); if (!box) return;
@@ -585,12 +586,12 @@
         box.querySelectorAll('.automation-row').forEach(function (row) {
             var id = row.getAttribute('data-id');
             var task = tasks.find(function (x) { return String(x.id) === id; }) || {};
-            var head = row.querySelector('.automation-row-head');
-            head.onclick = function () { openDetail(id); };
-            head.onkeydown = function (e) { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetail(id); } };
             var ref = taskRef(task);
-            row.querySelector('.auto-toggle').onclick = function (e) { e.stopPropagation(); api('POST', '/web/tasks/toggle', ref).then(load).catch(fail); };
+            var toggle = row.querySelector('.auto-toggle');
+            toggle.onclick = function (e) { e.stopPropagation(); };
+            toggle.onchange = function (e) { e.stopPropagation(); api('POST', '/web/tasks/toggle', ref).then(load).catch(fail); };
             row.querySelector('.auto-trigger').onclick = function (e) { e.stopPropagation(); api('POST', '/web/tasks/trigger', ref).then(function () { toast(I18n.t('automation.triggered')); load(); }).catch(fail); };
+            row.querySelector('.auto-edit').onclick = function (e) { e.stopPropagation(); openDetail(id); };
             row.querySelector('.auto-session').onclick = function (e) { e.stopPropagation(); showSession(row.getAttribute('data-session') || ''); };
         });
         if (detailId == null) box.style.display = '';

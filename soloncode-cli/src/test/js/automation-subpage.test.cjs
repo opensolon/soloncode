@@ -22,7 +22,9 @@ test('automation list rows navigate to a separate module detail page, never inli
   assert.match(rowHtml, /automation-row-head/);
 
   const list = section('    function renderList()', '    function openDetail(id)');
-  assert.match(list, /head\.onclick\s*=\s*function \(\) \{ openDetail\(id\); \}/);
+  // 整卡不再点击进入编辑，改由显式 .auto-edit 图标按钮触发 openDetail
+  assert.doesNotMatch(list, /head\.onclick/);
+  assert.match(list, /\.auto-edit'\)\.onclick = function \(e\) \{ e\.stopPropagation\(\); openDetail\(id\); \}/);
   assert.match(list, /\.auto-toggle/);
   assert.match(list, /\.auto-trigger/);
   assert.match(list, /\.auto-session/);
@@ -61,8 +63,7 @@ test('save/delete return to the list and stale detail callbacks cannot mutate a 
 
 test('existing automation features and reusable locale keys remain available', () => {
   for (const feature of [
-    'automation.status.running', 'automation.status.enabled', 'automation.status.paused',
-    'automation.viewSession', 'automation.trigger', 'automation.pause', 'automation.resume',
+    'automation.viewSession', 'automation.trigger', 'automation.pause', 'automation.resume', 'automation.editTitle',
     'common.save', 'common.cancel', 'auto-schedule-select', 'auto-prompt',
     "bindSel(row, 'agent'", "bindSel(row, 'model'", "bindMulti(row, 'skills'", "bindMulti(row, 'mcps'",
     '/web/tasks/toggle', '/web/tasks/trigger', '/web/tasks/list?type=AUTOMATION'

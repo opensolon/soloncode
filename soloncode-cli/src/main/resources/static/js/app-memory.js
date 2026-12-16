@@ -36,6 +36,8 @@
 
     var SVG_REFRESH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>';
     var SVG_WARN = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    // 编辑铅笔图标：与智能体 / MCP / 挂载卡片的编辑按钮一致。
+    var SVG_EDIT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
 
     function escapeHtml(s) {
         if (s == null) return '';
@@ -291,11 +293,13 @@
         var scopeLabel = I18n.t(it.scope === 'user' ? 'scope.user' : 'scope.workspace');
         var scopeCls = it.scope === 'user' ? 'mem-scope-global' : 'mem-scope-workspace';
         var summary = String(it.description || '').trim();
-        return '<div class="mem-row management-card" data-key="' + dataKey + '"><div class="mem-row-head management-card-body" data-key="' + dataKey + '" role="button" tabindex="0" aria-label="' + escapeHtml(I18n.t('memory.editTitle') + ': ' + displayName(it.path)) + '">' +
+        var editTitle = I18n.t('memory.editTitle');
+        return '<div class="mem-row management-card" data-key="' + dataKey + '"><div class="mem-row-head management-card-body" data-key="' + dataKey + '">' +
             '<div class="management-card-title-row"><span class="mem-row-key" title="' + escapeHtml(it.path) + '">' + keyText + '</span>' +
             '<div class="management-card-title-badges"><span class="mem-scope-badge ' + scopeCls + '">' + scopeLabel + '</span></div></div>' +
             (summary ? '<div class="mem-row-preview">' + escapeHtml(summary) + '</div>' : '') +
-            '</div><div class="management-card-footer"><div class="management-card-meta"><span class="mem-row-time">' + escapeHtml(it.time || '') + '</span></div></div></div>';
+            '</div><div class="management-card-footer"><div class="management-card-meta"><span class="mem-row-time">' + escapeHtml(it.time || '') + '</span></div>' +
+            '<div class="settings-list-actions management-card-actions"><button type="button" class="settings-action-btn memory-edit" data-key="' + dataKey + '" title="' + escapeHtml(editTitle) + '" aria-label="' + escapeHtml(editTitle) + '">' + SVG_EDIT + '</button></div></div></div>';
     }
 
     // ---- 二级页编辑表单（文件名 + 作用域 + 正文；frontmatter 元信息不显示，由后端保留或生成）----
@@ -336,10 +340,9 @@
 
     // ---- 绑定列表导航与详情表单事件 ----
     function bindRows(root) {
-        Array.prototype.forEach.call(root.querySelectorAll('.mem-row-head'), function (head) {
-            function open() { openEditor(head.getAttribute('data-key')); }
-            head.addEventListener('click', open);
-            head.addEventListener('keydown', function (e) { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } });
+        // 整卡不再点击进入编辑，改由显式 .memory-edit 图标按钮触发
+        Array.prototype.forEach.call(root.querySelectorAll('.memory-edit'), function (btn) {
+            btn.addEventListener('click', function (e) { e.stopPropagation(); openEditor(btn.getAttribute('data-key')); });
         });
         Array.prototype.forEach.call(root.querySelectorAll('.mem-row.open'), function (row) {
             var saveBtn = row.querySelector('.memory-save');

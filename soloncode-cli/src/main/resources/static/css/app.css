@@ -4154,7 +4154,7 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .management-card > .management-card-body { flex: 1 0 auto; min-width: 0; display: flex; align-items: flex-start; gap: 12px; box-sizing: border-box; }
 .management-card-title-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 10px; min-width: 0; }
 .management-card-title-row > :first-child { flex: 1 1 140px; min-width: 0; }
-.management-card-title-badges { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 6px; min-width: 0; margin-left: auto; }
+.management-card-title-badges { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 6px; min-width: 0; min-height: 1.5em; margin-left: auto; }
 .management-card-title-badges > * { flex: 0 0 auto; margin: 0; vertical-align: baseline; }
 .management-card > .management-card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color); cursor: default; }
 .management-card .management-card-meta { display: flex; flex: 1 1 110px; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; color: var(--text-secondary); font-size: var(--fs-xs); overflow-wrap: anywhere; }
@@ -4178,26 +4178,19 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .automation-subtitle { margin-top: 5px; color: var(--text-secondary); font-size: var(--fs-sm); }
 .automation-list > .automation-row { display: flex; flex-direction: column; min-width: 0; min-height: 190px; margin: 0; overflow: hidden; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-input-box); box-shadow: 0 2px 10px rgba(0, 0, 0, .035); transition: border-color .18s ease, box-shadow .18s ease; }
 .automation-list > .automation-row:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border-color)); box-shadow: var(--shadow); }
-.automation-row > .automation-row-head { position: relative; flex: 1 0 auto; display: flex; box-sizing: border-box; flex-direction: column; align-items: stretch; gap: 12px; padding: 20px 22px 16px; cursor: pointer; user-select: none; }
-.automation-row > .automation-row-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 15px; }
+.automation-row > .automation-row-head { position: relative; flex: 1 0 auto; display: flex; box-sizing: border-box; flex-direction: column; align-items: stretch; gap: 12px; padding: 20px 22px 16px; }
 .automation-card-top { min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .automation-row-title { display: -webkit-box; min-width: 0; overflow: hidden; color: var(--text-primary); font-size: var(--fs-lg); font-weight: 600; line-height: 1.45; text-overflow: ellipsis; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .automation-row-description { display: -webkit-box; min-width: 0; overflow: hidden; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .automation-row > .automation-card-footer { margin: auto 22px 16px; }
 .automation-card-meta { gap: 6px 8px; }
 .automation-card-meta .automation-row-schedule { flex: 0 1 auto; }
-.automation-card-meta .automation-state, .automation-card-meta .automation-source { white-space: nowrap; }
+.automation-card-meta .automation-source { white-space: nowrap; }
 .automation-card-schedule-icon { display: inline-flex; flex: 0 0 auto; color: var(--text-tertiary); }
 .automation-row-schedule { min-width: 0; color: var(--text-secondary); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 /* 来源徽标：区分自动任务（专用会话）与会话内创建的循环任务 */
 .automation-source { color: var(--accent); font-size: var(--fs-xs); padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); flex-shrink: 0; }
 .automation-source.session { color: var(--text-secondary); background: var(--bg-hover); }
-.automation-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-tertiary); flex-shrink: 0; }
-.automation-status-dot.enabled { background: var(--accent); }
-.automation-status-dot.running { background: #f59e0b; }
-.automation-state { color: var(--text-secondary); font-size: var(--fs-xs); padding: 3px 8px; border-radius: 999px; background: var(--bg-hover); flex-shrink: 0; }
-.automation-state.enabled { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.automation-state.running { color: #d97706; background: color-mix(in srgb, #f59e0b 12%, transparent); }
 .automation-row-actions button { justify-content: center; gap: 6px; background: transparent; border: 1px solid transparent; cursor: pointer; color: var(--text-secondary); border-radius: 8px; transition: background .12s, color .12s, border-color .12s; display: inline-flex; align-items: center; }
 .automation-row-actions button:hover, .automation-row-actions button:focus-visible { background: var(--bg-hover); border-color: var(--border-color); color: var(--text-primary); }
 /* 展开表单时按钮隐藏，避免与表单底部操作重复 */

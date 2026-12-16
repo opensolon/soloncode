@@ -13,6 +13,9 @@
     var setScopeValue = core.setScopeValue;
     var setScopeReadonly = core.setScopeReadonly;
 
+    // 列表图标：表达“查看挂载内容”，与编辑铅笔图标风格统一。
+    var SVG_LIST = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>';
+
     var $mountsList = $('#mountsList');
     var $mountsListView = $('#mountsListView');
     var $mountsFormView = $('#mountsFormView');
@@ -127,7 +130,7 @@
                 var toggleTitle = item.enabled !== false ? I18n.t('mounts.toggle.disable') : I18n.t('mounts.toggle.enable');
                 var viewTitle = I18n.t('mounts.contentListTitle');
                 html += '<div class="settings-list-item mounts-pool-item management-card' + (isSystem ? ' mounts-system' : '') + (item.enabled === false ? ' disabled' : '') + '" data-alias="' + escapeAttr(alias) + '">'
-                    + '<div class="management-card-body" role="button" tabindex="0" aria-label="' + escapeAttr(viewTitle + ': ' + alias) + '">'
+                    + '<div class="management-card-body">'
                     + '<div class="settings-list-icon">' + escapeHtml(iconText) + '</div>'
                     + '<div class="settings-list-info">'
                     + '<div class="management-card-title-row"><div class="settings-list-title">' + escapeHtml(alias) + '</div><div class="management-card-title-badges">'
@@ -140,7 +143,7 @@
                     + '</div></div><div class="management-card-footer"><div class="management-card-meta">'
                     + '<span>' + escapeHtml(item.type || 'SKILLS') + '</span>'
                     + '</div><div class="settings-list-actions management-card-actions">'
-                    + '<button type="button" class="settings-action-btn management-card-view mounts-view-btn" data-alias="' + escapeAttr(alias) + '" title="' + escapeAttr(viewTitle) + '" aria-label="' + escapeAttr(viewTitle) + '">' + escapeHtml(viewTitle) + '</button>'
+                    + '<button type="button" class="settings-action-btn mounts-view-btn" data-alias="' + escapeAttr(alias) + '" title="' + escapeAttr(viewTitle) + '" aria-label="' + escapeAttr(viewTitle) + '">' + SVG_LIST + '</button>'
                     + (isSystem ? '' : '<button type="button" class="settings-action-btn edit mounts-edit-btn" data-alias="' + escapeAttr(alias) + '" title="' + escapeAttr(I18n.t('mounts.edit')) + '" aria-label="' + escapeAttr(I18n.t('mounts.edit')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>')
                     + '<label class="toggle-switch" title="' + escapeAttr(toggleTitle) + '">'
                     + '<input type="checkbox" aria-label="' + escapeAttr(toggleTitle) + '" ' + (item.enabled !== false ? 'checked' : '') + ' data-alias="' + escapeAttr(alias) + '" class="mounts-toggle"/> '
@@ -201,19 +204,6 @@
         })
         .on('click', '.mounts-view-btn', function (e) {
             e.stopPropagation();
-            var alias = $(this).attr('data-alias');
-            loadMountsContent(alias, getMountType(alias));
-        })
-        .on('keydown', '.management-card-body', function (e) {
-            if (e.target !== this || (e.key !== 'Enter' && e.key !== ' ')) return;
-            e.preventDefault();
-            var alias = $(this).closest('.mounts-pool-item').attr('data-alias');
-            loadMountsContent(alias, getMountType(alias));
-        })
-        .on('click', '.mounts-pool-item', function (e) {
-            if ($(e.target).closest('.management-card-footer').length) return;
-            if ($(e.target).closest('.toggle-switch').length) return;
-            if ($(e.target).closest('.settings-action-btn').length) return;
             var alias = $(this).attr('data-alias');
             loadMountsContent(alias, getMountType(alias));
         })

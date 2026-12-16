@@ -69,9 +69,10 @@ public class MemoryPanelWebContractTest {
     @Test
     void keepsOriginalListStyleWithSearchAndIndexNotice() throws IOException {
         String memory = resourceText("/static/js/app-memory.js");
-        // 一级列表保持单栏：行 = 箭头 + 名称 + 作用域徽标 + 时间（不显示描述、不分组）
+        // 一级列表保持单栏：行 = 名称 + 作用域徽标（标题右侧）+ 时间（不显示描述、不分组）
         assertTrue(memory.contains("<span class=\"mem-scope-badge ' + scopeCls + '\">"));
-        assertTrue(memory.contains("it.scope === 'user' ? '' : I18n.t('memory.scopeWorkspace')"));
+        assertTrue(memory.contains("I18n.t(it.scope === 'user' ? 'scope.user' : 'scope.workspace')"));
+        assertFalse(memory.contains("mem-caret"), "记忆卡片头部不显示多余箭头图标");
         assertFalse(memory.contains("mem-row-desc") || memory.contains("mem-group"));
         // 新建、整理、清空使用独立管理节点，绝不再依附文件详情 header。
         assertTrue(memory.contains("getElementById('managementMemoryNew')"));
