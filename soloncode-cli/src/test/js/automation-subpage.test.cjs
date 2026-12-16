@@ -63,7 +63,7 @@ test('existing automation features and reusable locale keys remain available', (
   for (const feature of [
     'automation.status.running', 'automation.status.enabled', 'automation.status.paused',
     'automation.viewSession', 'automation.trigger', 'automation.pause', 'automation.resume',
-    'automation.saveTask', 'common.cancel', 'auto-schedule-select', 'auto-prompt',
+    'common.save', 'common.cancel', 'auto-schedule-select', 'auto-prompt',
     "bindSel(row, 'agent'", "bindSel(row, 'model'", "bindMulti(row, 'skills'", "bindMulti(row, 'mcps'",
     '/web/tasks/toggle', '/web/tasks/trigger', '/web/tasks/list?type=AUTOMATION'
   ]) assert.ok(source.includes(feature), 'missing preserved automation feature: ' + feature);

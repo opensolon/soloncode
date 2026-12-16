@@ -2482,6 +2482,19 @@ select[disabled] {
 #mountsList > .mounts-pool-item .settings-list-desc:last-child { font-family: var(--font-mono, monospace); font-size: var(--fs-2xs); }
 #mountsList > .mounts-skills-count, #mountsList > .mcp-empty-state { grid-column: 1 / -1; }
 
+/* Scope and state tags align in the trailing title area across management-card types. */
+.management-card-title-row { width: 100%; }
+.management-card-title-row .settings-list-title { flex: 1 1 140px; }
+.management-card-title-badges .mounts-scope-badge.scope-global { background: rgba(99,102,241,0.1); color: #6366f1; }
+.management-card-title-badges .mcp-state-badge { margin-left: 0; }
+/* Opt-in body/footer layout, without changing any grid or unrelated settings list. */
+:is(#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList) > .management-card { flex-direction: column; align-items: stretch; gap: 12px; }
+:is(#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList) > .management-card > .management-card-body { width: 100%; }
+:is(#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList) .management-card-footer .management-card-actions { align-self: center; }
+#skillsList .management-card-footer .skill-item-meta { margin-top: 0; }
+#skillsList > .management-card .settings-list-title { white-space: normal; flex-wrap: wrap; overflow-wrap: anywhere; }
+.management-card .management-card-view { width: auto; }
+
 @media (max-width: 700px) {
     #agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }

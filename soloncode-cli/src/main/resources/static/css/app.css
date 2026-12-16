@@ -3936,6 +3936,7 @@ pre:hover .code-copy-btn { opacity: 1; }
     /* ---- scope 徽标 ---- */
     .mem-scope-badge { font-size: var(--fs-2xs); padding: 1px 6px; border-radius: 3px; margin-left: 6px; vertical-align: middle; flex-shrink: 0; }
     .mem-scope-badge.mem-scope-workspace { background: rgba(245,158,11,0.1); color: #f59e0b; }
+    .mem-scope-badge.mem-scope-global { background: rgba(99,102,241,0.1); color: #6366f1; }
     .mem-scope-badge-static { font-size: var(--fs-base); padding: 2px 10px; border-radius: 4px; display: inline-block; }
     .mem-scope-badge-static.mem-scope-user { background: rgba(99,102,241,0.1); color: #6366f1; }
     .mem-scope-badge-static.mem-scope-workspace { background: rgba(245,158,11,0.1); color: #f59e0b; }
@@ -4148,6 +4149,24 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .module-detail-body > * { width: 100%; }
 .module-detail-body .mem-row-body { padding: 0; }
 .module-detail-body .mem-form { padding-top: 0; }
+/* Shared only by management list cards; editors and other settings lists opt out. */
+.management-card { display: flex; flex-direction: column; }
+.management-card > .management-card-body { flex: 1 0 auto; min-width: 0; display: flex; align-items: flex-start; gap: 12px; box-sizing: border-box; }
+.management-card-title-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 10px; min-width: 0; }
+.management-card-title-row > :first-child { flex: 1 1 140px; min-width: 0; }
+.management-card-title-badges { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 6px; min-width: 0; margin-left: auto; }
+.management-card-title-badges > * { flex: 0 0 auto; margin: 0; vertical-align: baseline; }
+.management-card > .management-card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color); cursor: default; }
+.management-card .management-card-meta { display: flex; flex: 1 1 110px; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; color: var(--text-secondary); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.management-card .management-card-meta > * { min-width: 0; max-width: 100%; }
+.management-card .management-card-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 100%; margin-left: auto; }
+.management-card .management-card-actions > button, .management-card .management-card-actions .skill-install-btn { width: auto; min-width: 32px; min-height: 32px; height: auto; box-sizing: border-box; padding: 6px; font: inherit; font-size: var(--fs-xs); white-space: normal; overflow-wrap: anywhere; }
+.management-card .management-card-actions > .toggle-switch { flex: 0 0 auto; }
+.management-card .management-card-actions svg { flex-shrink: 0; }
+.management-card .management-card-body:focus-visible, .management-card .management-card-footer button:focus-visible, .management-card .toggle-switch input:focus-visible + .toggle-slider { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Management card hover is conveyed by the card border/shadow, like agent cards; don't tint the inner clickable body. */
+.automation-list .automation-row > .automation-row-head:hover,
+#memoryModuleShell .memory-list > .mem-row > .mem-row-head:hover { background: transparent; }
 /* ===== 自动化任务：WorkBuddy 风格的计划卡片 ===== */
 .automation-page { color: var(--text-primary); white-space: normal; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-md); }
 .automation-list { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; padding: 8px 16px 24px; }
@@ -4157,18 +4176,19 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .viewer-file-meta { min-width: 0; color: var(--text-secondary); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .automation-title { margin: 0; font-size: var(--fs-xl); font-weight: 600; }
 .automation-subtitle { margin-top: 5px; color: var(--text-secondary); font-size: var(--fs-sm); }
-.automation-list > .automation-row { min-width: 0; min-height: 190px; margin: 0; overflow: hidden; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-input-box); box-shadow: 0 2px 10px rgba(0, 0, 0, .035); transition: border-color .18s ease, box-shadow .18s ease; }
+.automation-list > .automation-row { display: flex; flex-direction: column; min-width: 0; min-height: 190px; margin: 0; overflow: hidden; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-input-box); box-shadow: 0 2px 10px rgba(0, 0, 0, .035); transition: border-color .18s ease, box-shadow .18s ease; }
 .automation-list > .automation-row:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border-color)); box-shadow: var(--shadow); }
-.automation-row-head { position: relative; display: flex; min-height: 190px; box-sizing: border-box; flex-direction: column; align-items: stretch; gap: 12px; padding: 20px 22px 16px; cursor: pointer; user-select: none; }
-.automation-row-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 15px; }
-.automation-card-top { min-height: 28px; display: flex; align-items: center; gap: 8px; }
+.automation-row > .automation-row-head { position: relative; flex: 1 0 auto; display: flex; box-sizing: border-box; flex-direction: column; align-items: stretch; gap: 12px; padding: 20px 22px 16px; cursor: pointer; user-select: none; }
+.automation-row > .automation-row-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 15px; }
+.automation-card-top { min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .automation-row-title { display: -webkit-box; min-width: 0; overflow: hidden; color: var(--text-primary); font-size: var(--fs-lg); font-weight: 600; line-height: 1.45; text-overflow: ellipsis; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .automation-row-description { display: -webkit-box; min-width: 0; overflow: hidden; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.automation-card-footer { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color); color: var(--text-secondary); }
+.automation-row > .automation-card-footer { margin: auto 22px 16px; }
+.automation-card-meta { gap: 6px 8px; }
+.automation-card-meta .automation-row-schedule { flex: 0 1 auto; }
+.automation-card-meta .automation-state, .automation-card-meta .automation-source { white-space: nowrap; }
 .automation-card-schedule-icon { display: inline-flex; flex: 0 0 auto; color: var(--text-tertiary); }
-.automation-row-schedule { min-width: 0; overflow: hidden; color: var(--text-secondary); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
-.automation-card-open-hint { margin-left: auto; color: var(--text-tertiary); font-size: var(--fs-xs); opacity: 0; transition: opacity .15s ease; }
-.automation-list > .automation-row:hover .automation-card-open-hint, .automation-row-head:focus-visible .automation-card-open-hint { opacity: 1; }
+.automation-row-schedule { min-width: 0; color: var(--text-secondary); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 /* 来源徽标：区分自动任务（专用会话）与会话内创建的循环任务 */
 .automation-source { color: var(--accent); font-size: var(--fs-xs); padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); flex-shrink: 0; }
 .automation-source.session { color: var(--text-secondary); background: var(--bg-hover); }
@@ -4178,9 +4198,8 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .automation-state { color: var(--text-secondary); font-size: var(--fs-xs); padding: 3px 8px; border-radius: 999px; background: var(--bg-hover); flex-shrink: 0; }
 .automation-state.enabled { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .automation-state.running { color: #d97706; background: color-mix(in srgb, #f59e0b 12%, transparent); }
-.automation-row-actions { margin-left: auto; display: flex; gap: 3px; flex-shrink: 0; }
-.automation-row-actions button { width: 30px; height: 30px; justify-content: center; background: transparent; border: 1px solid transparent; cursor: pointer; color: var(--text-secondary); padding: 0; border-radius: 8px; transition: background .12s, color .12s, border-color .12s; display: inline-flex; align-items: center; }
-.automation-row-actions button:hover, .automation-row-actions button:focus-visible { background: var(--bg-hover); border-color: var(--border-color); color: var(--text-primary); outline: none; }
+.automation-row-actions button { justify-content: center; gap: 6px; background: transparent; border: 1px solid transparent; cursor: pointer; color: var(--text-secondary); border-radius: 8px; transition: background .12s, color .12s, border-color .12s; display: inline-flex; align-items: center; }
+.automation-row-actions button:hover, .automation-row-actions button:focus-visible { background: var(--bg-hover); border-color: var(--border-color); color: var(--text-primary); }
 /* 展开表单时按钮隐藏，避免与表单底部操作重复 */
 .automation-row.open .automation-row-actions { display: none; }
 .automation-form { gap: 16px; }
@@ -4281,22 +4300,21 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
     .memory-panel.module-page .mem-scope-badge { margin-left: 0; }
     .automation-toolbar { align-items: flex-start; }
     .automation-page .automation-list { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 10px 20px; }
-    .automation-list > .automation-row, .automation-row-head { min-height: 176px; }
-    .automation-row-head { padding: 16px; gap: 10px; }
-    .automation-row-actions { gap: 0; }
-    .automation-row-actions button { width: 32px; height: 32px; }
-    .automation-card-open-hint { display: none; }
+    .automation-list > .automation-row { min-height: 176px; }
+    .automation-row > .automation-row-head { padding: 16px; gap: 10px; }
+    .automation-row > .automation-card-footer { margin: auto 16px 16px; }
 }
 
 /* 长记忆索引使用信息更完整的大卡片，编辑器仍保持原有单栏布局 */
 #memoryModuleShell .memory-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); align-content: start; align-items: stretch; gap: 14px; padding: 8px 0 24px; }
 #memoryModuleShell .memory-list > .mem-row { min-width: 0; min-height: 156px; margin: 0; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-input-box); transition: border-color .15s, box-shadow .15s; }
 #memoryModuleShell .memory-list > .mem-row:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border-color)); box-shadow: var(--shadow); }
-#memoryModuleShell .memory-list > .mem-row > .mem-row-head { box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-height: 154px; padding: 16px; border-radius: 13px; }
+#memoryModuleShell .memory-list > .mem-row > .mem-row-head { flex: 1; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; border-radius: 13px; }
+#memoryModuleShell .memory-list > .mem-row > .management-card-footer { margin: auto 16px 16px; }
 #memoryModuleShell .memory-list .mem-row-top { display: flex; align-items: center; min-width: 0; gap: 8px; }
 #memoryModuleShell .memory-list .mem-row-key { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 #memoryModuleShell .memory-list .mem-row-preview { display: -webkit-box; overflow: hidden; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.6; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-#memoryModuleShell .memory-list .mem-row-time { margin-top: auto; color: var(--text-tertiary); font-size: var(--fs-xs); }
+#memoryModuleShell .memory-list .mem-row-time { margin: 0; white-space: normal; overflow-wrap: anywhere; color: var(--text-tertiary); font-size: var(--fs-xs); }
 #memoryModuleShell .memory-list > .mem-row > .mem-row-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 #memoryModuleShell .memory-list > .panel-list-empty { grid-column: 1 / -1; }
 

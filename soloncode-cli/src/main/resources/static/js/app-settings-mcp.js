@@ -131,18 +131,24 @@
                     ? '<div class="mcp-state-error">' + escapeHtml(item.statusMessage) + '</div>'
                     : '';
 
-                html += '<div class="settings-list-item' + (item.enabled === false ? ' disabled' : '') + '" data-name="' + escapeAttr(name) + '">'
+                var toggleTitle = item.enabled !== false ? I18n.t('mcp.toggleDisable') : I18n.t('mcp.toggleEnable');
+                var viewTitle = I18n.t('mcp.toolListTitle').replace(/^\s*[-–—·:]\s*/, '').trim();
+                html += '<div class="settings-list-item management-card' + (item.enabled === false ? ' disabled' : '') + '" data-name="' + escapeAttr(name) + '">'
+                    + '<div class="management-card-body" role="button" tabindex="0" aria-label="' + escapeAttr(viewTitle + ': ' + name) + '">'
                     + '<div class="settings-list-icon">' + escapeHtml(icon) + '</div>'
                     + '<div class="settings-list-info">'
-                    + '<div class="settings-list-title">' + escapeHtml(name) + ' <span class="settings-inline-tag">[' + escapeHtml(type) + (item.negotiatedProtocol ? ' · ' + escapeHtml(item.negotiatedProtocol) : '') + ']</span>' + (item.scope === 'workspace' ? ' <span class="mounts-scope-badge scope-workspace">' + I18n.t('mcp.scope.workspace') + '</span>' : '') + stateHtml + '</div>'
-                    + '<div class="settings-list-desc">' + detailHtml + stateErrorHtml + '</div>'
-                    + '</div><div class="settings-list-actions">'
-                    + '<button class="settings-action-btn edit mcp-edit-btn" data-name="' + escapeAttr(name) + '" title="' + I18n.t('mcp.edit') + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'
-                    + '<label class="toggle-switch" title="' + ((item.enabled !== false) ? I18n.t('mcp.toggleDisable') : I18n.t('mcp.toggleEnable')) + '">'
-                    + '<input type="checkbox" ' + (item.enabled !== false ? 'checked' : '') + ' data-name="' + escapeAttr(name) + '" class="mcp-toggle"/>'
+                    + '<div class="management-card-title-row"><div class="settings-list-title">' + escapeHtml(name) + '</div><div class="management-card-title-badges">'
+                    + stateHtml + '<span class="settings-inline-tag">[' + escapeHtml(type) + (item.negotiatedProtocol ? ' · ' + escapeHtml(item.negotiatedProtocol) : '') + ']</span>'
+                    + '<span class="mounts-scope-badge ' + (item.scope === 'workspace' ? 'scope-workspace' : 'scope-global') + '">' + I18n.t(item.scope === 'workspace' ? 'scope.workspace' : 'scope.user') + '</span>'
+                    + '</div></div><div class="settings-list-desc">' + detailHtml + stateErrorHtml + '</div>'
+                    + '</div></div><div class="management-card-footer"><div class="settings-list-actions management-card-actions">'
+                    + '<button type="button" class="settings-action-btn management-card-view mcp-view-btn" data-name="' + escapeAttr(name) + '" title="' + escapeAttr(viewTitle) + '" aria-label="' + escapeAttr(viewTitle) + '">' + escapeHtml(viewTitle) + '</button>'
+                    + '<button type="button" class="settings-action-btn edit mcp-edit-btn" data-name="' + escapeAttr(name) + '" title="' + escapeAttr(I18n.t('mcp.edit')) + '" aria-label="' + escapeAttr(I18n.t('mcp.edit')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'
+                    + '<label class="toggle-switch" title="' + escapeAttr(toggleTitle) + '">'
+                    + '<input type="checkbox" aria-label="' + escapeAttr(toggleTitle) + '" ' + (item.enabled !== false ? 'checked' : '') + ' data-name="' + escapeAttr(name) + '" class="mcp-toggle"/>'
                     + '<span class="toggle-slider"></span>'
                     + '</label>'
-                    + '</div></div>';
+                    + '</div></div></div>';
             });
         }
         $mcpServerList.html(html);
@@ -155,7 +161,19 @@
             var name = $(this).attr('data-name');
             if (name) mcpEditServer(name);
         })
+        .on('click', '.mcp-view-btn', function (e) {
+            e.stopPropagation();
+            var name = $(this).attr('data-name');
+            if (name) showMcpTools(name);
+        })
+        .on('keydown', '.management-card-body', function (e) {
+            if (e.target !== this || (e.key !== 'Enter' && e.key !== ' ')) return;
+            e.preventDefault();
+            var name = $(this).closest('.settings-list-item').attr('data-name');
+            if (name) showMcpTools(name);
+        })
         .on('click', '.settings-list-item', function (e) {
+            if ($(e.target).closest('.management-card-footer').length) return;
             if ($(e.target).closest('.toggle-switch').length) return;
             if ($(e.target).closest('.settings-action-btn').length) return;
             var name = $(this).attr('data-name');

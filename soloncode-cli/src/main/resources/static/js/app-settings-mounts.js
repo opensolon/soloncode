@@ -124,23 +124,29 @@
                 var isSystem = item.system === true;
                 var typeMap = { SKILLS: 'S', FILES: 'F', AGENTS: 'A' };
                 var iconText = typeMap[item.type] || (item.type ? item.type.charAt(0).toUpperCase() : 'M');
-                html += '<div class="settings-list-item mounts-pool-item' + (isSystem ? ' mounts-system' : '') + (item.enabled === false ? ' disabled' : '') + '" data-alias="' + escapeAttr(alias) + '">'
+                var toggleTitle = item.enabled !== false ? I18n.t('mounts.toggle.disable') : I18n.t('mounts.toggle.enable');
+                var viewTitle = I18n.t('mounts.contentListTitle');
+                html += '<div class="settings-list-item mounts-pool-item management-card' + (isSystem ? ' mounts-system' : '') + (item.enabled === false ? ' disabled' : '') + '" data-alias="' + escapeAttr(alias) + '">'
+                    + '<div class="management-card-body" role="button" tabindex="0" aria-label="' + escapeAttr(viewTitle + ': ' + alias) + '">'
                     + '<div class="settings-list-icon">' + escapeHtml(iconText) + '</div>'
                     + '<div class="settings-list-info">'
-                    + '<div class="settings-list-title">' + escapeHtml(alias)
-                    + (isSystem ? ' <span class="mounts-system-badge">' + I18n.t('mounts.systemBadge') + '</span>' : '')
-                    + (item.scope === 'workspace' ? ' <span class="mounts-scope-badge scope-workspace">' + I18n.t('mounts.scopeBadge.workspace') + '</span>' : '')
-                    + (item.writeable ? ' <span class="mounts-writeable-badge">' + I18n.t('mounts.writeableBadge') + '</span>' : '')
-                    + '</div>'
+                    + '<div class="management-card-title-row"><div class="settings-list-title">' + escapeHtml(alias) + '</div><div class="management-card-title-badges">'
+                    + (isSystem ? '<span class="mounts-system-badge">' + I18n.t('mounts.systemBadge') + '</span>' : '')
+                    + '<span class="mounts-scope-badge ' + (item.scope === 'workspace' ? 'scope-workspace' : 'scope-global') + '">' + I18n.t(item.scope === 'workspace' ? 'scope.workspace' : 'scope.user') + '</span>'
+                    + (item.writeable ? '<span class="mounts-writeable-badge">' + I18n.t('mounts.writeableBadge') + '</span>' : '')
+                    + '</div></div>'
                     + (item.description ? '<div class="settings-list-desc settings-muted-text">' + escapeHtml(item.description) + '</div>' : '')
                     + '<div class="settings-list-desc">' + escapeHtml(scheme ? scheme + ' · ' : '') + escapeHtml(path) + '</div>'
-                    + '</div><div class="settings-list-actions">'
-                    + (isSystem ? '' : '<button class="settings-action-btn edit mounts-edit-btn" data-alias="' + escapeAttr(alias) + '" title="' + I18n.t('mounts.edit') + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>')
-                    + '<label class="toggle-switch" title="' + ((item.enabled !== false) ? I18n.t('mounts.toggle.disable') : I18n.t('mounts.toggle.enable')) + '">'
-                    + '<input type="checkbox" ' + (item.enabled !== false ? 'checked' : '') + ' data-alias="' + escapeAttr(alias) + '" class="mounts-toggle"/> '
+                    + '</div></div><div class="management-card-footer"><div class="management-card-meta">'
+                    + '<span>' + escapeHtml(item.type || 'SKILLS') + '</span>'
+                    + '</div><div class="settings-list-actions management-card-actions">'
+                    + '<button type="button" class="settings-action-btn management-card-view mounts-view-btn" data-alias="' + escapeAttr(alias) + '" title="' + escapeAttr(viewTitle) + '" aria-label="' + escapeAttr(viewTitle) + '">' + escapeHtml(viewTitle) + '</button>'
+                    + (isSystem ? '' : '<button type="button" class="settings-action-btn edit mounts-edit-btn" data-alias="' + escapeAttr(alias) + '" title="' + escapeAttr(I18n.t('mounts.edit')) + '" aria-label="' + escapeAttr(I18n.t('mounts.edit')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>')
+                    + '<label class="toggle-switch" title="' + escapeAttr(toggleTitle) + '">'
+                    + '<input type="checkbox" aria-label="' + escapeAttr(toggleTitle) + '" ' + (item.enabled !== false ? 'checked' : '') + ' data-alias="' + escapeAttr(alias) + '" class="mounts-toggle"/> '
                     + '<span class="toggle-slider"></span>'
                     + '</label>'
-                    + '</div></div>';
+                    + '</div></div></div>';
             });
         }
         $mountsList.html(html);
@@ -193,7 +199,19 @@
             var alias = $(this).attr('data-alias');
             mountsEditPool(alias);
         })
+        .on('click', '.mounts-view-btn', function (e) {
+            e.stopPropagation();
+            var alias = $(this).attr('data-alias');
+            loadMountsContent(alias, getMountType(alias));
+        })
+        .on('keydown', '.management-card-body', function (e) {
+            if (e.target !== this || (e.key !== 'Enter' && e.key !== ' ')) return;
+            e.preventDefault();
+            var alias = $(this).closest('.mounts-pool-item').attr('data-alias');
+            loadMountsContent(alias, getMountType(alias));
+        })
         .on('click', '.mounts-pool-item', function (e) {
+            if ($(e.target).closest('.management-card-footer').length) return;
             if ($(e.target).closest('.toggle-switch').length) return;
             if ($(e.target).closest('.settings-action-btn').length) return;
             var alias = $(this).attr('data-alias');

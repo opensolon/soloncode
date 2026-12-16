@@ -287,16 +287,15 @@
     // ---- 记忆卡片；显示索引中已有的首行摘要，点击卡片进入独立详情页 ----
     function rowHtml(it) {
         var keyText = escapeHtml(displayName(it.path));
-        var caret = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 4 10 8 6 12"></polyline></svg>';
         var dataKey = escapeHtml(it.key);
-        var scopeLabel = it.scope === 'user' ? '' : I18n.t('memory.scopeWorkspace');
-        var scopeCls = it.scope === 'user' ? '' : 'mem-scope-workspace';
+        var scopeLabel = I18n.t(it.scope === 'user' ? 'scope.user' : 'scope.workspace');
+        var scopeCls = it.scope === 'user' ? 'mem-scope-global' : 'mem-scope-workspace';
         var summary = String(it.description || '').trim();
-        return '<div class="mem-row" data-key="' + dataKey + '"><div class="mem-row-head" data-key="' + dataKey + '" role="button" tabindex="0">' +
-            '<div class="mem-row-top"><span class="mem-caret">' + caret + '</span><span class="mem-row-key" title="' + escapeHtml(it.path) + '">' + keyText + '</span>' +
-            '<span class="mem-scope-badge ' + scopeCls + '">' + scopeLabel + '</span></div>' +
+        return '<div class="mem-row management-card" data-key="' + dataKey + '"><div class="mem-row-head management-card-body" data-key="' + dataKey + '" role="button" tabindex="0" aria-label="' + escapeHtml(I18n.t('memory.editTitle') + ': ' + displayName(it.path)) + '">' +
+            '<div class="management-card-title-row"><span class="mem-row-key" title="' + escapeHtml(it.path) + '">' + keyText + '</span>' +
+            '<div class="management-card-title-badges"><span class="mem-scope-badge ' + scopeCls + '">' + scopeLabel + '</span></div></div>' +
             (summary ? '<div class="mem-row-preview">' + escapeHtml(summary) + '</div>' : '') +
-            '<span class="mem-row-time">' + escapeHtml(it.time || '') + '</span></div></div>';
+            '</div><div class="management-card-footer"><div class="management-card-meta"><span class="mem-row-time">' + escapeHtml(it.time || '') + '</span></div></div></div>';
     }
 
     // ---- 二级页编辑表单（文件名 + 作用域 + 正文；frontmatter 元信息不显示，由后端保留或生成）----
@@ -340,7 +339,7 @@
         Array.prototype.forEach.call(root.querySelectorAll('.mem-row-head'), function (head) {
             function open() { openEditor(head.getAttribute('data-key')); }
             head.addEventListener('click', open);
-            head.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+            head.addEventListener('keydown', function (e) { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } });
         });
         Array.prototype.forEach.call(root.querySelectorAll('.mem-row.open'), function (row) {
             var saveBtn = row.querySelector('.memory-save');

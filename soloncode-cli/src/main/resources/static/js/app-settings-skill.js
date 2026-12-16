@@ -424,21 +424,23 @@
             var iconText = name ? name.substring(0, 2).toUpperCase() : 'SK';
             var enabled = skill.enabled !== false;
             var aliasPath = item.group.alias + (name ? '/' + name : '');
-            html += '<div class="settings-list-item mounts-skill-item' + (enabled ? '' : ' disabled') + '" data-real-path="' + escapeAttr(skill.realPath || '') + '">'
-                + '<div class="settings-list-icon">' + escapeHtml(iconText) + '</div>'
+            var toggleTitle = enabled ? I18n.t('skills.toggle.disable') : I18n.t('skills.toggle.enable');
+            html += '<div class="settings-list-item mounts-skill-item management-card' + (enabled ? '' : ' disabled') + '" data-real-path="' + escapeAttr(skill.realPath || '') + '">'
+                + '<div class="management-card-body"><div class="settings-list-icon">' + escapeHtml(iconText) + '</div>'
                 + '<div class="settings-list-info">'
-                + '<div class="settings-list-title">' + escapeHtml(name) + '</div>'
+                + '<div class="management-card-title-row"><div class="settings-list-title">' + escapeHtml(name) + '</div><div class="management-card-title-badges"></div></div>'
                 + (skill.description ? '<div class="settings-list-desc">' + escapeHtml(skill.description) + '</div>' : '')
-                + (skill.realPath ? '<div class="settings-list-desc settings-muted-text">' + escapeHtml(skill.realPath) + '</div>' : '')
-                + (version ? '<div class="settings-list-desc"><span class="skill-item-version">v' + escapeHtml(version.replace(/^v/i, '')) + '</span></div>' : '')
-                + '</div><div class="settings-list-actions">'
-                + '<button class="settings-action-btn skills-installed-upgrade-btn" data-skill="' + escapeAttr(name) + '" data-alias="' + escapeAttr(item.group.alias) + '" title="' + I18n.t('skills.upgradeTitle') + '">' + SVG_REFRESH_SM + '</button>'
-                + '<button class="settings-action-btn delete skills-installed-delete-btn" data-skill="' + escapeAttr(name) + '" data-alias="' + escapeAttr(item.group.alias) + '" title="' + I18n.t('skills.deleteTitle') + '">' + SVG_DELETE_SM + '</button>'
-                + '<label class="toggle-switch" title="' + (enabled ? I18n.t('skills.toggle.disable') : I18n.t('skills.toggle.enable')) + '">'
-                + '<input type="checkbox" ' + (enabled ? 'checked' : '') + ' data-alias-path="' + escapeAttr(aliasPath) + '" class="skills-installed-toggle"/> '
+                + '</div></div><div class="management-card-footer"><div class="management-card-meta">'
+                + (skill.realPath ? '<span>' + escapeHtml(skill.realPath) + '</span>' : '')
+                + (version ? '<span class="skill-item-version">v' + escapeHtml(version.replace(/^v/i, '')) + '</span>' : '')
+                + '</div><div class="settings-list-actions management-card-actions">'
+                + '<button type="button" class="settings-action-btn skills-installed-upgrade-btn" data-skill="' + escapeAttr(name) + '" data-alias="' + escapeAttr(item.group.alias) + '" title="' + escapeAttr(I18n.t('skills.upgradeTitle')) + '" aria-label="' + escapeAttr(I18n.t('skills.upgradeTitle')) + '">' + SVG_REFRESH_SM + '</button>'
+                + '<button type="button" class="settings-action-btn delete skills-installed-delete-btn" data-skill="' + escapeAttr(name) + '" data-alias="' + escapeAttr(item.group.alias) + '" title="' + escapeAttr(I18n.t('skills.deleteTitle')) + '" aria-label="' + escapeAttr(I18n.t('skills.deleteTitle')) + '">' + SVG_DELETE_SM + '</button>'
+                + '<label class="toggle-switch" title="' + escapeAttr(toggleTitle) + '">'
+                + '<input type="checkbox" aria-label="' + escapeAttr(toggleTitle) + '" ' + (enabled ? 'checked' : '') + ' data-alias-path="' + escapeAttr(aliasPath) + '" class="skills-installed-toggle"/> '
                 + '<span class="toggle-slider"></span>'
                 + '</label>'
-                + '</div></div>';
+                + '</div></div></div>';
             rendered++;
         });
 
@@ -543,6 +545,8 @@
         }).done(function (resp) {
             if (resp && resp.code === 200) {
                 $item.toggleClass('disabled', !enabled);
+                var toggleTitle = enabled ? I18n.t('skills.toggle.disable') : I18n.t('skills.toggle.enable');
+                $chk.attr('aria-label', toggleTitle).closest('.toggle-switch').attr('title', toggleTitle);
                 if (typeof loadCommands === 'function') loadCommands();
                 if (typeof layer !== 'undefined' && layer.msg) {
                     layer.msg(enabled ? I18n.t('skills.enabled') : I18n.t('skills.disabled'), { icon: 1, time: 2200, offset: '120px' });
@@ -665,6 +669,7 @@
 
     // 点击条目 → 打开所在目录
     $skillsInstalledList.on('click', '.mounts-skill-item', function (e) {
+        if ($(e.target).closest('.management-card-footer').length) return;
         if ($(e.target).closest('.settings-action-btn').length) return;
         if ($(e.target).closest('.toggle-switch').length) return;
         var realPath = $(this).attr('data-real-path') || '';
@@ -900,31 +905,32 @@
             var skillUrl = skill.url || '';
             var iconUrl = skill.iconUrl || (skill.owner && skill.owner.image) || '';
 
-            // 行不可点（预览已移除），只有右侧安装按钮与「打开外部页面」按钮可交互
-            html += '<div class="settings-list-item is-static">'
+            // 正文不可点；安装、挂载菜单与外链保留各自事件入口。
+            html += '<div class="settings-list-item is-static management-card">'
+                + '<div class="management-card-body">'
                 + skillIconHtml(iconUrl, iconText, isPlaceholderIcon(iconUrl, iconCounts))
                 + '<div class="settings-list-info">'
-                + '<div class="settings-list-title" title="' + escapeAttr(name) + '">' + escapeHtml(displayName) + (isInstalled ? '<span class="skill-installed-badge">' + I18n.t('skills.installedBadge') + '</span>' : '') + '</div>'
+                + '<div class="management-card-title-row"><div class="settings-list-title" title="' + escapeAttr(name) + '">' + escapeHtml(displayName) + '</div><div class="management-card-title-badges">' + (isInstalled ? '<span class="skill-installed-badge">' + I18n.t('skills.installedBadge') + '</span>' : '') + '</div></div>'
                 + (shortDesc ? '<div class="settings-list-desc" title="' + escapeAttr(desc) + '">' + escapeHtml(shortDesc) + '</div>' : '')
-                + '<div class="skill-item-meta">'
+                + '</div></div><div class="management-card-footer"><div class="skill-item-meta management-card-meta">'
                 + (version ? '<span class="skill-item-version">v' + escapeHtml(version.replace(/^v/i, '')) + '</span>' : '')
                 + (installs > 0 ? '<span>' + I18n.t('skills.installCount', {n: (installs >= 1000 ? (installs / 1000).toFixed(1) + 'k' : installs)}) + '</span>' : '')
                 + (stars > 0 ? '<span>⭐ ' + (stars >= 1000 ? (stars / 1000).toFixed(1) + 'k' : stars) + '</span>' : '')
                 + (owner ? '<span>' + escapeHtml(owner) + '</span>' : '')
-                + (skillUrl ? '<button type="button" class="skill-item-detail-link" data-url="' + escapeAttr(skillUrl) + '" title="' + I18n.t('skills.openExternal') + '">↗</button>' : '')
-                + '</div></div>'
-                + '<div class="settings-list-actions">'
+                + (skillUrl ? '<button type="button" class="skill-item-detail-link" data-url="' + escapeAttr(skillUrl) + '" title="' + escapeAttr(I18n.t('skills.openExternal')) + '" aria-label="' + escapeAttr(I18n.t('skills.openExternal')) + '">↗</button>' : '')
+                + '</div>'
+                + '<div class="settings-list-actions management-card-actions">'
                     + (isInstalled
                         ? '<div class="skill-install-wrap">'
-                    +   '<button class="skill-install-btn skill-reinstall-btn installed" data-slug="' + escapeAttr(name) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '" data-mount-alias="' + escapeAttr(installedMap[name]) + '" title="' + I18n.t('skills.reinstallTitle') + '">' + SVG_REFRESH + '</button>'
+                    +   '<button type="button" class="skill-install-btn skill-reinstall-btn installed" data-slug="' + escapeAttr(name) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '" data-mount-alias="' + escapeAttr(installedMap[name]) + '" title="' + escapeAttr(I18n.t('skills.reinstallTitle')) + '" aria-label="' + escapeAttr(I18n.t('skills.reinstallTitle')) + '">' + SVG_REFRESH + '</button>'
                     + '</div>'
                         : '<div class="skill-install-wrap">'
-                    +   '<button class="skill-install-btn" data-slug="' + escapeAttr(name) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '" title="' + I18n.t('skills.installTo') + '">' + SVG_DOWNLOAD + '</button>'
+                    +   '<button type="button" class="skill-install-btn" data-slug="' + escapeAttr(name) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '" title="' + escapeAttr(I18n.t('skills.installTo')) + '" aria-label="' + escapeAttr(I18n.t('skills.installTo')) + '">' + SVG_DOWNLOAD + '</button>'
                     +   '<div class="skill-install-dropdown" data-slug="' + escapeAttr(name) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '">'
                     +     '<div class="skill-install-dropdown-loading">' + I18n.t('skills.loading') + '</div>'
                     +   '</div>'
                     + '</div>')
-                + '</div></div>';
+                + '</div></div></div>';
         });
         if (append) {
             $skillsList.append(html);
@@ -1101,9 +1107,9 @@
             if (isSuccess) {
                 var skillName = (resp.data || slug) + '';
                 var $item = $btn.closest('.settings-list-item');
-                var $nameEl = $item.find('.settings-list-title');
-                if (!$nameEl.find('.skill-installed-badge').length) {
-                    $nameEl.append('<span class="skill-installed-badge">' + I18n.t('skills.installedBadge') + '</span>');
+                var $badges = $item.find('.management-card-title-badges');
+                if (!$badges.find('.skill-installed-badge').length) {
+                    $badges.append('<span class="skill-installed-badge">' + I18n.t('skills.installedBadge') + '</span>');
                 }
                 $btn.closest('.skill-install-wrap').remove();
                 if (!_installedSkillsCache) _installedSkillsCache = {};

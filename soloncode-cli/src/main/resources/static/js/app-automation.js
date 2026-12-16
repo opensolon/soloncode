@@ -543,13 +543,13 @@
     }
     // 点击行内其它区域关闭所有下拉
     function closeAllSels(row) { row.querySelectorAll('.auto-select.open').forEach(clearPopBox); }
-    // 行内右侧图标按钮（对齐循环任务列表的 loop-item-actions 样式：图标 + title 提示）
+    // 底部操作栏：可见文案与无障碍名称均复用现有翻译。
     var SVG_PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
     var SVG_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>';
     var SVG_RUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
     var SVG_CHAT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
     function actionBtn(cls, title, svg) {
-        return '<button class="' + cls + '" type="button" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + svg + '</button>';
+        return '<button class="' + cls + '" type="button" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + svg + '<span>' + esc(title) + '</span></button>';
     }
     function isAutomationTask(t) { return t && t.automation !== false; }
     function taskRef(t) {
@@ -565,17 +565,16 @@
         var badgeHtml = '<span class="automation-source' + (isAuto ? '' : ' session') + '">' + (isAuto ? I18n.t('automation.source.auto') : I18n.t('automation.source.session')) + '</span>';
         var title = displayTitle(t);
         var description = t.name && t.prompt ? '<div class="automation-row-description">' + esc(t.prompt) + '</div>' : '';
-        var actions = '<div class="automation-row-actions">' +
-            actionBtn('auto-toggle', t.enabled ? I18n.t('automation.pause') : I18n.t('automation.resume'), t.enabled ? SVG_PAUSE : SVG_PLAY) +
-            actionBtn('auto-trigger', I18n.t('automation.trigger'), SVG_RUN) +
+        var actions = '<div class="automation-row-actions management-card-actions">' +
             actionBtn('auto-session', I18n.t('automation.viewSession'), SVG_CHAT) +
+            actionBtn('auto-trigger', I18n.t('automation.trigger'), SVG_RUN) +
+            actionBtn('auto-toggle', t.enabled ? I18n.t('automation.pause') : I18n.t('automation.resume'), t.enabled ? SVG_PAUSE : SVG_PLAY) +
             '</div>';
-        return '<div class="mem-row automation-row" data-id="' + esc(t.id) + '" data-session="' + esc(t.sessionId || '') + '">' +
-            '<div class="mem-row-head automation-row-head" role="button" tabindex="0" aria-expanded="false" aria-label="' + esc(title) + '">' +
-            '<div class="automation-card-top"><span class="automation-status-dot ' + stateClass + '"></span><span class="automation-state ' + stateClass + '">' + state + '</span>' + badgeHtml + actions + '</div>' +
-            '<span class="mem-row-key automation-row-title" title="' + esc(t.prompt || title) + '">' + esc(title) + '</span>' + description +
-            '<div class="automation-card-footer"><span class="automation-card-schedule-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="automation-row-schedule">' + esc(scheduleText(t)) + '</span><span class="automation-card-open-hint">' + esc(I18n.t('automation.editTitle')) + '</span></div>' +
-            '</div></div>';
+        return '<div class="mem-row automation-row management-card" data-id="' + esc(t.id) + '" data-session="' + esc(t.sessionId || '') + '">' +
+            '<div class="mem-row-head automation-row-head management-card-body" role="button" tabindex="0" aria-label="' + esc(I18n.t('automation.editTitle') + ': ' + title) + '">' +
+            '<div class="management-card-title-row"><span class="mem-row-key automation-row-title" title="' + esc(t.prompt || title) + '">' + esc(title) + '</span>' +
+            '<div class="management-card-title-badges"><span class="automation-status-dot ' + stateClass + '"></span><span class="automation-state ' + stateClass + '">' + state + '</span>' + badgeHtml + '</div></div>' + description +
+            '</div><div class="automation-card-footer management-card-footer"><div class="management-card-meta automation-card-meta"><span class="automation-card-schedule-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="automation-row-schedule">' + esc(scheduleText(t)) + '</span></div>' + actions + '</div></div>';
     }
     function renderList() {
         var box = document.getElementById('autoList'); if (!box) return;
@@ -588,7 +587,7 @@
             var task = tasks.find(function (x) { return String(x.id) === id; }) || {};
             var head = row.querySelector('.automation-row-head');
             head.onclick = function () { openDetail(id); };
-            head.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(id); } };
+            head.onkeydown = function (e) { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetail(id); } };
             var ref = taskRef(task);
             row.querySelector('.auto-toggle').onclick = function (e) { e.stopPropagation(); api('POST', '/web/tasks/toggle', ref).then(load).catch(fail); };
             row.querySelector('.auto-trigger').onclick = function (e) { e.stopPropagation(); api('POST', '/web/tasks/trigger', ref).then(function () { toast(I18n.t('automation.triggered')); load(); }).catch(fail); };
