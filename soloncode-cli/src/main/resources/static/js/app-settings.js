@@ -201,6 +201,10 @@
     }
 
     function openSettings() {
+        // The management surface may currently own the agents/skills/MCP/mounts
+        // panel. Restore it before showing the settings overlay, otherwise the
+        // active tab button can point at content that has been moved elsewhere.
+        if (typeof window.closeOtherView === 'function') window.closeOtherView();
         $overlay.css('display', 'flex');
         loadActiveTabData();
     }
@@ -228,6 +232,7 @@
         // 设置里可能刚装完技能 / 新建了连接器，回到会话要能看到：选项是缓存的一次性快照，必须重拉
         if (typeof window.reloadCapabilities === 'function') window.reloadCapabilities();
     }
+    window.closeSettingsPanel = closeSettings;
 
     $settingsBtn.on('click', openSettings);
     $overlay.on('click', function (e) { if (e.target === $overlay[0]) closeSettings(); });

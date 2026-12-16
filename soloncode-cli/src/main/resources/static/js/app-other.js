@@ -82,6 +82,14 @@
     }
     function open(tab, opts) {
         if (!manager || !viewer || !content) return;
+        // Keep the settings overlay and the management surface mutually exclusive.
+        // Its panel may be moved into #otherPanel while the settings tab remains
+        // selected, which otherwise leaves Settings with a selected-but-empty tab.
+        var settingsOverlay = document.getElementById('settingsOverlay');
+        if (settingsOverlay && settingsOverlay.style.display !== 'none'
+            && typeof window.closeSettingsPanel === 'function') {
+            window.closeSettingsPanel();
+        }
         pendingOptions = opts || null;
         var targetTab = tab || activeTab;
         if (manager.active() !== 'other') {
