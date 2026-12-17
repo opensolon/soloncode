@@ -896,7 +896,7 @@
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
                                             <span class="general-toggle-name" data-i18n="general.features.bashAsyncName">Bash 异步机制</span>
-                                             <span class="general-toggle-desc" data-i18n="general.features.bashAsyncDesc">开启后 AI 可将耗时较长的命令（开发服务器、文件监听、长时间构建等）放到后台运行，之后查看输出、回应提示或终止；关闭可减少上下文消耗</span>
+                                             <span class="general-toggle-desc" data-i18n="general.features.bashAsyncDesc">允许 AI 在后台运行耗时命令</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalBashAsyncEnabled"/>
@@ -906,7 +906,7 @@
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
                                             <span class="general-toggle-name" data-i18n="general.features.taskAsyncName">Task 子智能体任务异步机制</span>
-                                             <span class="general-toggle-desc" data-i18n="general.features.taskAsyncDesc">开启后主智能体可将多个子智能体任务放到后台并行执行，之后统一收回结果或停止任务；关闭后只能逐个同步委派，可减少上下文消耗</span>
+                                             <span class="general-toggle-desc" data-i18n="general.features.taskAsyncDesc">允许主智能体在后台并行运行子任务</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalTaskAsyncEnabled"/>
@@ -917,7 +917,7 @@
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
                                             <span class="general-toggle-name" data-i18n="general.features.skillAutoName">Skill 技能自动发现</span>
-                                             <span class="general-toggle-desc" data-i18n="general.features.skillAutoDesc">关闭后，技能清单只列出输入框技能选择器中选中或智能体声明的技能；未选择时不列清单，可节省上下文。用 $技能名 点名的技能始终有效。对所有入口生效。</span>
+                                             <span class="general-toggle-desc" data-i18n="general.features.skillAutoDesc">关闭后只列出选中的技能，点名的技能仍可用</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalSkillDiscoveryEnabled"/>
@@ -927,7 +927,7 @@
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
                                             <span class="general-toggle-name" data-i18n="general.features.loopName">Loop 定时任务支持</span>
-                                             <span class="general-toggle-desc" data-i18n="general.features.loopDesc">开启后允许 AI 管理定时/自动化任务（查询、暂停、停止、指定时刻执行等）；关闭可减少上下文消耗</span>
+                                             <span class="general-toggle-desc" data-i18n="general.features.loopDesc">允许 AI 管理定时任务</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalLoopEnabled"/>
@@ -937,7 +937,7 @@
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
                                             <span class="general-toggle-name" data-i18n="general.features.memoryName">Memory 长记忆</span>
-                                             <span class="general-toggle-desc" data-i18n="general.memory.enabledDesc">跨会话保留记忆；关闭可减少上下文消耗</span>
+                                             <span class="general-toggle-desc" data-i18n="general.memory.enabledDesc">跨会话保留记忆</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalMemoryEnabled"/>
@@ -949,7 +949,7 @@
                                     <div class="general-toggle-row settings-gap-top-md">
                                         <div class="general-toggle-info">
                                             <span class="general-toggle-name" data-i18n="general.features.memoryExtractName">长记忆后台提取</span>
-                                             <span class="general-toggle-desc" data-i18n="general.memory.extractDesc">每轮对话结束后，在后台接着本轮上下文、用对话同一模型补记记忆（可命中提示词缓存；每轮多一次模型调用）</span>
+                                             <span class="general-toggle-desc" data-i18n="general.memory.extractDesc">每轮对话后在后台补记记忆，多一次模型调用</span>
                                         </div>
                                         <label class="toggle-switch">
                                             <input type="checkbox" id="generalMemoryExtractEnabled"/>
