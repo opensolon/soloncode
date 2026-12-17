@@ -29,6 +29,31 @@ class McpMarketNpmPreparationTest {
     }
 
     @Test
+    void onlyTarballCacheEntriesCountAsInstalled() {
+        String metadataOnly = "make-fetch-happen:request-cache:https://registry.npmjs.org/left-pad\n"
+                + "make-fetch-happen:request-cache:https://registry.npmjs.com/@puppeteer%2fbrowsers";
+        assertFalse(McpMarketPreparation.hasNpmTarball(metadataOnly, "left-pad"));
+        assertFalse(McpMarketPreparation.hasNpmTarball(metadataOnly, "@puppeteer/browsers"));
+        assertTrue(McpMarketPreparation.hasNpmTarball(
+                "make-fetch-happen:request-cache:https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz", "left-pad"));
+        assertTrue(McpMarketPreparation.hasNpmTarball(
+                "make-fetch-happen:request-cache:https://registry.npmjs.org/@scope/pkg/-/pkg-2.0.0.tgz", "@scope/pkg@2.0.0"));
+        assertFalse(McpMarketPreparation.hasNpmTarball(
+                "make-fetch-happen:request-cache:https://registry.npmjs.org/left-pad-extra/-/left-pad-extra-1.0.0.tgz", "left-pad"));
+    }
+
+    @Test
+    void marketPublicApiKeepsThePreparerAfterItsFinalAssignment() throws IOException {
+        String marketJs = resource("/static/js/app-settings-mcp-market.js");
+        int first = marketJs.indexOf("window._settingsMcpMarket =");
+        assertEquals(first, marketJs.lastIndexOf("window._settingsMcpMarket ="),
+                "对外接口只能赋值一次，否则后赋值会覆盖 prepareBeforeAction");
+        int end = marketJs.indexOf("\n    };", first);
+        assertTrue(marketJs.substring(first, end).contains("prepareBeforeAction: prepareBeforeAction"),
+                "表单依赖 window._settingsMcpMarket.prepareBeforeAction 弹出安装提示");
+    }
+
+    @Test
     void recognizesOnlyTheAllowlistedPuppeteerBrowserInstallCommand() {
         assertEquals("chromedriver@134.0.6998.166", McpMarketPreparation.puppeteerBrowserInstallTarget(
                 Arrays.asList("@puppeteer/browsers", "install", "chromedriver@134.0.6998.166")));

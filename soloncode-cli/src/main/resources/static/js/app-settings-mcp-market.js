@@ -449,8 +449,6 @@
         });
     }
 
-    window._settingsMcpMarket = window._settingsMcpMarket || {};
-    window._settingsMcpMarket.prepareBeforeAction = prepareBeforeAction;
 
     // ==================== 事件 ====================
 
@@ -592,7 +590,9 @@
         show: showMarketView,
         hide: function () {
             $mcpMarketView.hide();
-        }
+        },
+        /** 连接器表单「检测」「保存」前检查本地依赖（由 app-settings-mcp.js 调用） */
+        prepareBeforeAction: prepareBeforeAction
     };
 
 })();

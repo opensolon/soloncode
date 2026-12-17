@@ -1460,7 +1460,7 @@
   "mcp.marketDetailFailed": "Failed to load connector details",
   "mcp.marketResolveFailed": "Failed to build configuration, please retry",
   "mcp.marketNoConfig": "This connector provides no usable transport",
-  "mcp.marketInstallConfirm": "このコネクタにはローカル実行依存関係（npm/Python パッケージまたは Docker イメージ）が必要です。設定を開く前に準備しますか？",
+  "mcp.marketInstallConfirm": "コネクタ「{name}」に必要なローカル依存関係（npm パッケージ、ブラウザドライバー、Docker イメージ）がインストールされていません。今すぐインストールしますか？完了後に自動で続行します。",
   "mcp.marketInstallPreparing": "ローカル実行依存関係を準備しています…",
   "mcp.marketInstallDetected": "必要な依存関係はローカルにあります。コネクタ設定を開きます。",
   "mcp.marketInstallReady": "依存関係の準備が完了しました。コネクタ設定を完了してください。",

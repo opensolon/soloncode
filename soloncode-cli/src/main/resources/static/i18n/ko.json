@@ -1460,7 +1460,7 @@
   "mcp.marketDetailFailed": "Failed to load connector details",
   "mcp.marketResolveFailed": "Failed to build configuration, please retry",
   "mcp.marketNoConfig": "This connector provides no usable transport",
-  "mcp.marketInstallConfirm": "이 커넥터에는 로컬 실행 종속성(npm/Python 패키지 또는 Docker 이미지)이 필요합니다. 설정을 열기 전에 준비할까요?",
+  "mcp.marketInstallConfirm": "커넥터 \"{name}\"에 필요한 로컬 종속성(npm 패키지, 브라우저 드라이버 또는 Docker 이미지)이 설치되어 있지 않습니다. 지금 설치하시겠습니까? 설치 후 자동으로 계속됩니다.",
   "mcp.marketInstallPreparing": "로컬 실행 종속성 준비 중…",
   "mcp.marketInstallDetected": "필요한 종속성이 로컬에 있습니다. 커넥터 설정을 엽니다.",
   "mcp.marketInstallReady": "종속성 준비가 완료되었습니다. 커넥터 설정을 완료하세요.",

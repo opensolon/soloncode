@@ -217,22 +217,33 @@ public class McpSettingsController extends BaseSettingsController{
     }
 
     private Result checkPuppeteerBrowser(String target) {
-        CommandResult result = runPreparationCommand(Arrays.asList("npx", "--yes", "@puppeteer/browsers", "list"), 30000);
+        List<String> list = executableCommand("npx");
+        list.add("--yes"); list.add("@puppeteer/browsers"); list.add("list");
+        CommandResult result = runPreparationCommand(list, 30000);
         return Result.succeed(Collections.singletonMap("alreadyPresent",
                 result != null && result.isSuccess() && result.getText().contains(target)));
     }
 
     private Result preparePuppeteerBrowser(String target) {
-        return finishPreparation("Puppeteer browser", Arrays.asList(
-                "npx", "--yes", "@puppeteer/browsers", "install", target), 300000);
+        List<String> install = executableCommand("npx");
+        install.add("--yes"); install.add("@puppeteer/browsers"); install.add("install"); install.add(target);
+        return finishPreparation("Puppeteer browser", install, 300000);
     }
 
     private Result checkNpmPackage(String packageName) {
+        return Result.succeed(Collections.singletonMap("alreadyPresent", isNpmTarballCached(packageName)));
+    }
+
+    /**
+     * 只认包体（tarball）缓存；`npm cache ls` 也会列出仅元数据（packument）的缓存项，
+     * 查询过一次元数据并不代表包已下载，不能据此判为已安装。
+     */
+    private boolean isNpmTarballCached(String packageName) {
         List<String> check = executableCommand("npm");
         check.add("cache"); check.add("ls"); check.add(packageName);
         CommandResult existing = runPreparationCommand(check, 15000);
-        return Result.succeed(Collections.singletonMap("alreadyPresent",
-                existing != null && existing.isSuccess() && existing.getText().contains(packageName)));
+        return existing != null && existing.isSuccess()
+                && McpMarketPreparation.hasNpmTarball(existing.getText(), packageName);
     }
 
     private Result checkDockerImage(String image) {
@@ -241,10 +252,7 @@ public class McpSettingsController extends BaseSettingsController{
     }
 
     private Result prepareNpmPackage(String packageName) {
-        List<String> check = executableCommand("npm");
-        check.add("cache"); check.add("ls"); check.add(packageName);
-        CommandResult existing = runPreparationCommand(check, 15000);
-        if (existing != null && existing.isSuccess() && existing.getText().contains(packageName)) {
+        if (isNpmTarballCached(packageName)) {
             return Result.succeed(Collections.singletonMap("alreadyPresent", true));
         }
         List<String> install = executableCommand("npm");
