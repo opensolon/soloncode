@@ -1,5 +1,4 @@
-/* ===== app-base.js ===== */
-/* DOM引用 + 状态 + 工具函数（最先加载，无依赖） */
+/* Chat runtime: DOM references, per-session state, scrolling and shared chat utilities. */
 
 (function() {
     // 工作区请求头的注入已统一由 web.html 首屏脚本完成（fetch + XMLHttpRequest 原型劫持，
@@ -773,7 +772,7 @@ window.modelCapabilityOf = function (raw) {
 /**
  * 模型选项（思考模式 / 推理强度）共享层。
  *
- * <p>输入面板（app-history.js）与自动任务、智能体编辑（app-automation.js / app-settings-agents.js）
+ * <p>输入面板（app-history.js）与自动任务、智能体编辑（app-automation.js / management-agents.js）
  * 之前各写一套：标记结构、按钮文案、命中判定分散在三处，改一处另一处就长得不一样。
  * 这里收敛为唯一实现，三处只负责“状态存哪里、开关时怎么持久化”：
  * <ul>

@@ -1,5 +1,5 @@
 /**
- * app-settings-agents.js — 智能体定义管理
+ * management-agents.js — 智能体定义管理
  */
 (function () {
     'use strict';

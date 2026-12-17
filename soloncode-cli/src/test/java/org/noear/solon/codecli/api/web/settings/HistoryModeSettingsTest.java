@@ -114,7 +114,7 @@ public class HistoryModeSettingsTest {
         assertTrue(simpleAt >= 0 && simpleAt < digestAt && digestAt < tieredAt && tieredAt < fullAt,
                 "下拉按从简到繁排列：精简 → 摘要 → 分层 → 完整（与 HistoryMode 常量顺序一致）");
 
-        String general = read(STATIC_DIR.resolve("js/app-settings-general.js"));
+        String general = read(STATIC_DIR.resolve("js/settings/settings-general.js"));
         assertTrue(general.contains("historyMode: $('#generalHistoryMode').val() || null"));
         assertTrue(general.contains("$('#generalHistoryMode').val("));
         assertTrue(general.contains("Object.prototype.hasOwnProperty.call(HISTORY_MODE_HINT_KEYS, historyMode) ? historyMode : ''"),
@@ -127,7 +127,7 @@ public class HistoryModeSettingsTest {
             }
         }
 
-        String history = read(STATIC_DIR.resolve("js/app-history.js"));
+        String history = read(STATIC_DIR.resolve("js/chat/chat-history.js"));
         assertFalse(history.contains("historyMode"), "对话区不再读写会话级历史模式");
     }
 

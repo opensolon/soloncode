@@ -17,29 +17,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class WorkspaceRemoveWebContractTest {
     @Test
     void removeAction_handlesFailuresAndCurrentWorkspace() throws IOException {
-        String html = resourceText("/static/web.html");
+        String workspaceHome = resourceText("/static/js/workspace/workspace-home.js");
 
-        assertTrue(html.contains("if (!r.ok || !res || res.code !== 200)"),
+        assertTrue(workspaceHome.contains("if (!r.ok || !res || res.code !== 200)"),
                 "删除请求必须同时检查 HTTP 与业务状态");
-        assertTrue(html.contains("if (rm === window.__wsExplicitId)"),
+        assertTrue(workspaceHome.contains("if (rm === window.__wsExplicitId)"),
                 "删除当前工作区必须显式处理失效 workspaceId");
-        assertTrue(html.contains("window.location.replace('/')"),
+        assertTrue(workspaceHome.contains("window.location.replace('/')"),
                 "删除当前工作区后应直接返回首页");
-        assertTrue(html.contains("rmBtn.disabled = false;"),
+        assertTrue(workspaceHome.contains("rmBtn.disabled = false;"),
                 "删除失败后必须恢复按钮");
-        assertTrue(html.contains("showToast((err && err.message) || 'remove failed', 'error')"),
+        assertTrue(workspaceHome.contains("showToast((err && err.message) || 'remove failed', 'error')"),
                 "删除失败必须给用户反馈");
-        assertTrue(html.contains("function closestWithin(node, selector, stopAt)"),
+        assertTrue(workspaceHome.contains("function closestWithin(node, selector, stopAt)"),
                 "点击 SVG 子节点时必须使用兼容的祖先匹配，不能依赖 SVGElement.closest");
-        assertTrue(html.contains("var rmBtn = closestWithin(e.target, '[data-remove]', recentGrid)"),
+        assertTrue(workspaceHome.contains("var rmBtn = closestWithin(e.target, '[data-remove]', recentGrid)"),
                 "删除事件必须可靠识别按钮及其 SVG 子节点");
-        assertTrue(html.contains("e.preventDefault();"),
+        assertTrue(workspaceHome.contains("e.preventDefault();"),
                 "删除按钮点击必须阻止默认行为");
-        assertTrue(html.indexOf("doRemove();\n                        layer.close(index);") > 0,
+        assertTrue(workspaceHome.indexOf("doRemove();\n                        layer.close(index);") > 0,
                 "确认删除后必须先启动请求再关闭第三方弹层");
-        assertTrue(html.contains("type=\"button\" class=\"ws-home-card-remove\""),
+        assertTrue(workspaceHome.contains("type=\"button\" class=\"ws-home-card-remove\""),
                 "动态删除按钮必须声明 button 类型");
-        assertTrue(html.contains("aria-label=\"' + esc(removeLabel) + '\""),
+        assertTrue(workspaceHome.contains("aria-label=\"' + esc(removeLabel) + '\""),
                 "删除按钮必须提供无障碍名称");
     }
 
@@ -63,17 +63,17 @@ public class WorkspaceRemoveWebContractTest {
 
     @Test
     void workspaceList_redirectsToLoginWhenSessionExpired() throws IOException {
-        String html = resourceText("/static/web.html");
+        String workspaceHome = resourceText("/static/js/workspace/workspace-home.js");
 
-        assertTrue(html.contains("if (o.status === 401 || res.code === 401)"),
+        assertTrue(workspaceHome.contains("if (o.status === 401 || res.code === 401)"),
                 "会话中途过期时列表接口返回 401，必须识别并处理");
-        assertTrue(html.contains("window.location.href = '/login'"),
+        assertTrue(workspaceHome.contains("window.location.href = '/login'"),
                 "未登录/会话过期时必须直接跳转到 /login，而非停留在工作区面板展示引导卡片");
 
         // 登录引导卡片已改为服务端直接重定向，前端不再保留死代码
-        assertTrue(!html.contains("function showLoginRequired()"),
+        assertTrue(!workspaceHome.contains("function showLoginRequired()"),
                 "未登录改由服务端重定向，前端不应再保留 showLoginRequired 引导逻辑");
-        assertTrue(!html.contains("id=\"wsHomeLogin\""),
+        assertTrue(!workspaceHome.contains("id=\"wsHomeLogin\""),
                 "未登录改由服务端重定向，工作区面板不应再内置登录引导元素");
     }
 

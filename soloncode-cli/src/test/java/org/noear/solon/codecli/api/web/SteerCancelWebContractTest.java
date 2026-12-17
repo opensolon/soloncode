@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class SteerCancelWebContractTest {
     @Test
     public void pendingSteerHasCancelableIdentityAndAction() throws IOException {
-        String javascript = resourceText("/static/js/app-streaming.js");
+        String javascript = resourceText("/static/js/chat/chat-queue.js");
 
         assertTrue(javascript.contains("body.append('steerId', steerId)"));
         assertTrue(javascript.contains("fetch('/web/chat/steer/cancel'"));
@@ -28,7 +28,7 @@ public class SteerCancelWebContractTest {
 
     @Test
     public void asyncCancelKeepsTruthfulStateAndNeverGuessesDropped() throws IOException {
-        String javascript = resourceText("/static/js/app-streaming.js");
+        String javascript = resourceText("/static/js/chat/chat-queue.js");
 
         assertTrue(javascript.contains("var submittedRunId = sess.currentRunId || null"),
                 "提交与取消必须使用同一个 runId 快照");

@@ -20,8 +20,8 @@ class McpMarketSourceAndManualFallbackTest {
 
     @Test
     void everyMarketItemHasAnOpenSourceButtonInTheActionArea() throws IOException {
-        String js = resource("/static/js/app-settings-mcp-market.js");
-        int actions = js.indexOf("'<div class=\"settings-list-actions\">'");
+        String js = resource("/static/js/management/management-mcp-market.js");
+        int actions = js.indexOf("settings-list-actions management-card-actions");
         int sourceBtn = js.indexOf("mcp-market-source-btn\" data-url=");
         int useBtn = js.indexOf("mcp-market-use-btn\" data-id=");
         assertTrue(actions > 0 && sourceBtn > actions && useBtn > sourceBtn,
@@ -33,8 +33,8 @@ class McpMarketSourceAndManualFallbackTest {
 
     @Test
     void externalLinksOnlyOpenHttpUrls() throws IOException {
-        String market = resource("/static/js/app-settings-mcp-market.js");
-        String form = resource("/static/js/app-settings-mcp.js");
+        String market = resource("/static/js/management/management-mcp-market.js");
+        String form = resource("/static/js/management/management-mcp.js");
         assertTrue(market.contains("/^https?:\\/\\//i.test(String(url).trim())"), "源地址只接受 http(s)");
         assertTrue(market.contains("if (url && /^https?:\\/\\//i.test(url)) window.open(url, '_blank', 'noopener');"));
         assertTrue(form.contains("if (url && /^https?:\\/\\//i.test(url)) window.open(url, '_blank', 'noopener');"),
@@ -43,7 +43,7 @@ class McpMarketSourceAndManualFallbackTest {
 
     @Test
     void entryWithoutStartupConfigOpensManualFormInsteadOfError() throws IOException {
-        String js = resource("/static/js/app-settings-mcp-market.js");
+        String js = resource("/static/js/management/management-mcp-market.js");
         assertFalse(js.contains("mcp.marketNoConfig'"), "不再只弹「未提供可用的接入方式」错误");
         int noConfig = js.indexOf("if (!configs.length) {");
         assertTrue(noConfig > 0);

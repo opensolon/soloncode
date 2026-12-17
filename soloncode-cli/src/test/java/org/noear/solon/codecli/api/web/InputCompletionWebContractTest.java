@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class InputCompletionWebContractTest {
     @Test
     void inlineAgentAndSkillCompletion_tracksAndReplacesCurrentToken() throws IOException {
-        String javascript = resourceText("/static/js/app-history.js");
+        String javascript = resourceText("/static/js/chat/chat-commands.js");
 
         assertTrue(javascript.contains("function findCompletionToken(value, cursorPos)"),
                 "补全必须按光标定位当前 token");
@@ -45,7 +45,7 @@ public class InputCompletionWebContractTest {
 
     @Test
     void toolbarKeepsSlashAsCommandAndInsertsInlineMentionsWithoutTrailingSpace() throws IOException {
-        String javascript = resourceText("/static/js/app-history.js");
+        String javascript = resourceText("/static/js/chat/chat-commands.js");
 
         assertTrue(javascript.contains("if (prefix === '/')"),
                 "工具栏必须区分斜杠命令与行内提及");
@@ -59,7 +59,7 @@ public class InputCompletionWebContractTest {
 
     @Test
     void skillCompletionInsertsCatalogReferenceAndSkipsDisabled() throws IOException {
-        String javascript = resourceText("/static/js/app-history.js");
+        String javascript = resourceText("/static/js/chat/chat-commands.js");
         String controller = new String(Files.readAllBytes(Paths.get(
                 "src/main/java/org/noear/solon/codecli/api/web/controller/ChatWebController.java")),
                 StandardCharsets.UTF_8);
@@ -79,7 +79,7 @@ public class InputCompletionWebContractTest {
 
     @Test
     void skillSearchKeepsStableCandidateMapping() throws IOException {
-        String javascript = resourceText("/static/js/app-history.js");
+        String javascript = resourceText("/static/js/chat/chat-commands.js");
 
         assertTrue(javascript.contains("data-base-index"),
                 "技能搜索必须保存候选的稳定原始索引");
@@ -91,8 +91,8 @@ public class InputCompletionWebContractTest {
 
     @Test
     void automationPromptReusesInputPanelCompletion() throws IOException {
-        String history = resourceText("/static/js/app-history.js");
-        String automation = resourceText("/static/js/app-automation.js");
+        String history = resourceText("/static/js/chat/chat-commands.js");
+        String automation = resourceText("/static/js/management/management-automation.js");
         String css = resourceText("/static/css/app.css");
 
         assertTrue(history.contains("function attachCmdComplete(inputEl, completeEl, opts)"),

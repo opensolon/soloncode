@@ -55,7 +55,7 @@ public class UiStateWebContractTest {
     @Test
     @DisplayName("活动会话恢复走服务端记忆：不再用 localStorage")
     void activeSessionUsesServerState() throws IOException {
-        String js = resourceText("/static/js/app-history.js");
+        String js = resourceText("/static/js/chat/chat-history.js");
 
         assertTrue(js.contains("UiState.set(getActiveSessionKey(), sessionId)"),
                 "记住活动会话必须写入服务端记忆");
@@ -72,24 +72,25 @@ public class UiStateWebContractTest {
     @Test
     @DisplayName("主题/侧栏布局/活动标签页/语言走服务端记忆")
     void layoutStateUsesServerState() throws IOException {
-        String ui = resourceText("/static/js/app-ui.js");
-        assertTrue(ui.contains("UiState.get('chat-theme'"), "主题必须读服务端记忆");
-        assertTrue(ui.contains("UiState.set('chat-theme'"), "主题必须写服务端记忆");
+        String ui = resourceText("/static/js/chat/chat-ui.js");
+        String theme = resourceText("/static/js/core/theme.js");
+        assertTrue(theme.contains("UiState.get('chat-theme'"), "主题必须读服务端记忆");
+        assertTrue(theme.contains("UiState.set('chat-theme'"), "主题必须写服务端记忆");
         assertTrue(ui.contains("UiState.get('sidebar-collapsed'"), "侧栏折叠态必须读服务端记忆");
         assertTrue(ui.contains("UiState.get('sidebar-width'"), "侧栏宽度必须读服务端记忆");
-        assertFalse(ui.contains("localStorage.getItem('chat-theme'") || ui.contains("localStorage.setItem('chat-theme'"),
+        assertFalse(theme.contains("localStorage.getItem('chat-theme'") || theme.contains("localStorage.setItem('chat-theme'"),
                 "主题不得再写 localStorage");
         assertFalse(ui.contains("localStorage.getItem('sidebar-collapsed'") || ui.contains("localStorage.setItem('sidebar-collapsed'"),
                 "侧栏折叠态不得再写 localStorage");
         assertFalse(ui.contains("localStorage.getItem('sidebar-width'") || ui.contains("localStorage.setItem('sidebar-width'"),
                 "侧栏宽度不得再写 localStorage");
 
-        String filer = resourceText("/static/js/app-filer.js");
+        String filer = resourceText("/static/js/workspace/workspace-files.js");
         assertTrue(filer.contains("UiState.set('files-width'"), "文件树宽度必须写服务端记忆");
         assertTrue(filer.contains("UiState.get('files-collapsed'"), "文件树折叠态必须读服务端记忆");
         assertFalse(usesLocalStorage(filer), "文件树布局不得再依赖 localStorage");
 
-        String git = resourceText("/static/js/app-git.js");
+        String git = resourceText("/static/js/workspace/workspace-git.js");
         assertTrue(git.contains("UiState.set('workspace-active-tab'"), "活动标签页必须写服务端记忆");
         assertFalse(usesLocalStorage(git), "活动标签页不得再依赖 localStorage");
 
@@ -97,18 +98,18 @@ public class UiStateWebContractTest {
         assertTrue(i18n.contains("window.UiState.get(key, null)"), "语言设置必须优先走服务端记忆");
         assertTrue(i18n.contains("syncFromState"), "服务端状态就绪后必须校准语言（本地缓存可能为空）");
 
-        String studio = resourceText("/static/js/studio.js");
+        String studio = resourceText("/static/js/integrations/studio-bridge.js");
         assertTrue(studio.contains("window.UiState.set(\"chat-theme\""), "Studio 切换主题也必须写服务端记忆");
     }
 
     @Test
     @DisplayName("字体与皮肤保持既有机制：真相源在 settings.json，localStorage 仅作首屏缓存")
     void fontAndSkinKeepServerSettingsSource() throws IOException {
-        String ui = resourceText("/static/js/app-ui.js");
+        String theme = resourceText("/static/js/core/theme.js");
 
-        assertTrue(ui.contains("localStorage.setItem('chat-skin'"), "皮肤仍以 localStorage 作首屏缓存");
-        assertTrue(ui.contains("/web/settings/general"), "字体仍需由服务端配置校准");
-        assertTrue(ui.contains("/web/settings/skins/list"), "皮肤仍需由服务端 activeSkin 校准");
+        assertTrue(theme.contains("localStorage.setItem('chat-skin'"), "皮肤仍以 localStorage 作首屏缓存");
+        assertTrue(theme.contains("/web/settings/general"), "字体仍需由服务端配置校准");
+        assertTrue(theme.contains("/web/settings/skins/list"), "皮肤仍需由服务端 activeSkin 校准");
     }
 
     @Test

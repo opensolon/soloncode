@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 public class ModelDisplayNameWebContractTest {
     @Test
     void sharedHelperPrefersModelFieldAndFallsBackToName() throws IOException {
-        String base = resourceText("/static/js/app-base.js");
+        String base = resourceText("/static/js/chat/chat-runtime.js");
 
         assertTrue(base.contains("window.modelDisplayName = function (m) {"),
                 "显示名必须由 app-base.js 提供共享 helper（其余脚本只调用，不各写一份）");
@@ -53,7 +53,7 @@ public class ModelDisplayNameWebContractTest {
 
     @Test
     void chatModelListKeepsNameAsSelectionKeyAndShowsFullName() throws IOException {
-        String js = resourceText("/static/js/app-history.js");
+        String js = resourceText("/static/js/chat/chat-model-selector.js");
 
         assertTrue(js.contains("data-model=\"' + escapeHtml(m.name) + '\" data-search=\""),
                 "下拉项 data-model 必须保留完整 name（选中与回填的锚点）");
@@ -71,7 +71,7 @@ public class ModelDisplayNameWebContractTest {
 
     @Test
     void automationAndAgentEditorsReuseTheSameDisplayRule() throws IOException {
-        String automation = resourceText("/static/js/app-automation.js");
+        String automation = resourceText("/static/js/management/management-automation.js");
         assertTrue(automation.contains("label: window.modelDisplayName(x) || v,"),
                 "自动化任务页模型项必须使用显示名");
         assertTrue(automation.contains("html: window.modelItemHtml(x),"),
@@ -85,7 +85,7 @@ public class ModelDisplayNameWebContractTest {
         assertTrue(automation.contains("syncSelTrigger(box, selected, emptyLabel, labelMap);"),
                 "下拉项渲染后必须回写触发器，否则编辑既有任务时停在带供应商前缀的完整名上");
 
-        String agents = resourceText("/static/js/app-settings-agents.js");
+        String agents = resourceText("/static/js/management/management-agents.js");
         assertTrue(agents.contains("if (!name || seen[name]) return;"),
                 "智能体模型下拉的去重键必须仍是完整 name，不能改成 model");
         assertTrue(agents.contains("+ window.modelItemHtml(item)"),

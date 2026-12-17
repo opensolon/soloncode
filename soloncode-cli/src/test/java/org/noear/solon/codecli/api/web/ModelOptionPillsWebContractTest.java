@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class ModelOptionPillsWebContractTest {
     @Test
     void sharedFooterMarkupAndPaintingLiveInAppBase() throws IOException {
-        String base = resourceText("/static/js/app-base.js");
+        String base = resourceText("/static/js/chat/chat-runtime.js");
 
         assertTrue(base.contains("window.ModelOptions = (function () {"),
                 "思考模式 / 推理强度必须收敛到 app-base.js 的共享层");
@@ -36,7 +36,7 @@ public class ModelOptionPillsWebContractTest {
 
     @Test
     void chatPanelDelegatesInsteadOfKeepingItsOwnCopy() throws IOException {
-        String history = resourceText("/static/js/app-history.js");
+        String history = resourceText("/static/js/chat/chat-model-selector.js");
 
         assertTrue(history.contains("window.ModelOptions.paint($dropdown, {thinking: getSelectedThinking(), effort: userEffort}, meta);"),
                 "输入面板必须改为委托共享层绘制，不能再自己遍历按钮");
@@ -48,7 +48,7 @@ public class ModelOptionPillsWebContractTest {
 
     @Test
     void automationEditorRendersTheSameFooterAndPersistsBothDimensions() throws IOException {
-        String automation = resourceText("/static/js/app-automation.js");
+        String automation = resourceText("/static/js/management/management-automation.js");
 
         assertTrue(automation.contains("window.ModelOptions.footerHtml()"),
                 "自动任务的模型下拉必须复用同一份两行标记");
@@ -72,7 +72,7 @@ public class ModelOptionPillsWebContractTest {
     @Test
     void sameMarkupStructureInStaticHtmlAndSharedBuilder() throws IOException {
         String html = resourceText("/static/web.html");
-        String base = resourceText("/static/js/app-base.js");
+        String base = resourceText("/static/js/chat/chat-runtime.js");
 
         // 静态标记与共享层构建的标记必须使用同一套 class / data 属性，否则 CSS 会分叉
         for (String marker : new String[]{

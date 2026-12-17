@@ -50,7 +50,7 @@ public class LlmMediaFieldsTest {
 
     @Test
     void providerPageCarriesModalities() throws Exception {
-        String js = new String(Files.readAllBytes(Paths.get("src/main/resources/static/js/app-settings-providers.js")), StandardCharsets.UTF_8);
+        String js = new String(Files.readAllBytes(Paths.get("src/main/resources/static/js/settings/settings-llm-providers.js")), StandardCharsets.UTF_8);
         // 拉取结果、保存供应商都要带上，否则同步到模型配置时丢失
         assertTrue(js.contains("inputModalities: (m && Array.isArray(m.inputModalities)"));
         assertTrue(js.contains("model.inputModalities = m.inputModalities"));
@@ -70,7 +70,7 @@ public class LlmMediaFieldsTest {
         String html = new String(Files.readAllBytes(Paths.get("src/main/resources/static/web.html")), StandardCharsets.UTF_8);
         assertTrue(html.contains("id=\"llmHeaders\""));
         assertFalse(html.contains("provider.headersHint"));
-        String js = new String(Files.readAllBytes(Paths.get("src/main/resources/static/js/app-settings-llm.js")), StandardCharsets.UTF_8);
+        String js = new String(Files.readAllBytes(Paths.get("src/main/resources/static/js/settings/settings-llm.js")), StandardCharsets.UTF_8);
         assertTrue(js.contains("bodyObj.headers = readLlmHeaders()"));
         assertTrue(js.contains("headersToText(item.headers)"));
     }
@@ -80,7 +80,7 @@ public class LlmMediaFieldsTest {
         String html = new String(Files.readAllBytes(Paths.get("src/main/resources/static/web.html")), StandardCharsets.UTF_8);
         assertTrue(html.contains("id=\"llmInputModalities\""));
         assertFalse(html.contains("llmToolResultMedia"));
-        String js = new String(Files.readAllBytes(Paths.get("src/main/resources/static/js/app-settings-llm.js")), StandardCharsets.UTF_8);
+        String js = new String(Files.readAllBytes(Paths.get("src/main/resources/static/js/settings/settings-llm.js")), StandardCharsets.UTF_8);
         assertTrue(js.contains("bodyObj.inputModalities"));
         assertFalse(js.contains("toolResultMedia"));
     }

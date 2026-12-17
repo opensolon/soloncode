@@ -27,7 +27,7 @@ public class CapabilitySessionScopeWebContractTest {
 
     @Test
     public void selectionIsCachedPerSession() throws IOException {
-        String capabilities = resourceText("/static/js/app-capabilities.js");
+        String capabilities = resourceText("/static/js/chat/chat-capabilities.js");
 
         assertTrue(capabilities.contains("var selections = {};"),
                 "技能 / 连接器的选择必须按会话缓存（sessionId → 选择），不能只有一份全局状态");
@@ -45,7 +45,7 @@ public class CapabilitySessionScopeWebContractTest {
 
     @Test
     public void switchingSessionSyncsSelector() throws IOException {
-        String base = resourceText("/static/js/app-base.js");
+        String base = resourceText("/static/js/chat/chat-runtime.js");
 
         assertTrue(base.contains("if (window.Capabilities && typeof window.Capabilities.syncSession === 'function') window.Capabilities.syncSession();"),
                 "setActiveSession 必须同步技能 / 连接器选择器，否则切到另一个对话会继续显示上一个会话的勾选");
@@ -55,7 +55,7 @@ public class CapabilitySessionScopeWebContractTest {
 
     @Test
     public void asyncRefreshDoesNotLeakAcrossSessions() throws IOException {
-        String capabilities = resourceText("/static/js/app-capabilities.js");
+        String capabilities = resourceText("/static/js/chat/chat-capabilities.js");
 
         // 请求期间用户可能已经切走：只写缓存，界面留给当前会话
         assertTrue(capabilities.contains("if (currentKey() === key) renderAll();"),

@@ -23,7 +23,7 @@ public class WebChatLocaleContractTest {
 
     @Test
     public void frontendSendsCurrentUiLocale() throws IOException {
-        String streaming = resourceText("/static/js/app-streaming.js");
+        String streaming = resourceText("/static/js/chat/chat-streaming.js");
 
         assertTrue(streaming.contains("I18n.getLocale()"), "界面语言应取 I18n 当前生效语言（跟随系统时为解析后的语言）");
         assertTrue(streaming.contains("formData.append('locale', locale)"), "聊天输入必须带 locale");
@@ -44,7 +44,7 @@ public class WebChatLocaleContractTest {
      */
     @Test
     public void gitSummarySendsCurrentUiLocale() throws IOException {
-        String git = resourceText("/static/js/app-git.js");
+        String git = resourceText("/static/js/workspace/workspace-git.js");
 
         int summary = git.indexOf("fetch(gitUrl('/web/chat/git/summary')");
         int summaryEnd = git.indexOf(".then(", summary);
@@ -58,13 +58,13 @@ public class WebChatLocaleContractTest {
      */
     @Test
     public void agentListsSendCurrentUiLocale() throws IOException {
-        String settings = resourceText("/static/js/app-settings-agents.js");
+        String settings = resourceText("/static/js/management/management-agents.js");
         int list = settings.indexOf("$.get('/web/settings/agents'");
         assertTrue(list >= 0 && settings.substring(list, settings.indexOf("function (resp)", list)).contains("locale: locale"),
                 "设置页智能体列表必须带 locale");
         assertTrue(settings.contains("currentUiLocale()"), "取值与发消息同一口径");
 
-        String automation = resourceText("/static/js/app-automation.js");
+        String automation = resourceText("/static/js/management/management-automation.js");
         int picker = automation.indexOf("api('GET', '/web/settings/agents'");
         assertTrue(picker >= 0 && automation.substring(picker, automation.indexOf(".then(", picker)).contains("?locale="),
                 "自动化任务的智能体选择器必须带 locale");

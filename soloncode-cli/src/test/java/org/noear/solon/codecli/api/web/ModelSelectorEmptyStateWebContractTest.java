@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class ModelSelectorEmptyStateWebContractTest {
     @Test
     void emptyModelStateMarksTextAndAdjacentIconAsDanger() throws IOException {
-        String javascript = resourceText("/static/js/app-history.js");
+        String javascript = resourceText("/static/js/chat/chat-model-selector.js");
         String css = resourceText("/static/css/app.css");
 
         assertTrue(javascript.contains("$('#chatModelCurrent, #newChatModelCurrent').toggleClass('is-empty', isEmpty);"),

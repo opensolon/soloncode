@@ -31,7 +31,7 @@ class SkillInstallDropdownWebContractTest {
 
     @Test
     void externalPageActionUsesConnectorButtonStyleAndPrecedesInstallAction() throws IOException {
-        String js = resource("/static/js/app-settings-skill.js");
+        String js = resource("/static/js/management/management-skills.js");
         int external = js.indexOf("class=\"skill-install-btn skill-item-external-btn\"");
         int install = js.indexOf("class=\"skill-install-btn\" data-slug=");
 
@@ -42,7 +42,7 @@ class SkillInstallDropdownWebContractTest {
 
     @Test
     void installUsesInstallRefButInstalledStateUsesSlug() throws IOException {
-        String js = resource("/static/js/app-settings-skill.js");
+        String js = resource("/static/js/management/management-skills.js");
         assertTrue(js.contains("var installRef = skill.installRef || name;"));
         assertTrue(js.contains("slug: $dropdown.attr('data-install-ref') || slug"));
         assertTrue(js.contains("slug: $btn.attr('data-install-ref') || slug"));

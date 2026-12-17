@@ -18,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 public class MemoryPanelWebContractTest {
     @Test
     void organizeAction_closesIndependentManagementViewerBeforeFillingCommand() throws IOException {
-        String javascript = resourceText("/static/js/app-memory.js");
-        String management = resourceText("/static/js/app-management.js");
+        String javascript = resourceText("/static/js/management/management-memory.js");
+        String management = resourceText("/static/js/management/management-viewer.js");
 
         assertTrue(management.contains("viewer.style.display = 'none';"),
                 "关闭管理面板必须隐藏独立 Viewer");
@@ -38,8 +38,8 @@ public class MemoryPanelWebContractTest {
 
     @Test
     void memoryAndAutomation_shareTwoLevelEmptyStateAndDetailStructure() throws IOException {
-        String memory = resourceText("/static/js/app-memory.js");
-        String automation = resourceText("/static/js/app-automation.js");
+        String memory = resourceText("/static/js/management/management-memory.js");
+        String automation = resourceText("/static/js/management/management-automation.js");
         for (String javascript : new String[]{memory, automation}) {
             assertTrue(javascript.contains("class=\"panel-list-empty\""));
             assertTrue(javascript.contains("class=\"panel-list-empty-title\""));
@@ -68,7 +68,7 @@ public class MemoryPanelWebContractTest {
 
     @Test
     void keepsOriginalListStyleWithSearchAndIndexNotice() throws IOException {
-        String memory = resourceText("/static/js/app-memory.js");
+        String memory = resourceText("/static/js/management/management-memory.js");
         // 一级列表保持单栏：行 = 名称 + 作用域徽标（标题右侧）+ 时间（不显示描述、不分组）
         assertTrue(memory.contains("<span class=\"mem-scope-badge ' + scopeCls + '\">"));
         assertTrue(memory.contains("I18n.t(it.scope === 'user' ? 'scope.user' : 'scope.workspace')"));
@@ -88,7 +88,7 @@ public class MemoryPanelWebContractTest {
         // 清空逐个作用域调用（接口要求 scope）
         assertTrue(memory.contains("post('/web/chat/memory/clear', { scope: scope })"));
         // 整理记忆填 /memory（Java 命令，后面的文字会当作补充要求）
-        String loop = resourceText("/static/js/app-loop.js");
+        String loop = resourceText("/static/js/management/management-loop.js");
         assertFalse(memory.contains("/memory clean") || loop.contains("/memory clean"));
         assertTrue(loop.contains("input.value = '/memory';"));
     }
@@ -148,14 +148,14 @@ public class MemoryPanelWebContractTest {
         assertFalse(html.contains("moduleViewFullscreen"));
         assertFalse(html.contains("moduleViewClose"));
         assertTrue(html.contains("id=\"moduleViewTitle\""));
-        String other = resourceText("/static/js/app-other.js");
+        String other = resourceText("/static/js/management/management-hub.js");
         assertFalse(other.contains("otherViewFullscreen"));
         assertFalse(other.contains("otherViewClose"));
         assertTrue(other.contains("role=\"tablist\""));
-        String managementScript = resourceText("/static/js/app-management.js");
+        String managementScript = resourceText("/static/js/management/management-viewer.js");
         assertTrue(managementScript.contains("button.className = 'edit-form-close';"));
-        String scripts = html.substring(html.indexOf("<script src=\"/js/app-management.js\""));
-        assertTrue(scripts.indexOf("app-management.js") < scripts.indexOf("app-git.js"));
+        String scripts = html.substring(html.indexOf("<script src=\"/js/management/management-viewer.js\""));
+        assertTrue(scripts.indexOf("management-viewer.js") < scripts.indexOf("workspace-git.js"));
     }
 
     private String resourceText(String path) throws IOException {

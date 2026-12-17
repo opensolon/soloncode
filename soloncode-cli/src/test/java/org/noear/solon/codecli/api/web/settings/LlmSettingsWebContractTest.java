@@ -25,7 +25,7 @@ public class LlmSettingsWebContractTest {
     @Test
     void modelPageIsGroupedWithOneAddEntry() throws IOException {
         String html = read("src/main/resources/static/web.html");
-        String llm = read("src/main/resources/static/js/app-settings-llm.js");
+        String llm = read("src/main/resources/static/js/settings/settings-llm.js");
 
         assertTrue(html.contains("id=\"llmAddMenu\""), "添加入口是一个菜单");
         assertTrue(html.contains("data-add=\"provider\"") && html.contains("data-add=\"model\""), "菜单给出两种添加方式");
@@ -41,9 +41,9 @@ public class LlmSettingsWebContractTest {
     @Test
     void onePanelWithFiltersAndNoProviderTab() throws IOException {
         String html = read("src/main/resources/static/web.html");
-        String llm = read("src/main/resources/static/js/app-settings-llm.js");
-        String settings = read("src/main/resources/static/js/app-settings.js");
-        String providers = read("src/main/resources/static/js/app-settings-providers.js");
+        String llm = read("src/main/resources/static/js/settings/settings-llm.js");
+        String settings = read("src/main/resources/static/js/settings/settings-panel.js");
+        String providers = read("src/main/resources/static/js/settings/settings-llm-providers.js");
 
         // 供应商不再有独立 tab 与列表：一个「大模型」列表管理供应商与模型
         assertFalse(html.contains("llmViewToggle"));
@@ -71,7 +71,7 @@ public class LlmSettingsWebContractTest {
     @Test
     void defaultIsSetFromListOnlyAndTestButtonsAreUniform() throws IOException {
         String html = read("src/main/resources/static/web.html");
-        String llm = read("src/main/resources/static/js/app-settings-llm.js");
+        String llm = read("src/main/resources/static/js/settings/settings-llm.js");
 
         // 「设为默认」只在列表行上，编辑模型表单里不重复
         assertFalse(html.contains("llmIsDefaultModel"));
@@ -91,8 +91,8 @@ public class LlmSettingsWebContractTest {
 
     @Test
     void providerGroupHasNoDuplicateManageEntry() throws IOException {
-        String llm = read("src/main/resources/static/js/app-settings-llm.js");
-        String providers = read("src/main/resources/static/js/app-settings-providers.js");
+        String llm = read("src/main/resources/static/js/settings/settings-llm.js");
+        String providers = read("src/main/resources/static/js/settings/settings-llm-providers.js");
         String html = read("src/main/resources/static/web.html");
 
         // 「管理模型」与编辑进同一表单，已去掉；已添加数量挤进标题说明
@@ -125,8 +125,8 @@ public class LlmSettingsWebContractTest {
 
     @Test
     void apiKeysAreWriteOnlyInTheBrowser() throws IOException {
-        String llm = read("src/main/resources/static/js/app-settings-llm.js");
-        String providers = read("src/main/resources/static/js/app-settings-providers.js");
+        String llm = read("src/main/resources/static/js/settings/settings-llm.js");
+        String providers = read("src/main/resources/static/js/settings/settings-llm-providers.js");
         assertFalse(llm.contains("item.apiKey"), "模型表单不再读取明文密钥");
         assertFalse(providers.contains("provider.apiKey"), "供应商表单不再读取明文密钥");
         assertTrue(llm.contains("llm.apiKeyKept") && providers.contains("llm.apiKeyKept"), "已配置时以占位提示代替明文");
@@ -137,7 +137,7 @@ public class LlmSettingsWebContractTest {
     @Test
     void providerFormSupportsPresetTestDefaultAndImpact() throws IOException {
         String html = read("src/main/resources/static/web.html");
-        String providers = read("src/main/resources/static/js/app-settings-providers.js");
+        String providers = read("src/main/resources/static/js/settings/settings-llm-providers.js");
         assertTrue(html.contains("id=\"providerPreset\""));
         assertTrue(html.contains("id=\"providerDefaultModel\""));
         int test = html.indexOf("id=\"providerTestBtn\"");
@@ -155,7 +155,7 @@ public class LlmSettingsWebContractTest {
     @Test
     void inheritedConnectionIsReadOnly() throws IOException {
         String html = read("src/main/resources/static/web.html");
-        String llm = read("src/main/resources/static/js/app-settings-llm.js");
+        String llm = read("src/main/resources/static/js/settings/settings-llm.js");
         assertTrue(html.contains("id=\"llmInheritNote\""));
         assertTrue(llm.contains("CONNECTION_FIELDS = '#llmStandard, #llmApiUrl, #llmApiKey, #llmHeaders'"));
         assertTrue(llm.contains("item.providerManaged"));
@@ -164,8 +164,8 @@ public class LlmSettingsWebContractTest {
     @Test
     void i18nKeysExistInAllLocalesWithoutSymbols() throws IOException {
         String html = read("src/main/resources/static/web.html");
-        String llm = read("src/main/resources/static/js/app-settings-llm.js");
-        String providers = read("src/main/resources/static/js/app-settings-providers.js");
+        String llm = read("src/main/resources/static/js/settings/settings-llm.js");
+        String providers = read("src/main/resources/static/js/settings/settings-llm-providers.js");
 
         File[] files = new File("src/main/resources/static/i18n").listFiles((d, n) -> n.endsWith(".json"));
         assertNotNull(files);

@@ -66,13 +66,13 @@ public class TaskToolPermissionTest {
     @Test
     @DisplayName("前端：全局工具权限有 task 项，智能体编辑的工具列表没有")
     void frontendPlacement() throws IOException {
-        String permissionJs = resourceText("/static/js/app-settings-permission.js");
+        String permissionJs = resourceText("/static/js/settings/settings-permission.js");
         assertTrue(permissionJs.contains("{ id: 'task', name: 'task'"),
                 "设置 / 工具权限必须提供 task 开关，否则用户没有办法关掉子代理委派");
         assertTrue(permissionJs.contains("permission.tool.task"),
                 "task 项要有自己的文案键，不能复用 todo");
 
-        String agentsJs = resourceText("/static/js/app-settings-agents.js");
+        String agentsJs = resourceText("/static/js/management/management-agents.js");
         assertFalse(agentsJs.contains("{ id: 'task'"),
                 "智能体编辑的工具列表不能有 task：子代理不能再委派（只允许一层）");
         assertFalse(agentsJs.contains("agents.tool.task"));

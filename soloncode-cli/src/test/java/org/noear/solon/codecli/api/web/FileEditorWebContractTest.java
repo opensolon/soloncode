@@ -19,7 +19,7 @@ public class FileEditorWebContractTest {
     @Test
     @DisplayName("CodeMirror 布局状态只属于文件内层，降级态恢复内部滚动")
     void codeMirrorViewHasSingleScrollOwner() throws IOException {
-        String js = resourceText("/static/js/app-git.js");
+        String js = resourceText("/static/js/workspace/workspace-git.js");
         String css = resourceText("/static/css/app.css");
 
         assertTrue(js.contains("codeBlock.classList.add('file-view-cm-active')"));
@@ -48,7 +48,7 @@ public class FileEditorWebContractTest {
     @Test
     @DisplayName("审查正文和目录、空态、错误态均使用内部滚动层")
     void diffViewsOwnTheirScroll() throws IOException {
-        String js = resourceText("/static/js/app-git.js");
+        String js = resourceText("/static/js/workspace/workspace-git.js");
         String css = resourceText("/static/css/app.css");
         String render = js.substring(js.indexOf("function renderViewerDiff(raw)"), js.indexOf("function closeCenterViewer()"));
         assertTrue(render.contains("'<div class=\"git-diff-view\">' + html + '</div>'"));
@@ -64,7 +64,7 @@ public class FileEditorWebContractTest {
     @Test
     @DisplayName("Markdown 预览随布局自适应，记忆和自动任务保留各自列表滚动")
     void otherViewsKeepIndependentScroll() throws IOException {
-        String js = resourceText("/static/js/app-git.js");
+        String js = resourceText("/static/js/workspace/workspace-git.js");
         String css = resourceText("/static/css/app.css");
         assertFalse(js.contains("iframe.style.height"), "预览高度不得由切换时的固定像素决定");
         assertRule(css, ".file-view-md-frame-wrap", "flex: 1", "min-height: 0", "overflow: hidden");
@@ -90,7 +90,7 @@ public class FileEditorWebContractTest {
     @Test
     @DisplayName("CodeMirror 语言依赖按声明顺序加载")
     void modeDependenciesLoadInOrder() throws IOException {
-        String js = resourceText("/static/js/app-git.js");
+        String js = resourceText("/static/js/workspace/workspace-git.js");
         int loader = js.indexOf("function loadCmMode(modeFile, cb)");
         int next = js.indexOf("function loadNext(err)", loader);
         int unordered = js.indexOf("chain.forEach", loader);
@@ -102,7 +102,7 @@ public class FileEditorWebContractTest {
     @Test
     @DisplayName("文件树右键新建：只在可写目录出现，先展开再 diff，新文件接入现有查看/编辑流程")
     void contextMenuCreatesEntriesInWritableDirectories() throws IOException {
-        String js = resourceText("/static/js/app-filer.js");
+        String js = resourceText("/static/js/workspace/workspace-files.js");
 
         String menu = js.substring(js.indexOf("function showFilerContextMenu(e, info)"), js.indexOf("function promptCreateEntry(info, type)"));
         assertTrue(menu.contains("if (info.isDirectory && info.writable)"), "新建项只给可写目录");
@@ -146,7 +146,7 @@ public class FileEditorWebContractTest {
     @Test
     @DisplayName("新建文件弹窗（layer.prompt）两种主题都跟随主题变量与皮肤，输入框无 focus 外圈")
     void createPromptFollowsThemeAndSkin() throws IOException {
-        String js = resourceText("/static/js/app-filer.js");
+        String js = resourceText("/static/js/workspace/workspace-files.js");
         String css = resourceText("/static/css/app.css");
 
         String prompt = js.substring(js.indexOf("function promptCreateEntry(info, type)"), js.indexOf("function createEntry(info, name, type)"));

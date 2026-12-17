@@ -1,5 +1,5 @@
 /**
- * app-settings-mcp.js — 设置面板子模块
+ * management-mcp.js — MCP 连接器管理
  */
 (function () {
     'use strict';
@@ -593,7 +593,7 @@
     }
 
     // MCP 按钮事件
-    // 「添加连接器」统一进「连接器市场」二级页（入口绑定在 app-settings-mcp-market.js），
+    // 「添加连接器」统一进「连接器市场」二级页（入口绑定在 management-mcp-market.js），
     // 空表单由市场页右上角「手动添加」调用 showAddForm() 打开。
     $('#mcpBackBtn').on('click', function () {
         if (mcpFormReturnToMarket && window.EditFormPanel) {
@@ -1270,7 +1270,7 @@
         showList: showMcpListView,
         /** 打开空白的「添加连接器」表单（市场页「手动添加」调用） */
         showAddForm: function () { resetMcpForm(); showMcpFormView(I18n.t('mcp.formTitle'), false, true); },
-        /** 用市场草稿打开添加表单（由 app-settings-mcp-market.js 调用） */
+        /** 用市场草稿打开添加表单（由 management-mcp-market.js 调用） */
         showDraft: fillMarketDraft
     };
 })();

@@ -86,7 +86,7 @@ public class HistorySearchWebContractTest {
     @Test
     public void quickFindOverlayAndShortcutExist() throws IOException {
         String html = resourceText("/static/web.html");
-        String history = resourceText("/static/js/app-history.js");
+        String history = resourceText("/static/js/chat/chat-history.js");
 
         assertTrue(html.contains("id=\"quickFindOverlay\""), "Cmd/Ctrl+K 面板容器缺失");
         assertTrue(html.contains("id=\"quickFindInput\""));
@@ -106,7 +106,7 @@ public class HistorySearchWebContractTest {
      */
     @Test
     public void bothEntrancesShareSearchRendering() throws IOException {
-        String history = resourceText("/static/js/app-history.js");
+        String history = resourceText("/static/js/chat/chat-history.js");
 
         assertTrue(countOccurrences(history, "searchHitsHtml(") >= 3,
                 "结果 HTML 应抽成公共函数，供侧栏与命令面板共用");
@@ -127,7 +127,7 @@ public class HistorySearchWebContractTest {
 
     @Test
     public void sidebarSearchClosesWithoutLosingList() throws IOException {
-        String history = resourceText("/static/js/app-history.js");
+        String history = resourceText("/static/js/chat/chat-history.js");
 
         assertTrue(history.contains("function openSidebarSearch()") && history.contains("function closeSidebarSearch()"));
         assertTrue(history.contains("function resetSidebarSearchState()"),

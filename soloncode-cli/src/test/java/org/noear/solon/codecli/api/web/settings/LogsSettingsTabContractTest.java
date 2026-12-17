@@ -102,12 +102,12 @@ public class LogsSettingsTabContractTest {
     @Test
     @DisplayName("脚本：切到日志 tab 走通用的 load；保存走独立接口，通用保存体不再带日志字段")
     void js() throws IOException {
-        String settings = resourceText("/static/js/app-settings.js");
+        String settings = resourceText("/static/js/settings/settings-panel.js");
         assertTrue(settings.contains("$('#settingsTabLogs').addClass('active');"));
         assertEquals(2, count(settings, "targetTab === 'logs'"), "tab 点击与重载当前 tab 两处都要处理");
         assertEquals(2, count(settings, "mod('_settingsGeneral').loadLogDir();"), "两处都要取日志目录路径");
 
-        String general = resourceText("/static/js/app-settings-general.js");
+        String general = resourceText("/static/js/settings/settings-general.js");
         assertTrue(general.contains("$(document).on('click', '#generalSaveBtn, #appearanceSaveBtn', function () {"),
                 "通用/外观的保存入口不再包含日志页按钮");
         assertTrue(general.contains("$(document).on('click', '#logsSaveBtn', function () {"));

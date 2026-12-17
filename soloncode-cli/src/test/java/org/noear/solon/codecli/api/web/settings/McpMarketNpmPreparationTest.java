@@ -32,7 +32,7 @@ class McpMarketNpmPreparationTest {
 
     @Test
     void marketPublicApiKeepsThePreparerAfterItsFinalAssignment() throws IOException {
-        String marketJs = resource("/static/js/app-settings-mcp-market.js");
+        String marketJs = resource("/static/js/management/management-mcp-market.js");
         int first = marketJs.indexOf("window._settingsMcpMarket =");
         assertEquals(first, marketJs.lastIndexOf("window._settingsMcpMarket ="),
                 "对外接口只能赋值一次，否则后赋值会覆盖 prepareBeforeAction");
@@ -68,8 +68,8 @@ class McpMarketNpmPreparationTest {
 
     @Test
     void preparationRunsOnlyWhenSavingOrCheckingMarketDraft() throws IOException {
-        String marketJs = resource("/static/js/app-settings-mcp-market.js");
-        String formJs = resource("/static/js/app-settings-mcp.js");
+        String marketJs = resource("/static/js/management/management-mcp-market.js");
+        String formJs = resource("/static/js/management/management-mcp.js");
         assertTrue(marketJs.contains("function resolveDraft(id, configId) {\n        resolveDraftNow(id, configId);"), "选择市场条目时只填充草稿，不下载");
         assertTrue(marketJs.contains("function prepareBeforeAction(origin, config, callback)"));
         assertTrue(marketJs.contains("prepareLocalDependency(origin, config, 'check'"), "用户操作时先检测依赖");

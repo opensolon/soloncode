@@ -37,7 +37,7 @@ class WebEventUserInputTest {
 
     @Test
     void realtimeRendererFallsBackToRawSource() throws IOException {
-        String javascript = resourceText("/static/js/app-streaming.js");
+        String javascript = resourceText("/static/js/chat/chat-streaming.js");
 
         assertTrue(javascript.contains("p.sourceLabel || p.source"),
                 "实时消息应在展示标签缺失时回退到原始发起源");
@@ -84,7 +84,7 @@ class WebEventUserInputTest {
     /** 前端识别插话不能依赖展示文案（尤其中文串）：文案一改或换语言就会静默失配。 */
     @Test
     void steerDetectionUsesSourceKeyNotLocalizedText() throws IOException {
-        String javascript = resourceText("/static/js/app-message.js");
+        String javascript = resourceText("/static/js/chat/chat-message.js");
 
         assertTrue(javascript.contains("var STEER_SOURCE = 'steer'"),
                 "插话识别应以后端来源键（steer）为准");
@@ -97,7 +97,7 @@ class WebEventUserInputTest {
     /** 来源徽标只呈现服务端下发值：前端一旦重新接上 i18n，多语言下就会与历史/其他通道自相矛盾。 */
     @Test
     void sourceBadgeRendersServerLabelWithoutI18n() throws IOException {
-        String javascript = resourceText("/static/js/app-message.js");
+        String javascript = resourceText("/static/js/chat/chat-message.js");
 
         assertFalse(javascript.contains("streaming.steerTag"),
                 "来源徽标应原样使用服务端 sourceLabel，不得再经 i18n 转换");

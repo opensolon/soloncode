@@ -98,7 +98,7 @@ public class TaskAsyncEnabledSettingsTest {
         assertFalse(html.contains("generalSubagentEnabled"));
         assertFalse(html.contains("general.features.subagent"));
 
-        String js = resourceText("/static/js/app-settings-general.js");
+        String js = resourceText("/static/js/settings/settings-general.js");
         assertTrue(js.contains("taskAsyncEnabled: $('#generalTaskAsyncEnabled').is(':checked')"));
         assertTrue(js.contains("d.taskAsyncEnabled !== false"));
         assertTrue(js.contains("d.bashAsyncEnabled !== false"), "Bash 异步缺键时按默认开启显示");

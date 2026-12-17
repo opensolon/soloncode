@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class PanelNavigationWebContractTest {
     @Test
     void otherSurfaceRemembersLastSelectedTab() throws IOException {
-        String other = resourceText("/static/js/app-other.js");
+        String other = resourceText("/static/js/management/management-hub.js");
         String uiState = resourceText("/static/js/ui-state.js");
 
         assertTrue(other.contains("UiState.get('other-active-tab', 'agents')"),
@@ -27,8 +27,8 @@ public class PanelNavigationWebContractTest {
 
     @Test
     void switchingSurfaces_restoresSettingsContentAndClosesSettingsOverlay() throws IOException {
-        String settings = resourceText("/static/js/app-settings.js");
-        String other = resourceText("/static/js/app-other.js");
+        String settings = resourceText("/static/js/settings/settings-panel.js");
+        String other = resourceText("/static/js/management/management-hub.js");
 
         assertTrue(settings.contains("if (typeof window.closeOtherView === 'function') window.closeOtherView();"),
                 "Opening Settings must close Other so moved content is restored before displaying the overlay");

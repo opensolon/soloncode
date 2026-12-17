@@ -47,7 +47,7 @@ public class AutomationModelSelectorParityTest {
 
     @Test
     void unsetTaskShowsGlobalDefaultsLikeTheChatPanel() throws IOException {
-        String automation = resourceText("/static/js/app-automation.js");
+        String automation = resourceText("/static/js/management/management-automation.js");
 
         // 默认值来源必须与输入面板同源：/web/chat/models 顶层的 thinkingMode / reasoningEffort
         assertTrue(automation.contains("modelBox.__defaultThinking = (data && data.thinkingMode) || '';"),

@@ -23,8 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class MarketCategoryNameWebContractTest {
 
-    private static final String SKILL_JS = "/static/js/app-settings-skill.js";
-    private static final String MCP_JS = "/static/js/app-settings-mcp-market.js";
+    private static final String SKILL_JS = "/static/js/management/management-skills.js";
+    private static final String MCP_JS = "/static/js/management/management-mcp-market.js";
 
     @Test
     public void skillCategoryNameRendersVerbatim() throws IOException {

@@ -113,7 +113,7 @@ public class GeneralModelDefaultsContractTest {
         assertFalse(controller.contains("applyModelDefaults"),
                 "新建模型时同步默认值的做法已取消：默认值改为引擎级兜底，回写会让「改通用默认」对已有模型失效");
 
-        String llm = resourceText("/static/js/app-settings-llm.js");
+        String llm = resourceText("/static/js/settings/settings-llm.js");
         assertFalse(llm.contains("function applyModelDefaults"),
                 "新建模型时不应再用模型默认预填表单，理由同上");
     }
@@ -121,7 +121,7 @@ public class GeneralModelDefaultsContractTest {
     @Test
     @DisplayName("前端接线：读取回填、保存提交")
     void frontendWiring() throws IOException {
-        String general = resourceText("/static/js/app-settings-general.js");
+        String general = resourceText("/static/js/settings/settings-general.js");
         assertTrue(general.contains("modelDefaultContextLength"), "通用设置必须回填/提交上下文长度");
         assertTrue(general.contains("modelDefaultConcurrency"), "通用设置必须回填/提交并发数");
         assertFalse(general.contains("modelDefaultTimeoutSeconds"), "超时一列已撤掉，前端不得再提交该字段");

@@ -149,7 +149,7 @@ public class TaskMaxConsecutiveWakesSettingsTest {
         assertFalse(html.contains("id=\"generalTaskMaxConsecutiveWakes\""), "设置页已去掉该输入框");
         assertFalse(html.contains("general.features.taskMaxWakes"));
 
-        String js = resourceText("/static/js/app-settings-general.js");
+        String js = resourceText("/static/js/settings/settings-general.js");
         assertFalse(js.contains("taskMaxConsecutiveWakes:"),
                 "保存体带上该键会把 settings.json 里手配的值冲掉");
         assertFalse(js.contains("taskMaxWakes"));

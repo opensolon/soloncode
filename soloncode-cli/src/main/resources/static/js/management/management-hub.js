@@ -1,4 +1,4 @@
-/* Other hub hosts existing settings panels in the independent management surface. */
+/* Management hub: hosts management tabs in the independent management surface. */
 (function () {
     'use strict';
     var nav = document.getElementById('otherNavBtn');

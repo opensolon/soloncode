@@ -44,7 +44,7 @@ public class MemoryFeatureToggleSettingsTest {
         assertTrue(extractRow.contains("class=\"general-toggle-name\" data-i18n=\"general.features.memoryExtractName\""));
         assertTrue(extractRow.contains("data-i18n=\"general.memory.extractDesc\""));
 
-        String js = resourceText("/static/js/app-settings-general.js");
+        String js = resourceText("/static/js/settings/settings-general.js");
         assertTrue(js.contains("$('#generalMemoryEnabled').prop('checked', d.memoryEnabled !== false);"), "缺键按开启回显");
         assertTrue(js.contains("memoryEnabled: $('#generalMemoryEnabled').is(':checked'),"));
     }

@@ -25,14 +25,14 @@ class TaskGroupStatusA11yWebContractTest {
     @Test
     @DisplayName("task.held：结算任务组并提示结果待送达，不开流、不堆叠提示；22 种语言都有文案")
     void taskHeldSettlesGroupsAndShowsSingleHint() throws IOException {
-        String streaming = resourceText("/static/js/app-streaming.js");
+        String streaming = resourceText("/static/js/chat/chat-streaming.js");
         String handler = streaming.substring(streaming.indexOf("if (event === 'task.held')"),
                 streaming.indexOf("if (event === 'task.notice')"));
         assertTrue(handler.contains("showTaskHeldNotice(heldSess, p.taskReport)"));
         assertTrue(handler.contains("bufferPendingStreamChunk(heldSess, webEvt)"), "回放历史期间先缓存");
         assertFalse(handler.contains("acceptingStream") || handler.contains("isStreaming"), "只展示，不动流式态");
 
-        String js = resourceText("/static/js/app-message.js");
+        String js = resourceText("/static/js/chat/chat-message.js");
         String show = js.substring(js.indexOf("function showTaskHeldNotice(sess, report)"),
                 js.indexOf("function ensureAssistantBubble(sess)"));
         assertTrue(show.indexOf("settleNoticedTaskGroups(sess, report)") < show.indexOf("appendSystemNotice(sess, I18n.t('msg.taskHeld'))"));
@@ -47,7 +47,7 @@ class TaskGroupStatusA11yWebContractTest {
     @Test
     @DisplayName("状态外观集中在一处：class、title、图标、aria-label 一起刷新")
     void statusViewRefreshesTitleIconAndAccessibleName() throws IOException {
-        String js = resourceText("/static/js/app-message.js");
+        String js = resourceText("/static/js/chat/chat-message.js");
 
         String view = js.substring(js.indexOf("function applyTaskGroupStatusView(segment)"),
                 js.indexOf("function setTaskGroupStatus(segment, status)"));
@@ -69,7 +69,7 @@ class TaskGroupStatusA11yWebContractTest {
     @Test
     @DisplayName("后台任务通知结算（含只改外观分支）同步无障碍名称，之后展开 / 收起也不回到「后台运行中」")
     void settleNoticedTaskGroupsSyncsAccessibleName() throws IOException {
-        String js = resourceText("/static/js/app-message.js");
+        String js = resourceText("/static/js/chat/chat-message.js");
 
         String settle = js.substring(js.indexOf("function settleNoticedTaskGroups(sess, report)"),
                 js.indexOf("function detachTaskSegment(sess, segment)"));

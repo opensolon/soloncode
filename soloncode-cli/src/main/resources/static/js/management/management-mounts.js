@@ -1,5 +1,5 @@
 /**
- * app-settings-mounts.js — 设置面板子模块
+ * management-mounts.js — 文件挂载管理
  */
 (function () {
     'use strict';

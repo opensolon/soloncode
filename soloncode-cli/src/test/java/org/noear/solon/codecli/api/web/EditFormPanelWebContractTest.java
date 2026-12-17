@@ -15,16 +15,16 @@ public class EditFormPanelWebContractTest {
         String html = resourceText("/static/web.html");
         String css = resourceText("/static/css/settings.css");
         String appCss = resourceText("/static/css/app.css");
-        String management = resourceText("/static/js/app-management.js");
-        String automation = resourceText("/static/js/app-automation.js");
-        String agents = resourceText("/static/js/app-settings-agents.js");
-        String mcp = resourceText("/static/js/app-settings-mcp.js");
-        String mounts = resourceText("/static/js/app-settings-mounts.js");
-        String skills = resourceText("/static/js/app-settings-skill.js");
-        String mcpMarket = resourceText("/static/js/app-settings-mcp-market.js");
-        String memory = resourceText("/static/js/app-memory.js");
-        String llm = resourceText("/static/js/app-settings-llm.js");
-        String providers = resourceText("/static/js/app-settings-providers.js");
+        String management = resourceText("/static/js/management/management-viewer.js");
+        String automation = resourceText("/static/js/management/management-automation.js");
+        String agents = resourceText("/static/js/management/management-agents.js");
+        String mcp = resourceText("/static/js/management/management-mcp.js");
+        String mounts = resourceText("/static/js/management/management-mounts.js");
+        String skills = resourceText("/static/js/management/management-skills.js");
+        String mcpMarket = resourceText("/static/js/management/management-mcp-market.js");
+        String memory = resourceText("/static/js/management/management-memory.js");
+        String llm = resourceText("/static/js/settings/settings-llm.js");
+        String providers = resourceText("/static/js/settings/settings-llm-providers.js");
 
         assertTrue(html.contains("id=\"editFormOverlay\"") && html.contains("id=\"editFormPanel\""));
         assertTrue(css.contains(".edit-form-panel { position: relative; width: 720px; height: 500px; max-width: 95vw; max-height: 90vh;"));

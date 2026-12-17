@@ -14,9 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class SessionDraftWebContractTest {
     @Test
     void textAndAttachmentsAreOwnedBySessionState() throws IOException {
-        String base = resourceText("/static/js/app-base.js");
-        String ui = resourceText("/static/js/app-ui.js");
-        String streaming = resourceText("/static/js/app-streaming.js");
+        String base = resourceText("/static/js/chat/chat-runtime.js");
+        String ui = resourceText("/static/js/chat/chat-ui.js");
+        String streaming = resourceText("/static/js/chat/chat-streaming.js");
 
         assertTrue(base.contains("this.draftText = '';"), "文本草稿必须保存在 SessionState");
         assertTrue(base.contains("this.draftFiles = [];"), "附件草稿必须保存在 SessionState");
@@ -36,8 +36,8 @@ public class SessionDraftWebContractTest {
 
     @Test
     void switchingViewsKeepsDraftBoundToOriginalSession() throws IOException {
-        String ui = resourceText("/static/js/app-ui.js");
-        String history = resourceText("/static/js/app-history.js");
+        String ui = resourceText("/static/js/chat/chat-ui.js");
+        String history = resourceText("/static/js/chat/chat-history.js");
 
         int activateHistory = history.indexOf("setActiveSession(entry.sessionId);");
         int enterChat = history.indexOf("if (!inChatMode) switchToChatMode();", activateHistory);
@@ -55,8 +55,8 @@ public class SessionDraftWebContractTest {
 
     @Test
     void lateFileReaderCallbackCannotLeakOrReviveDeletedSession() throws IOException {
-        String base = resourceText("/static/js/app-base.js");
-        String ui = resourceText("/static/js/app-ui.js");
+        String base = resourceText("/static/js/chat/chat-runtime.js");
+        String ui = resourceText("/static/js/chat/chat-ui.js");
 
         assertTrue(ui.contains("var sessionId = targetSessionId || activeSessionId || SESSION_ID;"),
                 "选择附件时必须快照所属会话");

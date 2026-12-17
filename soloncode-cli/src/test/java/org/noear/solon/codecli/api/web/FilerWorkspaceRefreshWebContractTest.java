@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class FilerWorkspaceRefreshWebContractTest {
     @Test
     void refreshedMount_usesWorkspaceRendererAndKeepsWorkspaceIdentity() throws IOException {
-        String javascript = resourceText("/static/js/app-filer.js");
+        String javascript = resourceText("/static/js/workspace/workspace-files.js");
 
         assertTrue(javascript.contains(".attr('data-workspace-id', wsId)"),
                 "挂载根节点必须保留 workspaceId，点击时才能请求正确的 mount");

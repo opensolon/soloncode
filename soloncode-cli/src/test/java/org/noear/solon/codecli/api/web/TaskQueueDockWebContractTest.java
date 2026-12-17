@@ -30,17 +30,17 @@ public class TaskQueueDockWebContractTest {
 
     @Test
     public void queueDockIsSessionScopedAndDoesNotOpenWorkspacePanel() throws IOException {
-        String base = resourceText("/static/js/app-base.js");
-        String streaming = resourceText("/static/js/app-streaming.js");
+        String base = resourceText("/static/js/chat/chat-runtime.js");
+        String queue = resourceText("/static/js/chat/chat-queue.js");
 
         assertTrue(base.contains("this.queueDockExpanded = false"));
-        assertTrue(streaming.contains("var expanded = !!(sess && sess.queueDockExpanded)"));
-        assertTrue(streaming.contains("toggleEl.setAttribute('aria-expanded', expanded ? 'true' : 'false')"));
-        assertTrue(streaming.contains("I18n.t('streaming.queueWaiting', {n: q.length})"),
+        assertTrue(queue.contains("var expanded = !!(sess && sess.queueDockExpanded)"));
+        assertTrue(queue.contains("toggleEl.setAttribute('aria-expanded', expanded ? 'true' : 'false')"));
+        assertTrue(queue.contains("I18n.t('streaming.queueWaiting', {n: q.length})"),
                 "空闲恢复队列必须提示用户按 Enter 继续，而不能误报自动发送");
-        assertFalse(streaming.contains("window.expandFilerPanel()"),
+        assertFalse(queue.contains("window.expandFilerPanel()"),
                 "排队不应再打断用户并自动展开右侧工作区");
-        assertFalse(streaming.contains("_queueDockExpanded"),
+        assertFalse(queue.contains("_queueDockExpanded"),
                 "展开状态不能由所有会话共享");
     }
 
@@ -50,7 +50,7 @@ public class TaskQueueDockWebContractTest {
      */
     @Test
     public void queueDockExplainsHitlPause() throws IOException {
-        String streaming = resourceText("/static/js/app-streaming.js");
+        String streaming = resourceText("/static/js/chat/chat-queue.js");
 
         int hint = streaming.indexOf("var hintEl = document.getElementById('chatQueueHint')");
         int hitl = streaming.indexOf("sess.pendingHitlCount > 0", hint);
@@ -72,11 +72,12 @@ public class TaskQueueDockWebContractTest {
 
     @Test
     public void queueDockIsMutuallyExclusiveAndMobileFriendly() throws IOException {
-        String history = resourceText("/static/js/app-history.js");
-        String loop = resourceText("/static/js/app-loop.js");
+        String history = resourceText("/static/js/chat/chat-commands.js");
+        String queue = resourceText("/static/js/chat/chat-queue.js");
+        String loop = resourceText("/static/js/management/management-loop.js");
         String css = resourceText("/static/css/app.css");
 
-        assertTrue(history.contains("window.collapseQueueDock"));
+        assertTrue(queue.contains("window.collapseQueueDock"));
         assertTrue(history.contains("e.key === 'Escape' && hasOpenToolbarPanel()"),
                 "Esc 必须优先关闭浮层，不能误删队尾任务");
         assertTrue(loop.contains("window.hideLoopPanel = hideLoopPanel"),

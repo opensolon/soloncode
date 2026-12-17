@@ -1,5 +1,5 @@
 /**
- * app-settings-mcp-market.js — 「连接器市场」二级页
+ * management-mcp-market.js — MCP 连接器市场
  *
  * 由设置 → 连接器（MCP）页右上角「添加连接器」进入，浏览/搜索远端连接器，
  * 选中一种接入方式后生成配置草稿并带入「添加连接器」表单预填；
@@ -614,7 +614,7 @@
         hide: function () {
             $mcpMarketView.hide();
         },
-        /** 连接器表单「检测」「保存」前检查本地依赖（由 app-settings-mcp.js 调用） */
+        /** 连接器表单「检测」「保存」前检查本地依赖（由 management-mcp.js 调用） */
         prepareBeforeAction: prepareBeforeAction
     };
 

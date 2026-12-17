@@ -82,8 +82,8 @@ public class AdminPanelStructureTest {
     @Test
     public void remoteAdminCanLoadSharedLoginAndStaticDependencies() {
         assertTrue(UserAuthFilter.isSharedEntryPath("/css/admin.css"));
-        assertTrue(UserAuthFilter.isSharedEntryPath("/js/admin.js"));
-        assertTrue(UserAuthFilter.isSharedEntryPath("/js/admin-auth-users.js"));
+        assertTrue(UserAuthFilter.isSharedEntryPath("/js/admin/admin.js"));
+        assertTrue(UserAuthFilter.isSharedEntryPath("/js/admin/admin-auth-users.js"));
         assertTrue(UserAuthFilter.isSharedEntryPath("/layui/layui.js"));
         assertTrue(UserAuthFilter.isSharedEntryPath("/login"));
         assertTrue(UserAuthFilter.isSharedEntryPath("/web/login"));
@@ -119,7 +119,7 @@ public class AdminPanelStructureTest {
         assertFalse(web.contains("data-tab=\"users\""),
                 "设置侧栏不应再有用户管理 tab 入口");
         // 设置模块懒加载列表不再引入 users 脚本
-        assertFalse(web.contains("/js/admin-auth-users.js"),
+        assertFalse(web.contains("/js/admin/admin-auth-users.js"),
                 "设置面板不应再加载 admin-auth-users.js");
         assertFalse(web.contains("backup"),
                 "配置备份已迁移到管理控制台，web.html 不应保留入口或面板");
@@ -128,18 +128,19 @@ public class AdminPanelStructureTest {
     @Test
     public void adminEntryIsRoleGatedInMainUi() throws IOException {
         String web = resourceText("/static/web.html");
+        String userMenu = resourceText("/static/js/core/user-menu.js");
         // 管理控制台入口存在，且指向新的 /web/admin 路由
         assertTrue(web.contains("id=\"adminHeaderBtn\""),
                 "主界面应有管理控制台入口按钮");
         assertTrue(web.contains("href=\"/web/admin\""),
                 "管理控制台入口应指向 /web/admin");
         // 仅 role=admin 显示
-        assertTrue(web.contains("authenticated && data.role === 'admin') ? 'flex' : 'none'"),
+        assertTrue(userMenu.contains("authenticated && data.role === 'admin') ? 'flex' : 'none'"),
                 "管理控制台入口必须按已登录管理员身份显隐");
         assertTrue(web.contains("class=\"sidebar-footer-actions\"")
                         && web.contains("class=\"sidebar-user-menu\"")
                         && web.contains("id=\"userHeaderDisplayName\"")
-                        && web.contains("userMenu.style.display = authenticated ? 'block' : 'none'"),
+                        && userMenu.contains("userMenu.style.display = authenticated ? 'block' : 'none'"),
                 "用户按钮应移到设置按钮同一行，并且仅在已登录时显示");
         // 工作台是所有已登录用户的默认落点，不能因管理员身份再次强制跳到管理台。
         assertFalse(web.contains("window.location.replace('/web/admin')"),
@@ -148,7 +149,7 @@ public class AdminPanelStructureTest {
 
     @Test
     public void adminPageReusesUserManagementApisVerbatim() throws IOException {
-        String modules = resourceText("/static/js/admin-modules.js");
+        String modules = resourceText("/static/js/admin/admin-modules.js");
         // 用户管理模块 DOM 标识保留
         assertTrue(modules.contains("id=\"settingsTabUsers\""),
                 "admin 的 users 模块应保留用户管理面板结构");
@@ -165,7 +166,7 @@ public class AdminPanelStructureTest {
     @Test
     public void authConfigIsSeparateTabFromUsers() throws IOException {
         // 认证配置独立成 tab，与用户管理平级（对齐 web.html“一个功能一个区”）。
-        String modules = resourceText("/static/js/admin-modules.js");
+        String modules = resourceText("/static/js/admin/admin-modules.js");
         // auth 模块：独立面板 + 注册项 + 渲染函数
         assertTrue(modules.contains("id=\"settingsTabAuth\""),
                 "认证配置应有独立面板 settingsTabAuth");
@@ -187,7 +188,7 @@ public class AdminPanelStructureTest {
                 "后端 /web/admin/modules 应返回 auth，否则前端取交集会过滤掉新 tab");
 
         // 认证开关关闭时的二次确认
-        String usersJs = resourceText("/static/js/admin-auth-users.js");
+        String usersJs = resourceText("/static/js/admin/admin-auth-users.js");
         assertTrue(usersJs.contains("loadAuthConfig") && usersJs.contains("loadUsers"),
                 "交互逻辑应拆为 loadAuthConfig 与 loadUsers 两个独立入口");
         assertTrue(usersJs.contains("authEnabledInitial"),
@@ -207,7 +208,7 @@ public class AdminPanelStructureTest {
 
     @Test
     public void accessControlTabPrecedesAuthAndHasIndependentPolicies() throws IOException {
-        String modules = resourceText("/static/js/admin-modules.js");
+        String modules = resourceText("/static/js/admin/admin-modules.js");
         assertTrue(modules.contains("key: 'access-control'")
                         && modules.contains("function renderAccessControl")
                         && modules.contains("id=\"settingsTabAccessControl\""),
@@ -242,8 +243,8 @@ public class AdminPanelStructureTest {
 
     @Test
     public void databaseModeIsRemovedAndLdapHasOperationalControls() throws IOException {
-        String modules = resourceText("/static/js/admin-modules.js");
-        String usersJs = resourceText("/static/js/admin-auth-users.js");
+        String modules = resourceText("/static/js/admin/admin-modules.js");
+        String usersJs = resourceText("/static/js/admin/admin-auth-users.js");
 
         assertFalse(modules.contains("data-mode=\"database\""));
         assertFalse(modules.contains("userAuthConfigDb"));
@@ -264,7 +265,7 @@ public class AdminPanelStructureTest {
     @Test
     public void userManagementUsesTwoLayerListAndForm() throws IOException {
         // 对齐 web.html 模型设置：列表视图与表单视图两层切换，而非同一层内嵌。
-        String modules = resourceText("/static/js/admin-modules.js");
+        String modules = resourceText("/static/js/admin/admin-modules.js");
         assertTrue(modules.contains("id=\"userListView\""),
                 "用户管理应有独立列表视图 userListView");
         assertTrue(modules.contains("id=\"userFormView\""),
@@ -360,14 +361,14 @@ public class AdminPanelStructureTest {
                         && adminCss.contains("var(--color-danger"),
                 "认证关闭状态应使用可被 skin 覆盖的危险色");
 
-        String adminJs = resourceText("/static/js/admin.js");
+        String adminJs = resourceText("/static/js/admin/admin.js");
         assertTrue(adminJs.contains("d.bootstrapRequired === true")
                         && adminJs.contains("window.location.href = loginUrl"),
                 "管理台应区分首次初始化与关闭工作台认证状态");
         assertFalse(adminJs.contains("admin-nav-footer"),
                 "导航底部不应再渲染重复的管理控制台文案");
 
-        String usersJs = resourceText("/static/js/admin-auth-users.js");
+        String usersJs = resourceText("/static/js/admin/admin-auth-users.js");
         assertTrue(usersJs.contains("#userListView") && usersJs.contains("#userFormView"),
                 "交互逻辑应在列表视图与表单视图间切换");
         assertTrue(usersJs.contains("slide-back"),
@@ -383,7 +384,7 @@ public class AdminPanelStructureTest {
 
     @Test
     public void adminPageGuardsAndModuleRegistry() throws IOException {
-        String adminJs = resourceText("/static/js/admin.js");
+        String adminJs = resourceText("/static/js/admin/admin.js");
         // 前端准入：未启用引导、未登录跳登录、非 admin 403 提示
         assertTrue(adminJs.contains("loginUrl") && adminJs.contains("'/login?returnUrl=%2Fweb%2Fadmin"),
                 "未登录应跳转管理台登录页（/login 路由）");
@@ -393,11 +394,11 @@ public class AdminPanelStructureTest {
                 "应从后端模块清单取交集");
 
         String html = resourceText("/static/admin.html");
-        assertTrue(html.contains("/js/admin-modules.js") && html.contains("/js/admin.js"),
+        assertTrue(html.contains("/js/admin/admin-modules.js") && html.contains("/js/admin/admin.js"),
                 "admin.html 应加载模块注册表与骨架脚本");
-        assertTrue(html.contains("/js/app-settings-profile.js"),
+        assertTrue(html.contains("/js/settings/settings-profile.js"),
                 "admin.html 应加载配置备份交互逻辑");
-        String backupJs = resourceText("/static/js/app-settings-profile.js");
+        String backupJs = resourceText("/static/js/settings/settings-profile.js");
         assertTrue(backupJs.contains("/web/admin/backup/manifest")
                         && backupJs.contains("/web/admin/backup/export")
                         && backupJs.contains("/web/admin/backup/import/parse")
@@ -406,7 +407,7 @@ public class AdminPanelStructureTest {
                 "管理台配置备份应只调用 /web/admin/backup 下的接口");
         assertFalse(backupJs.contains("/web/settings/profile/"),
                 "前端不应继续调用旧的 settings/profile 备份接口");
-        assertTrue(html.contains("/js/admin-auth-users.js"),
+        assertTrue(html.contains("/js/admin/admin-auth-users.js"),
                 "admin.html 应加载用户管理交互逻辑（原样复用）");
     }
 
@@ -427,7 +428,7 @@ public class AdminPanelStructureTest {
         assertFalse(html.contains("id=\"adminUserInfo\""),
                 "admin.html 不应继续使用旧的顶栏用户名标签");
 
-        String adminJs = resourceText("/static/js/admin.js");
+        String adminJs = resourceText("/static/js/admin/admin.js");
         // 退出由统一后端接口销毁会话并清除 HttpOnly Cookie，前端不得写 token Cookie。
         assertTrue(adminJs.contains("/web/logout")
                         && !adminJs.contains("/web/admin/session/logout"),
@@ -446,7 +447,7 @@ public class AdminPanelStructureTest {
     @Test
     public void adminSecurityContractUsesCookieCsrfAndBearerCompatibility() throws IOException {
         String login = resourceText("/static/login-page.html");
-        String adminJs = resourceText("/static/js/admin.js");
+        String adminJs = resourceText("/static/js/admin/admin.js");
         String controller = readProjectFile("src/main/java/org/noear/solon/codecli/auth/UserLoginController.java");
         String filter = readProjectFile("src/main/java/org/noear/solon/codecli/auth/UserAuthFilter.java");
         assertTrue(login.contains("var loginEndpoint = '/web/login'")
@@ -486,7 +487,7 @@ public class AdminPanelStructureTest {
         Path tempHome = Files.createTempDirectory("admin-structure-");
         try {
             System.setProperty("user.home", tempHome.toString());
-            String adminJs = resourceText("/static/js/admin.js");
+            String adminJs = resourceText("/static/js/admin/admin.js");
             assertFalse(adminJs.contains("请先在「设置 → 用户管理」中开启"),
                     "不应再把用户指回正在废弃的设置入口");
             AuthConfigRepository.ensureBootstrapToken();

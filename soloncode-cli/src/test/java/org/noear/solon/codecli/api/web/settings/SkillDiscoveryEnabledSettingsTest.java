@@ -120,22 +120,23 @@ public class SkillDiscoveryEnabledSettingsTest {
     @DisplayName("前端：功能开关卡里的开关、读写、启动时同步，以及选择器清空按钮文案")
     void frontend() throws IOException {
         String html = resourceText("/static/web.html");
+        String bootstrap = resourceText("/static/js/core/web-bootstrap.js");
         int features = html.indexOf("data-i18n=\"general.features.title\"");
         int toggle = html.indexOf("id=\"generalSkillDiscoveryEnabled\"");
         int loop = html.indexOf("id=\"generalLoopEnabled\"");
         assertTrue(features > 0 && toggle > features && loop > toggle, "开关必须在「功能开关」卡内、Loop 开关之前");
         assertTrue(html.contains("data-i18n=\"general.features.skillAutoName\""));
         assertTrue(html.contains("data-i18n=\"general.features.skillAutoDesc\""));
-        assertTrue(html.contains("window.skillDiscoveryEnabled = resp.data.skillDiscoveryEnabled !== false;"),
+        assertTrue(bootstrap.contains("window.skillDiscoveryEnabled = resp.data.skillDiscoveryEnabled !== false;"),
                 "页面启动时必须同步开关状态，否则未打开过设置页时选择器文案不对");
 
-        String js = resourceText("/static/js/app-settings-general.js");
+        String js = resourceText("/static/js/settings/settings-general.js");
         assertTrue(js.contains("$('#generalSkillDiscoveryEnabled').prop('checked', d.skillDiscoveryEnabled !== false);"),
                 "缺键按开启回显");
         assertTrue(js.contains("skillDiscoveryEnabled: $('#generalSkillDiscoveryEnabled').is(':checked'),"));
         assertTrue(js.contains("window.skillDiscoveryEnabled = bodyObj.skillDiscoveryEnabled;"), "保存后同步给选择器");
 
-        String cap = resourceText("/static/js/app-capabilities.js");
+        String cap = resourceText("/static/js/chat/chat-capabilities.js");
         assertTrue(cap.contains("field === 'skills' && window.skillDiscoveryEnabled === false"),
                 "只有技能、且关闭自动发现时才改成「清空选择」");
         assertTrue(cap.contains("document.addEventListener('soloncode:skill-auto-discovery', renderAll);"),

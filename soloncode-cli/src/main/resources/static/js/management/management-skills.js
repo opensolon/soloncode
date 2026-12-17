@@ -1,12 +1,12 @@
 /**
- * app-settings-skill.js — 「技能」页交互逻辑（所有 API 调用均走后端代理）
+ * management-skills.js — 技能管理与技能市场交互（所有 API 调用均走后端代理）
  *
  * 两级视图：
  *   技能管理（列表页）— 按 SKILLS 挂载分组列出本地技能包，支持升级、删除、打开目录
  *   技能市场（二级页）— 由右上角「添加技能」进入，浏览/搜索/安装远程技能包，返回按钮回列表
  *
- * 依赖：layui.js（jQuery）、app-base.js、app-settings.js（escapeHtml/escapeAttr 全局共享）
- * 协同：app-history.js（commandList / loadCommands）
+ * 依赖：layui.js（jQuery）、chat/chat-runtime.js、settings/settings-panel.js（公共表单工具）
+ * 协同：chat/chat-history.js（commandList / loadCommands）
  *
  * 后端接口：
  *   GET  /web/settings/skills/markets                     — 获取可用市场列表
