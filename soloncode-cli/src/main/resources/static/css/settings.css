@@ -2458,8 +2458,8 @@ select[disabled] {
 #agentsList > .agent-item .settings-list-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 #skillsList > .settings-list-item .settings-list-desc[title] { -webkit-line-clamp: 2; }
 #skillsList > .settings-list-item .settings-list-icon { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 10px; }
-#skillsList > .settings-list-item.is-static { position: relative; padding: 16px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-input-box); transition: border-color .15s, box-shadow .15s; }
-#skillsList > .settings-list-item.is-static:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border-color)); box-shadow: var(--shadow); }
+#skillsList > .settings-list-item.is-static { position: relative; padding: 16px; border: 1px solid transparent; border-radius: 14px; background: var(--bg-input-box); transition: border-color .15s, box-shadow .15s; }
+#skillsList > .settings-list-item.is-static:hover { border-color: var(--border-color); box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
 #skillsList > .settings-list-item .skill-item-meta { min-width: 0; }
 #agentsList > .agent-item, #mcpServerList > .settings-list-item,
 #mountsList > .mounts-pool-item, #skillsInstalledList > .settings-list-item {
@@ -2488,10 +2488,12 @@ select[disabled] {
 .management-card-title-badges .mounts-scope-badge.scope-global { background: rgba(99,102,241,0.1); color: #6366f1; }
 .management-card-title-badges .mcp-state-badge { margin-left: 0; }
 /* Opt-in body/footer layout, without changing any grid or unrelated settings list. */
-:is(#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList) > .management-card { flex-direction: column; align-items: stretch; gap: 12px; }
-:is(#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList) > .management-card > .management-card-body { width: 100%; }
-:is(#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList) .management-card-footer .management-card-actions { align-self: center; }
+:is(#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList, #mcpMarketList) > .management-card { flex-direction: column; align-items: stretch; gap: 12px; }
+:is(#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList, #mcpMarketList) > .management-card > .management-card-body { width: 100%; }
+:is(#agentsList, #mcpServerList, #mountsList, #skillsInstalledList, #skillsList, #mcpMarketList) .management-card-footer .management-card-actions { align-self: center; }
+:is(#skillsList, #mcpMarketList) .management-card-footer { border-top: 0; padding-top: 0; }
 #skillsList .management-card-footer .skill-item-meta { margin-top: 0; }
+#mcpMarketList .management-card-footer .skill-item-meta { margin-top: 0; }
 #skillsList > .management-card .settings-list-title { white-space: normal; flex-wrap: wrap; overflow-wrap: anywhere; }
 .management-card .management-card-view { width: auto; }
 

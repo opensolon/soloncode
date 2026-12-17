@@ -332,28 +332,27 @@
             var transport = transportLabel(item.transports);
             var externalUrl = sourceUrlOf(item);
 
-            html += '<div class="settings-list-item is-static" data-id="' + escapeAttr(id) + '">'
+            html += '<div class="settings-list-item is-static management-card" data-id="' + escapeAttr(id) + '">'
+                + '<div class="management-card-body">'
                 + iconHtml(item, iconText, isPlaceholderIcon(item.iconUrl, iconCounts))
                 + '<div class="settings-list-info">'
-                + '<div class="settings-list-title" title="' + escapeAttr(id) + '">' + escapeHtml(name)
-                + (item.installed ? '<span class="skill-installed-badge">' + I18n.t('mcp.marketInstalledBadge') + '</span>' : '')
-                + '</div>'
+                + '<div class="management-card-title-row"><div class="settings-list-title" title="' + escapeAttr(id) + '">' + escapeHtml(name)
+                + '</div><div class="management-card-title-badges">' + (item.installed ? '<span class="skill-installed-badge">' + I18n.t('mcp.marketInstalledBadge') + '</span>' : '') + '</div></div>'
                 + (shortDesc ? '<div class="settings-list-desc" title="' + escapeAttr(desc) + '">' + escapeHtml(shortDesc) + '</div>' : '')
-                + '<div class="skill-item-meta">'
+                + '</div></div><div class="management-card-footer"><div class="skill-item-meta management-card-meta">'
                 + (version ? '<span class="skill-item-version">' + escapeHtml(version) + '</span>' : '')
                 + (transport ? '<span>' + escapeHtml(transport) + '</span>' : '')
                 + (item.owner ? '<span>' + escapeHtml(item.owner) + '</span>' : '')
                 + (item.verified ? '<span class="mcp-market-verified" title="' + I18n.t('mcp.marketVerified') + '">✓ ' + I18n.t('mcp.marketVerified') + '</span>' : '')
                 + (formatUseCount(item.useCount) ? '<span title="' + I18n.t('mcp.marketUses') + '">' + escapeHtml(formatUseCount(item.useCount)) + '</span>' : '')
-                + '</div></div>'
-                + '<div class="settings-list-actions">'
+                + '</div><div class="settings-list-actions management-card-actions">'
                 + (externalUrl ? '<button type="button" class="skill-install-btn mcp-market-source-btn" data-url="' + escapeAttr(externalUrl)
                     + '" title="' + escapeAttr(I18n.t('skills.openExternal')) + '" aria-label="' + escapeAttr(I18n.t('skills.openExternal')) + '">' + SVG_EXTERNAL + '</button>' : '')
                 + '<div class="skill-install-wrap">'
                 + '<button type="button" class="skill-install-btn mcp-market-use-btn" data-id="' + escapeAttr(id) + '" title="' + I18n.t('mcp.marketAdd') + '">' + SVG_ADD + '</button>'
                 + '<div class="skill-install-dropdown" data-id="' + escapeAttr(id) + '"></div>'
                 + '</div>'
-                + '</div></div>';
+                + '</div></div></div>';
         });
 
         $mcpMarketList.append(html);
