@@ -1,10 +1,9 @@
 
 ### vNEXT
 
-* 调整 soloncode web「大模型」设置：供应商与模型合并为一个列表，按供应商分组，可按已启用、未启用、全部筛选，在列表上直接设默认模型、启用或停用
-* 添加 soloncode web 大模型常用供应商预设与连接测试，首次配置更快
-* 调整 soloncode web 大模型表单：高级选项默认收起，去掉重复的入口与搜索框
-* 修复 soloncode web 大模型设置中手动改的上下文长度会被覆盖、接口返回明文 API 密钥等问题
+### v2026.12.17
+
+* 调整 soloncode web「大模型」设置界面（之前叫大语言模型）
 * 添加 soloncode web 技能市场支持魔搭 ModelScope
 * 添加 soloncode web 连接器市场支持魔搭 ModelScope MCP 广场（默认）与 MCP 官方 Registry
 * 调整 soloncode web 连接器保存或测试前自动准备依赖（npx、uvx、docker），首次测试不再超时
