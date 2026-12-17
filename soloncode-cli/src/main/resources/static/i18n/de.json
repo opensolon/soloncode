@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Header {key} hat keinen Wert, bitte Zugangsdaten eintragen",
   "mcp.authHeaderMissingKey": "Authorization enthält nur \"{scheme}\", bitte Zugangsdaten dahinter ergänzen",
-  "sidebar.other": "Sonstiges",
+  "sidebar.more": "Mehr",
   "automation.titleLabel": "Aufgabentitel",
   "automation.titlePlaceholder": "Zum Beispiel: Täglicher KI-Nachrichtenüberblick",
   "automation.titleRequired": "Geben Sie einen Aufgabentitel ein",

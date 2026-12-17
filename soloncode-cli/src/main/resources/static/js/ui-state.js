@@ -37,7 +37,7 @@
      *
      * 也用于首次升级时的镜像补推筛选：当前 origin 下的旧值只补推一次到服务端。
      */
-    var MANAGED_KEY = /^(chat-theme|sidebar-collapsed|sidebar-width|files-collapsed|files-width|workspace-active-tab|filer-active-tab|sc-locale|soloncode\.backup\.checkedKeys|soloncode-active-session)/;
+    var MANAGED_KEY = /^(chat-theme|sidebar-collapsed|sidebar-width|files-collapsed|files-width|workspace-active-tab|filer-active-tab|other-active-tab|sc-locale|soloncode\.backup\.checkedKeys|soloncode-active-session)/;
 
     /** 待提交的变更：值为 null 表示删除 */
     var pending = {};

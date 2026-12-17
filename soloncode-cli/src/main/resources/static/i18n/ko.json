@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "헤더 {key} 값이 비어 있습니다. 자격 증명을 입력하세요",
   "mcp.authHeaderMissingKey": "Authorization에 {scheme}만 입력되었습니다. 뒤에 자격 증명을 추가하세요",
-  "sidebar.other": "기타",
+  "sidebar.more": "더 보기",
   "automation.titleLabel": "작업 제목",
   "automation.titlePlaceholder": "예: 매일 AI 뉴스 브리핑",
   "automation.titleRequired": "작업 제목을 입력하세요",

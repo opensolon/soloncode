@@ -1,7 +1,8 @@
 
 ### vNEXT
 
-* 在 soloncode web 技能市场中启用魔搭 ModelScope（modelscope.cn）技能中心，与 SkillHub、ClawHub 并列；支持浏览、搜索、详情预览与安装
+* 调整 soloncode web 技能市场外链按钮为连接器市场同款图标按钮并移到「安装到」左侧；「其它」面板记住上次选中的标签，下次进入时恢复；web.html 左侧设置标签及「其它」面板标签统一为 34px 高度
+* 添加 soloncode web 技能市场中启用魔搭 ModelScope（modelscope.cn）技能中心，与 SkillHub、ClawHub 并列；支持浏览、搜索、详情预览与安装
 * 添加 soloncode web 连接器市场「魔搭 ModelScope MCP 广场」并设为默认源：中文、万余条，详情带结构化启动配置（命令、参数、环境变量、请求头、是否必填），不再依赖解析 readme；内置 14 个分类。受魔搭匿名接口配额限制，每个搜索词或分类最多浏览前 100 条
 * 添加 soloncode web 连接器市场启用「MCP 官方 Registry」（境外源），市场下拉依次为：魔搭、腾讯云、Smithery、官方 Registry
 * 添加 soloncode web 连接器保存/检测前支持预装 uvx（Python）依赖：用与真实启动一致的参数建好 uv 环境，只运行绝对路径的系统空命令，不启动 MCP 服务；是否已预装用 `uvx --offline` 判断，不联网。解决首次检测 uvx 连接器时下载依赖超过 90 秒超时。另识别 `uv tool run`、Windows 的 `cmd /c npx|uvx` 写法；只接受包名与版本，自定义索引、git 源、本地路径等一律跳过预装

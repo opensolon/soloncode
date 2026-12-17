@@ -87,6 +87,7 @@
 
     var SVG_REFRESH  = '<svg class="skill-install-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
     var SVG_DOWNLOAD = '<svg class="skill-install-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+    var SVG_EXTERNAL = '<svg class="skill-install-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h6"/></svg>';
     var SVG_SPIN_REFRESH  = '<svg class="skill-install-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
     var SVG_SPIN_DOWNLOAD  = '<svg class="skill-install-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
     var SVG_REFRESH_SM = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
@@ -919,9 +920,9 @@
                 + (installs > 0 ? '<span>' + I18n.t('skills.installCount', {n: (installs >= 1000 ? (installs / 1000).toFixed(1) + 'k' : installs)}) + '</span>' : '')
                 + (stars > 0 ? '<span>⭐ ' + (stars >= 1000 ? (stars / 1000).toFixed(1) + 'k' : stars) + '</span>' : '')
                 + (owner ? '<span>' + escapeHtml(owner) + '</span>' : '')
-                + (skillUrl ? '<button type="button" class="skill-item-detail-link" data-url="' + escapeAttr(skillUrl) + '" title="' + escapeAttr(I18n.t('skills.openExternal')) + '" aria-label="' + escapeAttr(I18n.t('skills.openExternal')) + '">↗</button>' : '')
                 + '</div>'
                 + '<div class="settings-list-actions management-card-actions">'
+                + (skillUrl ? '<button type="button" class="skill-install-btn skill-item-external-btn" data-url="' + escapeAttr(skillUrl) + '" title="' + escapeAttr(I18n.t('skills.openExternal')) + '" aria-label="' + escapeAttr(I18n.t('skills.openExternal')) + '">' + SVG_EXTERNAL + '</button>' : '')
                     + (isInstalled
                         ? '<div class="skill-install-wrap">'
                     +   '<button type="button" class="skill-install-btn skill-reinstall-btn installed" data-slug="' + escapeAttr(name) + '" data-install-ref="' + escapeAttr(installRef) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '" data-mount-alias="' + escapeAttr(installedMap[name]) + '" title="' + escapeAttr(I18n.t('skills.reinstallTitle')) + '" aria-label="' + escapeAttr(I18n.t('skills.reinstallTitle')) + '">' + SVG_REFRESH + '</button>'
@@ -1144,8 +1145,8 @@
         $('.skill-install-dropdown').removeClass('active');
     });
 
-    // 「打开外部页面」按钮：行本身不可点，只有这个按钮跳转市场页面
-    $skillsList.on('click', '.skill-item-detail-link', function (e) {
+    // 「打开外部页面」按钮：与连接器市场同款图标按钮，行本身不可点
+    $skillsList.on('click', '.skill-item-external-btn', function (e) {
         e.stopPropagation();
         var url = $(this).attr('data-url');
         if (url) window.open(url, '_blank');

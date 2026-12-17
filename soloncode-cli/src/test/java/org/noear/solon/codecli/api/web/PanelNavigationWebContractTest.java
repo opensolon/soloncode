@@ -11,6 +11,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Contract for keeping the Settings overlay and the Other management surface exclusive. */
 public class PanelNavigationWebContractTest {
     @Test
+    void otherSurfaceRemembersLastSelectedTab() throws IOException {
+        String other = resourceText("/static/js/app-other.js");
+        String uiState = resourceText("/static/js/ui-state.js");
+
+        assertTrue(other.contains("UiState.get('other-active-tab', 'agents')"),
+                "Opening Other must restore its previously selected tab");
+        assertTrue(other.contains("UiState.set('other-active-tab', tab)"),
+                "Selecting a tab must persist it");
+        assertTrue(other.contains("nav.addEventListener('click', function () { open(); })"),
+                "The Other navigation button must reopen the remembered tab");
+        assertTrue(uiState.contains("other-active-tab"),
+                "Other tab key must be managed by the server-backed UI state facade");
+    }
+
+    @Test
     void switchingSurfaces_restoresSettingsContentAndClosesSettingsOverlay() throws IOException {
         String settings = resourceText("/static/js/app-settings.js");
         String other = resourceText("/static/js/app-other.js");

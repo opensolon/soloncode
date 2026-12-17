@@ -30,6 +30,17 @@ class SkillInstallDropdownWebContractTest {
     }
 
     @Test
+    void externalPageActionUsesConnectorButtonStyleAndPrecedesInstallAction() throws IOException {
+        String js = resource("/static/js/app-settings-skill.js");
+        int external = js.indexOf("class=\"skill-install-btn skill-item-external-btn\"");
+        int install = js.indexOf("class=\"skill-install-btn\" data-slug=");
+
+        assertTrue(external >= 0, "技能外链按钮应使用连接器市场相同的 skill-install-btn 风格");
+        assertTrue(install > external, "技能外链按钮应位于安装到按钮左侧");
+        assertTrue(js.contains("var SVG_EXTERNAL = '<svg"), "外链按钮应使用 SVG 图标，不使用符号字形");
+    }
+
+    @Test
     void installUsesInstallRefButInstalledStateUsesSlug() throws IOException {
         String js = resource("/static/js/app-settings-skill.js");
         assertTrue(js.contains("var installRef = skill.installRef || name;"));

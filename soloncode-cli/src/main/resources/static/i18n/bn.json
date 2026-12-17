@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "হেডার {key} খালি, অনুগ্রহ করে কী দিন",
   "mcp.authHeaderMissingKey": "Authorization-এ শুধু {scheme} আছে, এর পরে কী যোগ করুন",
-  "sidebar.other": "অন্যান্য",
+  "sidebar.more": "আরও",
   "automation.titleLabel": "কাজের শিরোনাম",
   "automation.titlePlaceholder": "যেমন: প্রতিদিনের AI সংবাদ সংক্ষিপ্তসার",
   "automation.titleRequired": "কাজের শিরোনাম লিখুন",

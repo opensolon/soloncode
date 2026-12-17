@@ -8,10 +8,17 @@
     var header = document.getElementById('otherViewHeader');
     var settingsBody = document.querySelector('.settings-body');
     var activeContent = null;
-    var activeTab = 'agents';
+    var activeTab = window.UiState ? window.UiState.get('other-active-tab', 'agents') : 'agents';
     var pendingOptions = null;
     var tabNames = {agents:'settings.tab.agents', skills:'settings.tab.skills', mcp:'settings.tab.mcp', mounts:'settings.tab.mounts', memory:'sidebar.memory'};
     var tabOrder = ['agents', 'skills', 'mcp', 'mounts', 'memory'];
+
+    if (window.UiState) {
+        window.UiState.ready(function () {
+            activeTab = window.UiState.get('other-active-tab', 'agents');
+            if (manager && manager.active() === 'other') setTab(activeTab);
+        });
+    }
 
     function restoreContent() {
         if (typeof window.suspendMemoryView === 'function') window.suspendMemoryView();
@@ -41,6 +48,7 @@
     function setTab(tab) {
         if (tabOrder.indexOf(tab) < 0) tab = 'agents';
         activeTab = tab;
+        if (window.UiState) window.UiState.set('other-active-tab', tab);
         header.querySelectorAll('[data-other-tab]').forEach(function (b) {
             var on = b.getAttribute('data-other-tab') === tab;
             b.classList.toggle('active', on);
@@ -111,7 +119,7 @@
         var btn = e.target.closest('[data-other-tab]');
         if (btn) setTab(btn.getAttribute('data-other-tab'));
     }
-    if (nav) nav.addEventListener('click', function () { open('agents'); });
+    if (nav) nav.addEventListener('click', function () { open(); });
     window.openOtherTab = open;
     window.selectOtherTab = function (tab) { if (manager.active() !== 'other') open(tab); else setTab(tab); };
     window.closeOtherView = function () { if (manager.active() === 'other') manager.close('other'); };

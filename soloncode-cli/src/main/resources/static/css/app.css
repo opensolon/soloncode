@@ -56,7 +56,7 @@ body {
 .sidebar-nav-item:hover svg { transform: scale(1.1); }
 .sidebar-nav-label { flex: 1; text-align: left; }
 .sidebar-nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 6px; background: transparent; color: var(--text-secondary); font-size: var(--fs-xs); line-height: 18px; text-align: center; }
-.sidebar-title-row { display: flex; align-items: center; gap: 6px; padding: 16px 16px 8px; }
+.sidebar-title-row { display: flex; align-items: center; gap: 6px; padding: 8px 16px; }
 .sidebar-title-row .sidebar-title { padding: 0; flex: 1; }
 .sidebar-clear-history-btn { width: 24px; height: 24px; padding: 4px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s; flex-shrink: 0; }
 .sidebar-title-row:hover .sidebar-clear-history-btn, .sidebar-clear-history-btn:focus-visible { opacity: 1; }
@@ -2564,9 +2564,11 @@ body.memory-view-wide #workspacePanel { display: none !important; }
 body.other-active .other-tab-actions .module-view-control { flex-shrink: 0; }
 .other-tab {
     flex: 0 0 auto;
+    height: 34px;
+    box-sizing: border-box;
     border: 0;
     border-bottom: 2px solid transparent;
-    padding: 10px 12px;
+    padding: 0 12px;
     color: var(--text-secondary);
     background: transparent;
     cursor: pointer;
@@ -2586,7 +2588,7 @@ body.other-active .other-tab-actions .module-view-control { flex-shrink: 0; }
 @media (max-width: 680px) {
     .other-nav { padding-left: 44px; padding-right: 10px; min-height: 52px; }
     .other-tab-actions { gap: 2px; }
-    .other-tab { padding: 10px 8px; font-size: var(--fs-sm); }
+    .other-tab { padding: 0 8px; font-size: var(--fs-sm); }
     .management-viewer.module-view .module-view-header { padding-left: 44px; padding-right: 14px; }
     .management-viewer.other-view .other-nav { padding-left: 44px; padding-right: 10px; min-height: 52px; }
 }

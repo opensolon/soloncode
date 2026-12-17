@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Header {key} has no value, please fill in the credential",
   "mcp.authHeaderMissingKey": "Authorization only contains \"{scheme}\", please append your credential after it",
-  "sidebar.other": "Other",
+  "sidebar.more": "More",
   "automation.titleLabel": "Task title",
   "automation.titlePlaceholder": "For example: Daily AI news briefing",
   "automation.titleRequired": "Enter a task title",

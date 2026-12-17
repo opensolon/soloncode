@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "{key} başlığı boş, lütfen kimlik bilgisini girin",
   "mcp.authHeaderMissingKey": "Authorization yalnızca \"{scheme}\" içeriyor, lütfen ardına kimlik bilgisini ekleyin",
-  "sidebar.other": "Diğer",
+  "sidebar.more": "Daha fazla",
   "automation.titleLabel": "Görev başlığı",
   "automation.titlePlaceholder": "Örneğin: Günlük yapay zeka haber özeti",
   "automation.titleRequired": "Bir görev başlığı girin",

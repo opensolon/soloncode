@@ -53,7 +53,7 @@
     text-transform: uppercase;
     line-height: 1;
 }
-.settings-tab { width: 100%; box-sizing: border-box; padding: 10px 20px; background: none; border: none; border-left: 3px solid transparent; color: var(--text-secondary); font-size: var(--fs-base); font-weight: 500; cursor: pointer; transition: all 0.2s; text-align: left; display: flex; align-items: center; gap: 8px; }
+.settings-tab { width: 100%; height: 34px; min-height: 34px; box-sizing: border-box; padding: 0 20px; background: none; border: none; border-left: 3px solid transparent; color: var(--text-secondary); font-size: var(--fs-base); font-weight: 500; cursor: pointer; transition: all 0.2s; text-align: left; display: flex; align-items: center; gap: 8px; }
 .settings-tab:hover { color: var(--text-primary); background: rgba(0,0,0,0.03); }
 .settings-tab.active { color: var(--accent); border-left-color: var(--accent); background: var(--bg-settings); font-weight: 600; }
 .settings-tabs-footer { padding: 12px 20px 8px; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; border-top: 1px solid var(--border-color); background: var(--bg-settings-tabs); }
@@ -552,10 +552,7 @@
 /* ===== 技能页子视图（已安装 → 技能市场二级页） ===== */
 /* 市场行不可点，去掉手型光标 */
 .settings-list-item.is-static { cursor: default; }
-/* 「打开外部页面」按钮：与「下载」按钮一致的悬停反馈 */
-.skill-item-detail-link { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-top: -3px; padding: 0; border: none; border-radius: 6px; background: none; color: var(--text-secondary); font-family: inherit; font-size: inherit; line-height: 1; cursor: pointer; transition: all 0.15s; }
-.skill-item-detail-link:hover { background: var(--bg-hover); color: var(--accent); }
-
+/* 技能外链按钮复用连接器市场的 .skill-install-btn 按钮样式 */
 .skills-installed-goto-market { display: block; width: 100%; margin-top: 16px; padding: 10px; background: transparent; border: 1px dashed var(--border-color); border-radius: 8px; color: var(--text-secondary); font-size: var(--fs-sm); cursor: pointer; transition: all 0.15s; }
 .skills-installed-goto-market:hover { border-color: var(--accent); color: var(--accent); background: var(--bg-hover); }
 

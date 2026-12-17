@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Zaglavlje {key} je prazno, unesite ključ",
   "mcp.authHeaderMissingKey": "Authorization sadrži samo \"{scheme}\", dodajte ključ nakon toga",
-  "sidebar.other": "Ostalo",
+  "sidebar.more": "Više",
   "automation.titleLabel": "Naziv zadatka",
   "automation.titlePlaceholder": "Na primjer: dnevni pregled AI vijesti",
   "automation.titleRequired": "Unesite naziv zadatka",

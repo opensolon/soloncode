@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "L'intestazione {key} è vuota, inserisci le credenziali",
   "mcp.authHeaderMissingKey": "Authorization contiene solo \"{scheme}\", aggiungi le credenziali dopo",
-  "sidebar.other": "Altro",
+  "sidebar.more": "Altro",
   "automation.titleLabel": "Titolo dell’attività",
   "automation.titlePlaceholder": "Ad esempio: notizie quotidiane sull’IA",
   "automation.titleRequired": "Inserisci un titolo per l’attività",

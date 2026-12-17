@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Η κεφαλίδα {key} είναι κενή, συμπληρώστε το κλειδί",
   "mcp.authHeaderMissingKey": "Η Authorization περιέχει μόνο \"{scheme}\", προσθέστε το κλειδί μετά",
-  "sidebar.other": "Άλλα",
+  "sidebar.more": "Περισσότερα",
   "automation.titleLabel": "Τίτλος εργασίας",
   "automation.titlePlaceholder": "Για παράδειγμα: καθημερινή ενημέρωση ειδήσεων AI",
   "automation.titleRequired": "Εισαγάγετε τίτλο εργασίας",

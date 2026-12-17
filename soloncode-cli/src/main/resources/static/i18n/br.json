@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "O cabeçalho {key} está vazio, informe a chave",
   "mcp.authHeaderMissingKey": "Authorization contém apenas \"{scheme}\", adicione a chave depois",
-  "sidebar.other": "Outros",
+  "sidebar.more": "Mais",
   "automation.titleLabel": "Título da tarefa",
   "automation.titlePlaceholder": "Exemplo: resumo diário de notícias sobre IA",
   "automation.titleRequired": "Informe um título para a tarefa",

@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "Nagłówek {key} jest pusty, podaj dane logowania",
   "mcp.authHeaderMissingKey": "Authorization zawiera tylko \"{scheme}\", dopisz dane logowania",
-  "sidebar.other": "Inne",
+  "sidebar.more": "Więcej",
   "automation.titleLabel": "Tytuł zadania",
   "automation.titlePlaceholder": "Na przykład: codzienny przegląd wiadomości o AI",
   "automation.titleRequired": "Wpisz tytuł zadania",

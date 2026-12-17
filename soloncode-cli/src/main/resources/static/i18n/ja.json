@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "ヘッダー {key} が未入力です。資格情報を入力してください",
   "mcp.authHeaderMissingKey": "Authorization が {scheme} のみです。後ろに資格情報を追加してください",
-  "sidebar.other": "その他",
+  "sidebar.more": "もっと見る",
   "automation.titleLabel": "タスク名",
   "automation.titlePlaceholder": "例：毎日のAIニュース配信",
   "automation.titleRequired": "タスク名を入力してください",

@@ -33,7 +33,7 @@ public class UiStateWebContractTest {
 
     private static final String[] MANAGED_KEYS = {
             "chat-theme", "sidebar-collapsed", "sidebar-width",
-            "files-collapsed", "files-width", "workspace-active-tab", "sc-locale"
+            "files-collapsed", "files-width", "workspace-active-tab", "other-active-tab", "sc-locale"
     };
 
     @Test

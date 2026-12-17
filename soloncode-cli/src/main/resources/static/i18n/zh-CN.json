@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "使用量",
   "mcp.authHeaderEmpty": "请求头 {key} 未填写值，请补充密钥",
   "mcp.authHeaderMissingKey": "Authorization 只填了 {scheme}，请在其后补上密钥",
-  "sidebar.other": "其它",
+  "sidebar.more": "更多",
   "automation.titleLabel": "任务标题",
   "automation.titlePlaceholder": "例如：每日 AI 新闻推送",
   "automation.titleRequired": "请填写任务标题",

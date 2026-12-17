@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "El encabezado {key} no tiene valor, introduce tus credenciales",
   "mcp.authHeaderMissingKey": "Authorization solo contiene \"{scheme}\", añade tus credenciales después",
-  "sidebar.other": "Otros",
+  "sidebar.more": "Más",
   "automation.titleLabel": "Título de la tarea",
   "automation.titlePlaceholder": "Ejemplo: resumen diario de noticias de IA",
   "automation.titleRequired": "Escribe un título para la tarea",

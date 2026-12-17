@@ -1483,7 +1483,7 @@
   "mcp.marketUses": "Uses",
   "mcp.authHeaderEmpty": "الترويسة {key} فارغة، يرجى إدخال المفتاح",
   "mcp.authHeaderMissingKey": "الترويسة Authorization تحتوي على {scheme} فقط، يرجى إضافة المفتاح بعدها",
-  "sidebar.other": "أخرى",
+  "sidebar.more": "المزيد",
   "automation.titleLabel": "عنوان المهمة",
   "automation.titlePlaceholder": "مثال: موجز أخبار الذكاء الاصطناعي اليومي",
   "automation.titleRequired": "أدخل عنوانًا للمهمة",
