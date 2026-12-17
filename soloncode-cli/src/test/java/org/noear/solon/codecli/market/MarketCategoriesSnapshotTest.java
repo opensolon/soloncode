@@ -3,6 +3,7 @@ package org.noear.solon.codecli.market;
 import org.junit.jupiter.api.Test;
 import org.noear.snack4.ONode;
 import org.noear.solon.codecli.market.mcp.McpMarketCategory;
+import org.noear.solon.codecli.market.mcp.impl.ModelScopeMcpMarket;
 import org.noear.solon.codecli.market.mcp.impl.TencentMcpMarket;
 import org.noear.solon.codecli.market.skill.SkillMarketCategory;
 import org.noear.solon.codecli.market.skill.impl.ClawhubSkillMarket;
@@ -113,12 +114,34 @@ public class MarketCategoriesSnapshotTest {
         assertHasDistinctIds(ids);
     }
 
+    @Test
+    void modelScopeCategoriesComeFromBundledResource() {
+        ModelScopeMcpMarket market = new ModelScopeMcpMarket();
+
+        long start = System.currentTimeMillis();
+        List<McpMarketCategory> categories = market.categories().getData();
+        long cost = System.currentTimeMillis() - start;
+
+        assertTrue(cost < NO_NETWORK_MAX_MS, "分类清单应读内置资源，耗时 " + cost + "ms 说明可能仍在联网");
+        assertEquals(14, categories.size(), "魔搭 MCP 广场侧栏分类为 14 个");
+
+        List<String> ids = new ArrayList<>();
+        for (McpMarketCategory category : categories) {
+            ids.add(category.getId());
+            assertTrue(CJK.matcher(category.getName()).find(), "魔搭是中文站，分类名应保留中文原文：" + category.getId());
+            // 分类 id 是源站 slug，原样作为 filter.category 回传
+            assertTrue(category.getId().matches("[a-z]+(-[a-z]+)*"), "分类 id 应为小写 slug：" + category.getId());
+        }
+        assertHasDistinctIds(ids);
+    }
+
     /** 资源文件必须带版本与来源，便于追溯快照是哪天、从哪抓的 */
     @Test
     void resourcesCarryVersionMetadata() throws Exception {
         assertMetadataPresent(ClawhubSkillMarket.class, "clawhub-categories.json");
         assertMetadataPresent(SkillhubSkillMarket.class, "skillhub-categories.json");
         assertMetadataPresent(TencentMcpMarket.class, "tencent-categories.json");
+        assertMetadataPresent(ModelScopeMcpMarket.class, "modelscope-categories.json");
     }
 
     /** 资源缺失时返回空列表，不能抛异常（分类栏是辅助功能） */

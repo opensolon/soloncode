@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "version": "2026-12-17",
+  "snapshotAt": "2026-12-17",
+  "source": "https://modelscope.cn/mcp 前端常量（g.alicdn.com/sail-web/maas/2.13.201/53000.async.js，模块 608506）",
+  "note": "魔搭 MCP 广场分类清单快照，顺序与源站侧栏一致。id 原样回传给 openapi 的 filter.category；分类名是源站中文原文，原样展示不翻译。",
+  "categories": [
+    {"id": "browser-automation", "name": "浏览器自动化"},
+    {"id": "search", "name": "搜索工具"},
+    {"id": "communication", "name": "交流协作工具"},
+    {"id": "developer-tools", "name": "开发者工具"},
+    {"id": "entertainment-and-media", "name": "娱乐与多媒体"},
+    {"id": "file-systems", "name": "文件系统"},
+    {"id": "finance", "name": "金融"},
+    {"id": "knowledge-and-memory", "name": "知识管理与记忆"},
+    {"id": "location-services", "name": "位置服务"},
+    {"id": "art-and-culture", "name": "文化与艺术"},
+    {"id": "research-and-data", "name": "学术研究"},
+    {"id": "calendar-management", "name": "日程管理"},
+    {"id": "scientific-tool", "name": "科研工具"},
+    {"id": "other", "name": "其他"}
+  ]
+}

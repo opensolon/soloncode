@@ -42,7 +42,10 @@ final class MarketIconProxy {
             "cos.accelerate.myqcloud.com",
             "cloudcache.tencent-cloud.com",
             // ClawHub
-            "clawhub.ai");
+            "clawhub.ai",
+            // 魔搭 ModelScope：图床 resources.modelscope.cn（源站数据里还有拼错的 resouces.modelscope.cn）与阿里 CDN
+            "modelscope.cn",
+            "img.alicdn.com");
 
     private MarketIconProxy() {
     }

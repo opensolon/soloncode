@@ -1,6 +1,7 @@
 package org.noear.solon.codecli.market.mcp;
 
 import org.noear.solon.codecli.market.skill.SkillMarketManager;
+import org.noear.solon.codecli.market.mcp.impl.ModelScopeMcpMarket;
 import org.noear.solon.codecli.market.mcp.impl.OfficialRegistryMcpMarket;
 import org.noear.solon.codecli.market.mcp.impl.SmitheryMcpMarket;
 import org.noear.solon.codecli.market.mcp.impl.TencentMcpMarket;
@@ -38,15 +39,19 @@ public class McpMarketManager {
     private McpMarket defaultMarket;
 
     private McpMarketManager() {
-        // 腾讯云 MCP 广场：中文、分类齐全、国内直连，作为默认市场注册在首位
-        // —— 前端下拉与缺省 marketName 都取第一个/默认实例。
-        this.defaultMarket = register(new TencentMcpMarket());
+        // 前端下拉与缺省 marketName 都取第一个/默认实例，注册顺序即下拉顺序。
 
-        // Smithery：条目最多、带图标与热度（无服务端搜索，适配器内做本地过滤）
+        // 魔搭 ModelScope：中文、万余条、详情带结构化启动配置（不靠解析 readme），国内直连，作为默认市场
+        this.defaultMarket = register(new ModelScopeMcpMarket());
+
+        // 腾讯云 MCP 广场：中文、分类齐全、国内直连；启动配置只能从 readme 解析，部分条目拿不到
+        register(new TencentMcpMarket());
+
+        // Smithery：条目多、带图标与热度（境外）
         register(new SmitheryMcpMarket());
 
-        // 官方 Registry：字段最规范、接口稳定（境外，作为备选源）
-        //register(new OfficialRegistryMcpMarket());
+        // 官方 Registry：字段最规范，带 npm/PyPI/OCI 包与远程地址（境外）
+        register(new OfficialRegistryMcpMarket());
     }
 
     /**

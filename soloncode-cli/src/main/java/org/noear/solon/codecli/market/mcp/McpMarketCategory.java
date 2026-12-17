@@ -3,7 +3,7 @@ package org.noear.solon.codecli.market.mcp;
 /**
  * 连接器市场分类。
  *
- * <p>只有提供分类维度的市场才有数据（如腾讯云 MCP 广场），
+ * <p>只有提供分类维度的市场才有数据（如魔搭、腾讯云 MCP 广场），
  * 其余市场 {@link McpMarket#categories()} 返回空列表，前端据此隐藏分类条。</p>
  *
  * <p>分类清单是市场侧的静态内容，各适配器从内置资源读取（{@code MarketCategoryResource}），
