@@ -408,7 +408,8 @@ public class ClawhubSkillMarket implements SkillMarket {
                 .summary(getStringValue(skillNode, "summary"))
                 .ownerHandle(ownerHandle)
                 .url(hasText(ownerHandle) ? BASE_URL + "/" + ownerHandle + "/" + slug : BASE_URL + "/skills/" + slug)
-                .version(version);
+                .version(version)
+                .installRef(installRefOf(ownerHandle, slug));
 
         ONode statsNode = skillNode.get("stats");
         if (statsNode != null && statsNode.isNull() == false) {
@@ -430,9 +431,13 @@ public class ClawhubSkillMarket implements SkillMarket {
             return Result.failure("slug is required");
         }
 
+        String[] ref = parseInstallRef(slug);
+        if (ref == null) {
+            return Result.failure("Invalid slug");
+        }
+
         try {
-            String url = BASE_URL + "/api/v1/skills/" + java.net.URLEncoder.encode(slug, "UTF-8");
-            String body = httpGet(url);
+            String body = httpGet(BASE_URL + "/api/v1/skills/" + encode(ref[1]) + ownerQuery(ref[0], "?"));
             ONode root = ONode.ofJson(body);
 
             if (root.hasKey("error")) {
@@ -441,6 +446,10 @@ public class ClawhubSkillMarket implements SkillMarket {
 
             ONode skillNode = root.get("skill");
             if (skillNode == null || skillNode.isNull()) {
+                // 同名 slug 存在多个发布者时，站点返回 AMBIGUOUS_SKILL_SLUG，需带 owner 才能定位
+                if ("AMBIGUOUS_SKILL_SLUG".equals(root.get("code").getString())) {
+                    return Result.failure("存在多个同名技能，需指定发布者: " + ref[1]);
+                }
                 return Result.failure("技能不存在: " + slug);
             }
 
@@ -468,18 +477,21 @@ public class ClawhubSkillMarket implements SkillMarket {
     // ==================== 安装 ====================
 
     @Override
-    public Result<String> install(String slug, Path skillsDir) {
-        if (Assert.isEmpty(slug)) {
+    public Result<String> install(String installRef, Path skillsDir) {
+        if (Assert.isEmpty(installRef)) {
             return Result.failure("slug is required");
         }
 
-        slug = slug.replaceAll("[^a-zA-Z0-9._-]", "");
-        if (slug.isEmpty()) {
+        // 支持 "owner/slug"（ClawHub 的 slug 不唯一）；owner 与 slug 都做严格字符校验，防止路径穿越
+        String[] ref = parseInstallRef(installRef);
+        if (ref == null) {
             return Result.failure("Invalid slug");
         }
+        String owner = ref[0];
+        String slug = ref[1];
 
         try {
-            Result<SkillMarketDetail> detailResult = detail(slug);
+            Result<SkillMarketDetail> detailResult = detail(installRefOf(owner, slug));
             if (detailResult.getCode() != 200) {
                 // detail() 已经返回了具体的错误描述，直接透传，不要再次包装
                 return Result.failure(detailResult.getDescription());
@@ -490,8 +502,7 @@ public class ClawhubSkillMarket implements SkillMarket {
                 displayName = slug;
             }
 
-            String downloadUrl = BASE_URL + "/api/v1/download?slug="
-                    + java.net.URLEncoder.encode(slug, "UTF-8");
+            String downloadUrl = BASE_URL + "/api/v1/download?slug=" + encode(slug) + ownerQuery(owner, "&");
 
             Files.createDirectories(skillsDir);
 
@@ -607,6 +618,42 @@ public class ClawhubSkillMarket implements SkillMarket {
         return text != null && text.isEmpty() == false;
     }
 
+    private static final String REF_PART = "[A-Za-z0-9][A-Za-z0-9._-]*";
+
+    /** 安装引用：有发布者时为 owner/slug，否则为 slug */
+    static String installRefOf(String owner, String slug) {
+        return owner != null && owner.isEmpty() == false ? owner + "/" + slug : slug;
+    }
+
+    /** 解析 "slug" 或 "owner/slug"（允许前缀 @），返回 [owner(可为 null), slug]；非法时返回 null */
+    static String[] parseInstallRef(String ref) {
+        if (ref == null) {
+            return null;
+        }
+        String value = ref.trim();
+        if (value.startsWith("@")) {
+            value = value.substring(1);
+        }
+        int idx = value.indexOf('/');
+        String owner = idx > 0 ? value.substring(0, idx) : null;
+        String slug = idx > 0 ? value.substring(idx + 1) : value;
+        if (slug.matches(REF_PART) == false || slug.contains("..")) {
+            return null;
+        }
+        if (owner != null && (owner.matches(REF_PART) == false || owner.contains(".."))) {
+            return null;
+        }
+        return new String[]{owner, slug};
+    }
+
+    private static String encode(String value) throws java.io.UnsupportedEncodingException {
+        return java.net.URLEncoder.encode(value, "UTF-8");
+    }
+
+    private static String ownerQuery(String owner, String sep) throws java.io.UnsupportedEncodingException {
+        return owner == null ? "" : sep + "owner=" + encode(owner);
+    }
+
     private List<SkillMarketItem> parseNodeArray(ONode arrayNode) {
         List<SkillMarketItem> result = new ArrayList<>();
         for (ONode node : arrayNode.getArray()) {
@@ -624,6 +671,9 @@ public class ClawhubSkillMarket implements SkillMarket {
                 if (publisher != null && !publisher.isNull()) {
                     ownerHandle = getStringValue(publisher, "handle");
                 }
+                if (hasText(ownerHandle) == false) {
+                    ownerHandle = getStringValue(node, "ownerHandle");
+                }
             } else {
                 // 旧格式（搜索 API）：通过 ownerHandle + slug 构造
                 ownerHandle = getStringValue(node, "ownerHandle");
@@ -640,7 +690,8 @@ public class ClawhubSkillMarket implements SkillMarket {
                     .description(getStringValue(node, "description"))
                     .ownerHandle(ownerHandle)
                     .url(detailUrl)
-                    .iconUrl(parseIcon(node));
+                    .iconUrl(parseIcon(node))
+                    .installRef(installRefOf(ownerHandle, slug));
 
             // 解析安装量：浏览/热门接口为 metrics.lifetimeInstalls，搜索接口只有平铺的 downloads
             long installs = 0;

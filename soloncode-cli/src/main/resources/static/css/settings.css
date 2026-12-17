@@ -566,6 +566,9 @@
 
 /* ===== 技能"安装到"下拉菜单 ===== */
 .skill-install-wrap { position: relative; flex-shrink: 0; padding-bottom: 8px; margin-bottom: -8px; }
+/* 下拉会超出卡片、盖到下一张卡片上：展开时把所在卡片抬到兄弟卡片之上；
+   并取消按下时的 scale，否则 :active 产生新层叠上下文，下一张卡片会盖住下拉，导致点不到后面的选项 */
+.settings-list-item:has(.skill-install-dropdown.active) { position: relative; z-index: 20; transform: none; }
 .skill-install-dropdown { position: absolute; right: 0; top: 100%; min-width: 160px; background: var(--bg-sidebar); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0; opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity 0.12s ease, transform 0.12s ease, visibility 0s 0.12s; pointer-events: none; }
 .skill-install-dropdown.active { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 0.12s ease, transform 0.12s ease, visibility 0s 0s; pointer-events: auto; }
 .skill-install-dropdown-loading { padding: 8px 14px; font-size: var(--fs-xs); color: var(--text-secondary); }

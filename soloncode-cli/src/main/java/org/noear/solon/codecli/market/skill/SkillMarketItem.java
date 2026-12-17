@@ -17,6 +17,12 @@ public class SkillMarketItem {
     private long stars;
     private String version;    // 最新版本号（可能为空，市场不一定返回）
     private String iconUrl;    // 图标地址（可能为空，市场不一定返回；前端经后端代理加载）
+    /**
+     * 安装引用（可为空，为空时按 slug 安装）。
+     * <p>部分市场的 slug 不唯一（如 ClawHub 允许不同发布者使用同名 slug），
+     * 安装时需带上发布者；本地目录名与“已安装”判断仍用 slug。</p>
+     */
+    private String installRef;
 
     public SkillMarketItem() {
     }
@@ -32,6 +38,7 @@ public class SkillMarketItem {
     public SkillMarketItem stars(long stars) { this.stars = stars; return this; }
     public SkillMarketItem version(String version) { this.version = version; return this; }
     public SkillMarketItem iconUrl(String iconUrl) { this.iconUrl = iconUrl; return this; }
+    public SkillMarketItem installRef(String installRef) { this.installRef = installRef; return this; }
 
     public String getSlug() { return slug; }
     public void setSlug(String slug) { this.slug = slug; }
@@ -55,4 +62,6 @@ public class SkillMarketItem {
     public void setVersion(String version) { this.version = version; }
     public String getIconUrl() { return iconUrl; }
     public void setIconUrl(String iconUrl) { this.iconUrl = iconUrl; }
+    public String getInstallRef() { return installRef; }
+    public void setInstallRef(String installRef) { this.installRef = installRef; }
 }

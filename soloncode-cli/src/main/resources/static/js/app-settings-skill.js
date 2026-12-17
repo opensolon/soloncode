@@ -891,6 +891,8 @@
         var html = '';
         skills.forEach(function (skill) {
             var name = skill.slug || skill.name || '';
+            // 安装引用：同名 slug 可能属于不同发布者（如 ClawHub），安装时需带发布者；已安装判断仍用 slug
+            var installRef = skill.installRef || name;
             var displayName = skill.displayName || name;
             var desc = skill.summary || skill.description || '';
             var owner = skill.ownerHandle || (skill.owner && skill.owner.handle) || '';
@@ -922,11 +924,11 @@
                 + '<div class="settings-list-actions management-card-actions">'
                     + (isInstalled
                         ? '<div class="skill-install-wrap">'
-                    +   '<button type="button" class="skill-install-btn skill-reinstall-btn installed" data-slug="' + escapeAttr(name) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '" data-mount-alias="' + escapeAttr(installedMap[name]) + '" title="' + escapeAttr(I18n.t('skills.reinstallTitle')) + '" aria-label="' + escapeAttr(I18n.t('skills.reinstallTitle')) + '">' + SVG_REFRESH + '</button>'
+                    +   '<button type="button" class="skill-install-btn skill-reinstall-btn installed" data-slug="' + escapeAttr(name) + '" data-install-ref="' + escapeAttr(installRef) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '" data-mount-alias="' + escapeAttr(installedMap[name]) + '" title="' + escapeAttr(I18n.t('skills.reinstallTitle')) + '" aria-label="' + escapeAttr(I18n.t('skills.reinstallTitle')) + '">' + SVG_REFRESH + '</button>'
                     + '</div>'
                         : '<div class="skill-install-wrap">'
                     +   '<button type="button" class="skill-install-btn" data-slug="' + escapeAttr(name) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '" title="' + escapeAttr(I18n.t('skills.installTo')) + '" aria-label="' + escapeAttr(I18n.t('skills.installTo')) + '">' + SVG_DOWNLOAD + '</button>'
-                    +   '<div class="skill-install-dropdown" data-slug="' + escapeAttr(name) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '">'
+                    +   '<div class="skill-install-dropdown" data-slug="' + escapeAttr(name) + '" data-install-ref="' + escapeAttr(installRef) + '" data-display="' + escapeAttr(displayName) + '" data-market="' + escapeAttr(_currentMarketName) + '">'
                     +     '<div class="skill-install-dropdown-loading">' + I18n.t('skills.loading') + '</div>'
                     +   '</div>'
                     + '</div>')
@@ -1037,7 +1039,7 @@
         // 开始安装（覆盖升级）
         $btn.addClass('installing').html(SVG_SPIN_REFRESH).prop('disabled', true);
 
-        var postData = { slug: slug, mountAlias: mountAlias };
+        var postData = { slug: $btn.attr('data-install-ref') || slug, mountAlias: mountAlias };
         if (marketUrl) postData.marketName = marketUrl;
 
         $.ajax({
@@ -1092,7 +1094,7 @@
         $btn.addClass('installing').html(SVG_SPIN_DOWNLOAD).prop('disabled', true);
         $dropdown.removeClass('active');
 
-        var postData = { slug: slug, mountAlias: mountAlias };
+        var postData = { slug: $dropdown.attr('data-install-ref') || slug, mountAlias: mountAlias };
         if (marketUrl) postData.marketName = marketUrl;
 
         $.ajax({
