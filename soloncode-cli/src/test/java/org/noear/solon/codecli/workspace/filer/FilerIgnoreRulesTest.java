@@ -76,6 +76,18 @@ public class FilerIgnoreRulesTest {
     }
 
     @Test
+    public void builtinAndExtraDirsDoNotDependOnGitignoreOrGitRepository() {
+        GeneralGroupDo g = new GeneralGroupDo();
+        g.setFilerRespectGitignore(false);
+        g.setFilerExtraDirs(new ArrayList<>(Collections.singletonList("private-data")));
+
+        IgnoreRules rules = WorkspaceManager.resolveIgnoreRules(g);
+        assertTrue(rules.isIgnored("node_modules", true), "内置排除即使关闭 .gitignore 仍生效");
+        assertTrue(rules.isIgnored("private-data", true), "额外排除即使关闭 .gitignore 仍生效");
+        assertFalse(rules.isRespectGitignore(), ".gitignore 开关只影响 .gitignore 匹配");
+    }
+
+    @Test
     public void extraDirsWinOverAllow() {
         GeneralGroupDo g = new GeneralGroupDo();
         g.setFilerAllowDirs(new ArrayList<>(Collections.singletonList("dist")));

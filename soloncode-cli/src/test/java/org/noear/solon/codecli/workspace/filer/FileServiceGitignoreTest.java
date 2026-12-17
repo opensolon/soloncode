@@ -111,19 +111,22 @@ public class FileServiceGitignoreTest {
     }
 
     /**
-     * 不在 git 仓库内（没有 .git）也遵守 .gitignore：以工作区根为锚点读它及其下各层的规则。
+     * 无 Git 仓库时，内置排除目录仍在文件树中显示但灰显；.gitignore 也以工作区根为锚点生效。
      */
     @Test
-    void gitignoreAppliesOutsideRepository() throws Exception {
+    void gitignoreAndBuiltinExclusionsApplyOutsideRepository() throws Exception {
         Path root = Files.createDirectories(tmp.resolve("plain"));
         write(root, ".gitignore", "out/\n*.secret\n");
         write(root, "src/App.java", "x");
         write(root, "out/gen/App2.java", "x");
         write(root, "conf/app.secret", "x");
-        FileService service = new FileService(root.toString(), null);
+        write(root, "node_modules/pkg/index.js", "x");
+        FileService service = new FileService(root.toString(), null)
+                .reloadRules(FilerIgnoreRules.treeRules(true), FilerIgnoreRules.compose(null, null));
 
         List<Map> top = service.tree("", 2).getData();
-        assertEquals(Boolean.TRUE, find(top, "out").get("ignored"), "没有 .git 也打忽略标记: " + top);
+        assertEquals(Boolean.TRUE, find(top, "out").get("ignored"), "没有 .git 也打 .gitignore 标记: " + top);
+        assertEquals(Boolean.TRUE, find(top, "node_modules").get("ignored"), "没有 .git 时内置排除仍标灰，但节点保持可见");
         List<Map> hits = service.search("app").getData();
         assertTrue(hits.stream().anyMatch(m -> "src/App.java".equals(m.get("path"))), String.valueOf(hits));
         assertFalse(hits.stream().anyMatch(m -> String.valueOf(m.get("path")).startsWith("out/")),

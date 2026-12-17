@@ -273,11 +273,12 @@ public class FileService {
             return Result.failure(404, "Directory not found");
         }
 
-        // 被 .gitignore 忽略的条目不隐藏，只打 ignored 标记（前端灰显）；以工作区根为遍历根，
-        // 展开被忽略目录的子树时子项同样带标记
+        // 文件树始终列出节点；.gitignore 与 AI 文件排除规则命中时只打 ignored 标记（前端灰显）。
+        // AI 排除规则包含内置目录和用户额外目录，但这里只用于标记，不用于过滤文件树。
         IgnoreRules rules = treeRules;
+        IgnoreRules highlightRules = searchRules;
         watchListed(workspaceId, target);
-        List<Map> tree = buildTree(workspaceId, target, rootPath, depth, 1, followLinks, rules, rules.gitignoreMatcher(rootPath));
+        List<Map> tree = buildTree(workspaceId, target, rootPath, depth, 1, followLinks, rules, highlightRules, rules.gitignoreMatcher(rootPath));
         return Result.succeed(tree);
     }
 
@@ -709,7 +710,7 @@ public class FileService {
      * <p>对指定目录进行扫描，目录排在前面、文件排在后面，均按名称字典序排列。
      * 只跳过文件树规则固定排除的条目（版本库目录、系统元数据文件）。
      * 当达到最大深度时，目录节点不再展开（children 为 null）；展开了的目录登记进按需监听。
-     * 被 {@code .gitignore} 忽略的条目照常列出（与 VS Code、deepseek-harness 文件树一致），只带 {@code ignored: true}。</p>
+     * 被 {@code .gitignore} 忽略的条目与应用内置/用户额外排除目录照常列出，命中任一排除来源时带 {@code ignored: true}（前端灰显）。</p>
      *
      * @param workspaceId  工作区标识（登记监听用）
      * @param dir          当前扫描的目录路径
@@ -717,12 +718,13 @@ public class FileService {
      * @param maxDepth     最大展开深度
      * @param currentDepth 当前递归深度
      * @param followLinks  是否跟随符号链接（与挂载层策略一致；不跟随时按越界跳过）
-     * @param rules        排除规则（本次请求取定）
+     * @param rules        文件树过滤规则（本次请求取定）
+     * @param highlightRules AI 文件排除规则（仅标记，不过滤）
      * @param gitignore    .gitignore 匹配器（只用于打标记，不过滤）
      * @return 当前层级的文件/目录信息列表
      */
     private List<Map> buildTree(String workspaceId, Path dir, Path rootPath, int maxDepth, int currentDepth, boolean followLinks,
-                                IgnoreRules rules, GitIgnoreMatcher gitignore) {
+                                IgnoreRules rules, IgnoreRules highlightRules, GitIgnoreMatcher gitignore) {
         File[] files = dir.toFile().listFiles();
         if (files == null) return Collections.emptyList();
 
@@ -743,14 +745,14 @@ public class FileService {
             item.put("name", f.getName());
             item.put("path", rootPath.relativize(f.toPath().toAbsolutePath().normalize()).toString().replace('\\', '/'));
             item.put("type", isDir ? "directory" : "file");
-            if (gitignore.isIgnored(f.toPath(), isDir)) {
+            if (gitignore.isIgnored(f.toPath(), isDir) || highlightRules.isIgnored(f.getName(), isDir)) {
                 item.put("ignored", true);
             }
 
             if (isDir && currentDepth < maxDepth) {
                 item.put("expanded", true);
                 watchListed(workspaceId, f.toPath());
-                item.put("children", buildTree(workspaceId, f.toPath(), rootPath, maxDepth, currentDepth + 1, followLinks, rules, gitignore));
+                item.put("children", buildTree(workspaceId, f.toPath(), rootPath, maxDepth, currentDepth + 1, followLinks, rules, highlightRules, gitignore));
             } else if (isDir) {
                 item.put("expanded", false);
                 item.put("children", null);
