@@ -1107,7 +1107,7 @@
   "settings.group.external": "外部连接",
   "settings.group.llm": "大模型",
   "settings.tab.security": "安全与权限",
-  "settings.security.desc": "沙盒限制执行环境，文件排除控制文件筛选，工具权限控制可调用能力。",
+  "settings.security.desc": "沙盒限制 AI 执行命令时可访问的环境；文件排除控制文件树中忽略哪些目录；工具权限控制 AI 可调用哪些工具。",
   "settings.group.features": "功能",
   "settings.reloadAriaLabel": "从磁盘重新加载配置",
   "settings.reloadBtn": "重新加载",

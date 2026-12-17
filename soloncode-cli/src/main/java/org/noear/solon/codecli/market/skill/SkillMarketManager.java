@@ -1,6 +1,7 @@
 package org.noear.solon.codecli.market.skill;
 
 import org.noear.solon.codecli.market.skill.impl.ClawhubSkillMarket;
+import org.noear.solon.codecli.market.skill.impl.ModelscopeSkillMarket;
 import org.noear.solon.codecli.market.skill.impl.SkillhubSkillMarket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +11,7 @@ import java.util.*;
 /**
  * 技能市场管理器 — 管理多个 Market 适配器，根据前端传入的 marketName 选择对应的市场。
  *
- * <p>默认注册 ClawHub 和 Skills.sh 两个市场，支持运行时动态添加。</p>
+ * <p>默认注册 SkillHub、ClawHub 和 ModelScope 三个市场，支持运行时动态添加。</p>
  *
  * @author noear 2026/5/29 created
  */
@@ -36,8 +37,7 @@ public class SkillMarketManager {
         this.defaultMarket = register(new SkillhubSkillMarket());
 
         register(new ClawhubSkillMarket());
-
-//        register(new ModelscopeMarket());
+        register(new ModelscopeSkillMarket());
     }
 
     /**

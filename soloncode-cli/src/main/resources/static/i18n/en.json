@@ -1107,7 +1107,7 @@
   "settings.group.external": "External Connections",
   "settings.group.llm": "Models",
   "settings.tab.security": "Security & Permissions",
-  "settings.security.desc": "Sandboxing limits the execution environment, file exclusions control filtering, and tool permissions control which capabilities can be used.",
+  "settings.security.desc": "Sandboxing limits which environments AI commands can access; file exclusions control which directories are ignored in the file tree; tool permissions control which tools AI can call.",
   "settings.group.features": "Features",
   "settings.reloadAriaLabel": "Reload config from disk",
   "settings.reloadBtn": "Reload",

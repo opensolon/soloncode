@@ -1,6 +1,7 @@
 
 ### vNEXT
 
+* 在 soloncode web 技能市场中启用魔搭 ModelScope（modelscope.cn）技能中心，与 SkillHub、ClawHub 并列；支持浏览、搜索、详情预览与安装
 * 添加 soloncode web 连接器市场「魔搭 ModelScope MCP 广场」并设为默认源：中文、万余条，详情带结构化启动配置（命令、参数、环境变量、请求头、是否必填），不再依赖解析 readme；内置 14 个分类。受魔搭匿名接口配额限制，每个搜索词或分类最多浏览前 100 条
 * 添加 soloncode web 连接器市场启用「MCP 官方 Registry」（境外源），市场下拉依次为：魔搭、腾讯云、Smithery、官方 Registry
 * 调整 soloncode web 连接器保存/检测前的依赖准备：缺少本地依赖时直接安装（不再弹确认框），安装完成或已安装则自动继续保存/检测；npm 包是否已缓存改用 `npm pack --offline --dry-run` 判断，修复带作用域的包装完仍提示未安装；同一表单装过的配置再保存不重复检查
