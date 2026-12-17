@@ -526,9 +526,6 @@
             sessionWindowSize: parseNumStr($('#generalSessionWindowSize').val().trim()),
             historyMode: $('#generalHistoryMode').val() || null,
             compressionThresholdPercent: parseNumStr($('#generalCompressionPct').val().trim()),
-            sandboxMode: $('#generalSandboxMode').is(':checked'),
-            sandboxAllowUserHome: $('#generalSandboxAllowUserHome').is(':checked'),
-            sandboxSystemRestrict: $('#generalSandboxSystemRestrict').is(':checked'),
             apiRetries: parseNumStr($('#generalApiRetries').val().trim()),
             mcpRetries: parseNumStr($('#generalMcpRetries').val().trim()),
             modelRetries: parseNumStr($('#generalModelRetries').val().trim()),
@@ -550,10 +547,6 @@
             defaultReasoningEffort: $('#generalDefaultReasoningEffort').val() || null,
             modelDefaultContextLength: parseNumStr($('#generalModelDefaultContextLength').val().trim()) || 0,
             modelDefaultConcurrency: parseNumStr($('#generalModelDefaultConcurrency').val().trim()) || 0,
-            // 文件显示：勾选 = 排除（未勾选的内置项进 allowDirs，即放行）
-            filerAllowDirs: collectFilerAllowDirs(),
-            filerExtraDirs: splitNames($('#generalFilerExtraDirs').val()),
-            filerRespectGitignore: $('#generalFilerRespectGitignore').is(':checked')
         };
 
         $generalSaveBtn.prop('disabled', true);
@@ -599,12 +592,6 @@
                     return resp;
                 })
         );
-
-        // 3. 同步保存工具权限
-        if (window._settingsPermission && typeof window._settingsPermission.save === 'function') {
-            var p = window._settingsPermission.save();
-            if (p) promises.push(p);
-        }
 
         // 统一处理所有请求的结果
         $.when.apply($, promises)
@@ -664,6 +651,35 @@
         }
         saveLogSettings($btn);
     });
+
+    $(document).on('click', '#securitySaveBtn', function () {
+        var $btn = $(this);
+        if ($btn.prop('disabled')) return;
+        if (!generalLoaded) {
+            $btn.prop('disabled', true);
+            loadGeneralSettings().always(function () { $btn.prop('disabled', false); saveSecuritySettings($btn); });
+            return;
+        }
+        saveSecuritySettings($btn);
+    });
+
+    function saveSecuritySettings($btn) {
+        var body = {
+            sandboxMode: $('#generalSandboxMode').is(':checked'),
+            sandboxAllowUserHome: $('#generalSandboxAllowUserHome').is(':checked'),
+            sandboxSystemRestrict: $('#generalSandboxSystemRestrict').is(':checked'),
+            filerAllowDirs: collectFilerAllowDirs(),
+            filerExtraDirs: splitNames($('#generalFilerExtraDirs').val()),
+            filerRespectGitignore: $('#generalFilerRespectGitignore').is(':checked')
+        };
+        $btn.prop('disabled', true);
+        var requests = [$.ajax({ url: '/web/settings/general/save', method: 'POST', data: JSON.stringify(body), contentType: 'application/json', dataType: 'json' }).then(function (resp) {
+            if (!resp || resp.code !== 200) return $.Deferred().reject((resp && resp.message) || I18n.t('toast.unknownError')).promise();
+            return resp;
+        })];
+        if (window._settingsPermission && typeof window._settingsPermission.save === 'function') requests.push(window._settingsPermission.save());
+        $.when.apply($, requests).done(function () { showToast(I18n.t('toast.saveSuccess')); }).fail(function () { showToast(I18n.t('toast.saveFailed'), 'error'); }).always(function () { $btn.prop('disabled', false); });
+    }
 
     $(document).on('click', '#generalSaveBtn, #appearanceSaveBtn', function () {
         var $btn = $(this);

@@ -96,6 +96,12 @@
         setScopeReadonly: setScopeReadonly
     };
 
+    // 安全相关卡片集中到独立 Tab，保留原有表单控件 ID 以复用配置读写逻辑。
+    ['general.sandbox.title', 'general.filer.title', 'general.permissions.title'].forEach(function (key) {
+        var $card = $('.general-card-title[data-i18n="' + key + '"]').closest('.general-card');
+        if ($card.length) $('#securitySettingsCards').append($card);
+    });
+
     var $overlay = $('#settingsOverlay');
     var $settingsBtn = $('#settingsBtn');
     var $tabs = $('.settings-tab');
@@ -258,8 +264,11 @@
         if (targetTab === 'general') {
             $('#settingsTabGeneral').addClass('active');
             if (mod('_settingsGeneral')) mod('_settingsGeneral').load();
-            if (mod('_settingsPermission')) mod('_settingsPermission').load();
 
+        } else if (targetTab === 'security') {
+            $('#settingsTabSecurity').addClass('active');
+            if (mod('_settingsGeneral')) mod('_settingsGeneral').load();
+            if (mod('_settingsPermission')) mod('_settingsPermission').load();
         } else if (targetTab === 'appearance') {
             $('#settingsTabAppearance').addClass('active');
             // 外观页的表单（字体/缩放/简化展示）与通用页同一份存储，走同一套 load/save
@@ -322,6 +331,9 @@
         if (!$active.length) return;
         var targetTab = $active.attr('data-tab');
         if (targetTab === 'general') {
+            if (mod('_settingsGeneral')) mod('_settingsGeneral').load();
+        }
+        else if (targetTab === 'security') {
             if (mod('_settingsGeneral')) mod('_settingsGeneral').load();
             if (mod('_settingsPermission')) mod('_settingsPermission').load();
         }
