@@ -125,7 +125,8 @@ body {
     .quick-find-overlay, .quick-find-panel { animation: none; }
 }
 .sidebar-list { flex: 1; overflow-y: auto; padding: 4px 10px; }
-.sidebar-item { position: relative; padding: 6px 12px; border-radius: 10px; cursor: pointer; color: var(--text-sidebar); font-size: var(--fs-base); display: flex; align-items: center; min-height: 34px; transition: background 0.15s, color 0.15s; margin-bottom: 2px; }
+/* 行高 34 = 上下 4 + 菜单槽位 26 */
+.sidebar-item { position: relative; padding: 4px 12px; border-radius: 10px; cursor: pointer; color: var(--text-sidebar); font-size: var(--fs-base); display: flex; align-items: center; min-height: 34px; transition: background 0.15s, color 0.15s; margin-bottom: 2px; }
 .sidebar-item:hover { background: var(--bg-hover); }
 .sidebar-item.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
 .sidebar-item-label { flex: 1; min-width: 0; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
