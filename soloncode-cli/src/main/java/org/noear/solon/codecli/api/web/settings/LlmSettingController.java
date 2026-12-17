@@ -301,9 +301,11 @@ public class LlmSettingController extends BaseSettingsController {
         engine().removeModel(originalName);
         engine().addModel(config);
 
+        // 编辑表单不再带「设为默认」：改名时默认模型跟着新名字走，不能因改名丢掉默认
+        boolean wasDefault = originalName.equals(settings().getDefaultModel());
         settings().getModels().remove(originalName);
         settings().getModels().put(config.getNameOrModel(), config);
-        if (isDefaultModel) {
+        if (isDefaultModel || wasDefault) {
             settings().setDefaultModel(config.getNameOrModel());
             engine().setDefaultModel(config.getNameOrModel());
         }

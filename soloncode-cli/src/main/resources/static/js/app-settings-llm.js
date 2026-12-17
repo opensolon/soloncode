@@ -421,7 +421,6 @@
         $llmSaveBtn.text(I18n.t('common.save'));
         $('#llmStandard, #llmApiUrl, #llmApiKey, #llmHeaders, #llmModel, #llmName, #llmTimeout, #llmContextLength, #llmConcurrency, #llmDefaultOptions, #llmInputModalities').val('');
         $('#llmProvider').val('');
-        $('#llmIsDefaultModel').prop('checked', false);
         $('#llmApiKey').attr('placeholder', 'sk-...');
         $('#llmAdvanced').prop('open', false);
         setInherited(null);
@@ -443,7 +442,6 @@
         // 子代理并发数（0/未设置则不回显，保住“留空 = 跟随通用设置”的语义）
         $('#llmConcurrency').val(item.concurrency > 0 ? String(item.concurrency) : '');
         // 回显“设为默认模型”勾选状态
-        $("#llmIsDefaultModel").prop("checked", !!item.isDefault);
         // 回显 provider（隐藏表单，编辑时保持关联）
         $('#llmProvider').val(item.provider || '');
         // 多模态：输入类型（逗号分隔）
@@ -562,7 +560,8 @@
         var bodyObj = buildLlmBodyObj();
         if (!bodyObj) return;
         var isEdit = !!llmEditName;
-        var isDefaultModel = $('#llmIsDefaultModel').is(':checked');
+        // 设为默认在列表行上操作；只有新增且当前还没有默认模型时，顺手把它设为默认（与供应商保存时一致）
+        var isDefaultModel = !isEdit && !!lastOverview && !lastOverview.defaultModel;
         var url = isEdit ? '/web/settings/llm/models/update' : '/web/settings/llm/models/add';
         if (isDefaultModel) {
             url += (url.indexOf('?') === -1 ? '?' : '&') + 'isDefaultModel=true';

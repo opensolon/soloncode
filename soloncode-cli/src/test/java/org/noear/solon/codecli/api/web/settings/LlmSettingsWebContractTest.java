@@ -69,6 +69,27 @@ public class LlmSettingsWebContractTest {
     }
 
     @Test
+    void defaultIsSetFromListOnlyAndTestButtonsAreUniform() throws IOException {
+        String html = read("src/main/resources/static/web.html");
+        String llm = read("src/main/resources/static/js/app-settings-llm.js");
+
+        // 「设为默认」只在列表行上，编辑模型表单里不重复
+        assertFalse(html.contains("llmIsDefaultModel"));
+        assertFalse(llm.contains("llmIsDefaultModel"));
+        assertTrue(llm.contains("!isEdit && !!lastOverview && !lastOverview.defaultModel"), "首个模型自动设为默认");
+
+        // 所有「测试」按钮同名、都带图标
+        for (String id : new String[]{"llmTestBtn", "providerTestBtn", "mcpCheckBtn", "openapiTestBtn"}) {
+            int at = html.indexOf("id=\"" + id + "\"");
+            assertTrue(at > 0, id);
+            String button = html.substring(at, html.indexOf("</button>", at));
+            assertTrue(button.contains("<svg"), id + " 带图标");
+            assertTrue(button.contains(">测试</span>"), id + " 文案为「测试」");
+        }
+        assertFalse(html.contains(">检测</span>"));
+    }
+
+    @Test
     void providerGroupHasNoDuplicateManageEntry() throws IOException {
         String llm = read("src/main/resources/static/js/app-settings-llm.js");
         String providers = read("src/main/resources/static/js/app-settings-providers.js");

@@ -272,7 +272,9 @@
         }
         var $btn = $('#providerTestBtn');
         var $result = $('#providerTestResult');
-        $btn.prop('disabled', true);
+        var btnOriginal = $btn.html();
+        // 测试中的按钮外观与其它「测试」按钮一致：转圈图标 + 测试中
+        $btn.prop('disabled', true).html('<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> ' + I18n.t('llm.testing'));
         $result.removeClass('is-ok is-fail').text(I18n.t('provider.testing', { model: model })).show();
         var body = {
             apiUrl: apiUrl,
@@ -298,7 +300,7 @@
             error: function (xhr, textStatus) {
                 $result.addClass('is-fail').text(textStatus === 'timeout' ? I18n.t('llm.testTimeout') : I18n.t('llm.testNetworkError'));
             },
-            complete: function () { $btn.prop('disabled', false); }
+            complete: function () { $btn.prop('disabled', false).html(btnOriginal); }
         });
     }
 

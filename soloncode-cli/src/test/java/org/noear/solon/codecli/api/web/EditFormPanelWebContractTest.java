@@ -63,7 +63,7 @@ public class EditFormPanelWebContractTest {
         int mcpDelete = html.indexOf("id=\"mcpFormDeleteBtn\"");
         int mcpSave = html.indexOf("id=\"mcpSaveBtn\"");
         assertTrue(mcpCheck >= 0 && mcpCheck < mcpDelete && mcpDelete < mcpSave, "连接器删除位于检测右侧、保存左侧");
-        assertTrue(html.contains("data-i18n=\"mcp.checkBtn\">检测</span>"), "连接器检测按钮文案简化");
+        assertTrue(html.contains("data-i18n=\"mcp.checkBtn\">测试</span>"), "连接器测试按钮与其它测试按钮同名");
         int mountsDelete = html.indexOf("id=\"mountsFormDeleteBtn\"");
         int mountsSave = html.indexOf("id=\"mountsSaveBtn\"");
         assertTrue(mountsDelete >= 0 && mountsDelete < mountsSave, "挂载删除按钮位于保存左侧");

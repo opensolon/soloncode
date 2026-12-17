@@ -988,7 +988,7 @@
   "openapi.scope.workspace": "কর্মক্ষেত্র (লোকাল)",
   "openapi.serverOffline": "সংযুক্ত নয়",
   "openapi.serverOfflineHint": "সার্ভার সক্রিয় নেই বা ডকুমেন্ট লোড হয়নি, আগে সার্ভার সক্রিয় করুন",
-  "openapi.testBtn": "সংযোগ পরীক্ষা",
+  "openapi.testBtn": "পরীক্ষা",
   "openapi.testFail": "সংযোগ ব্যর্থ",
   "openapi.testNetworkError": "নেটওয়ার্ক ত্রুটি, আবার চেষ্টা করুন",
   "openapi.testOk": "সংযোগ সফল",
