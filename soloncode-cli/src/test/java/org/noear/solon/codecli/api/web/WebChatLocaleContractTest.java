@@ -24,8 +24,10 @@ public class WebChatLocaleContractTest {
     @Test
     public void frontendSendsCurrentUiLocale() throws IOException {
         String streaming = resourceText("/static/js/chat/chat-streaming.js");
+        String queueScript = resourceText("/static/js/chat/chat-queue.js");
+        String browserSupport = resourceText("/static/js/core/browser-support.js");
 
-        assertTrue(streaming.contains("I18n.getLocale()"), "界面语言应取 I18n 当前生效语言（跟随系统时为解析后的语言）");
+        assertTrue(browserSupport.contains("I18n.getLocale()"), "界面语言应取 I18n 当前生效语言（跟随系统时为解析后的语言）");
         assertTrue(streaming.contains("formData.append('locale', locale)"), "聊天输入必须带 locale");
 
         int uiAction = streaming.indexOf("$.post('/web/chat/ui_action'");
@@ -33,9 +35,9 @@ public class WebChatLocaleContractTest {
         assertTrue(uiAction >= 0 && streaming.substring(uiAction, uiActionEnd).contains("locale: currentUiLocale()"),
                 "UI 动作回传必须带 locale");
 
-        int queue = streaming.indexOf("fetch('/web/chat/queue/item'");
-        int queueEnd = streaming.indexOf(".then(", queue);
-        assertTrue(queue >= 0 && streaming.substring(queue, queueEnd).contains("locale: queuedItem.locale"),
+        int queue = queueScript.indexOf("fetch('/web/chat/queue/item'");
+        int queueEnd = queueScript.indexOf(".then(", queue);
+        assertTrue(queue >= 0 && queueScript.substring(queue, queueEnd).contains("locale: queuedItem.locale"),
                 "入队必须带入队时的 locale");
     }
 

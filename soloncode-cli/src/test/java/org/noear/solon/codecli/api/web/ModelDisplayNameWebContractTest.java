@@ -23,17 +23,17 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * 模型显示名契约测试。
  *
- * <p>规则：输入面板与自动任务的下拉项统一为两行「model / provider [standard]」（app-base.js modelItemHtml），
+ * <p>规则：输入面板、自动任务和智能体编辑的模型项统一为两行「model / provider [standard]」（chat-model-selector.js modelItemHtml），
  * 列表按 model 排序使同一模型的不同供应商排在一起；触发器展示 model 字段（缺失时回退 name），
  * 完整 name 保留在 title；选中值、去重键、状态比较一律仍用完整 name，避免同名模型串号。</p>
  */
 public class ModelDisplayNameWebContractTest {
     @Test
     void sharedHelperPrefersModelFieldAndFallsBackToName() throws IOException {
-        String base = resourceText("/static/js/chat/chat-runtime.js");
+        String base = resourceText("/static/js/chat/chat-model-selector.js");
 
         assertTrue(base.contains("window.modelDisplayName = function (m) {"),
-                "显示名必须由 app-base.js 提供共享 helper（其余脚本只调用，不各写一份）");
+                "显示名必须由 chat-model-selector.js 提供共享 helper（其余脚本只调用，不各写一份）");
         assertTrue(base.contains("var display = (m.model || '').trim();"),
                 "显示名必须优先取 model 字段");
         assertTrue(base.contains("return display !== '' ? display : (m.name || '').trim();"),
@@ -42,9 +42,9 @@ public class ModelDisplayNameWebContractTest {
         assertTrue(base.contains("window.modelProviderLabel = function (m) {"),
                 "必须提供来源标签 helper（provider 缺失时回退 name 前缀）");
         assertTrue(base.contains("window.compareModelItem = function (a, b) {"),
-                "前端排序必须由 app-base.js 统一提供（与后端 compareModelItem 同规则）");
+                "前端排序必须由 chat-model-selector.js 统一提供（与后端 compareModelItem 同规则）");
         assertTrue(base.contains("window.modelItemHtml = function (m) {"),
-                "模型下拉项内容必须由 app-base.js 统一产出（输入面板与自动任务共用）");
+                "模型下拉项内容必须由 chat-model-selector.js 统一产出（输入面板与自动任务共用）");
         assertTrue(base.contains("'<span class=\"model-item-name\">' + escapeHtml(window.modelDisplayName(m))"),
                 "下拉项第一行必须是 model");
         assertTrue(base.contains("'<span class=\"model-item-standard\">[' + escapeHtml(standard) + ']</span></span>'"),

@@ -12,17 +12,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 「思考模式 / 推理强度」两行药丸的共享层契约。
  *
- * <p>历史问题：输入面板（web.html + app-history.js）与自动任务编辑器（app-automation.js）各写一套，
- * 结果自动任务那边根本没有这两个维度。现在标记由 app-base.js 的 {@code window.ModelOptions} 唯一产出，
- * 三处只负责“状态存哪里、怎么持久化”，本测试锁住这条边界。</p>
+ * <p>历史问题：输入面板（web.html + chat-model-selector.js）与自动任务编辑器（app-automation.js）各写一套，
+ * 结果自动任务那边根本没有这两个维度。现在标记由 chat-model-selector.js 的 {@code window.ModelOptions} 唯一产出，
+ * 各消费者只负责“状态存哪里、怎么持久化”，本测试锁住这条边界。</p>
  */
 public class ModelOptionPillsWebContractTest {
     @Test
-    void sharedFooterMarkupAndPaintingLiveInAppBase() throws IOException {
-        String base = resourceText("/static/js/chat/chat-runtime.js");
+    void sharedFooterMarkupAndPaintingLiveInModelSelector() throws IOException {
+        String base = resourceText("/static/js/chat/chat-model-selector.js");
 
         assertTrue(base.contains("window.ModelOptions = (function () {"),
-                "思考模式 / 推理强度必须收敛到 app-base.js 的共享层");
+                "思考模式 / 推理强度必须收敛到 chat-model-selector.js 的共享层");
         assertTrue(base.contains("function footerHtml() {"),
                 "共享层必须能产出两行标记，供非输入面板的下拉复用");
         assertTrue(base.contains("function paint(root, state, meta) {"),
@@ -72,7 +72,7 @@ public class ModelOptionPillsWebContractTest {
     @Test
     void sameMarkupStructureInStaticHtmlAndSharedBuilder() throws IOException {
         String html = resourceText("/static/web.html");
-        String base = resourceText("/static/js/chat/chat-runtime.js");
+        String base = resourceText("/static/js/chat/chat-model-selector.js");
 
         // 静态标记与共享层构建的标记必须使用同一套 class / data 属性，否则 CSS 会分叉
         for (String marker : new String[]{

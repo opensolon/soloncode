@@ -266,11 +266,6 @@ function sendMessageCore(sess, text, filesToSend, options) {
     sendWithFormDataGrouped(sess, text || '', filesToSend, options);
 }
 
-/** 当前界面语言（跟随系统时为解析后的实际语言），随对话请求传给后端作为本轮语言 */
-function currentUiLocale() {
-    return (window.I18n && typeof I18n.getLocale === 'function') ? (I18n.getLocale() || '') : '';
-}
-
 function sendQueuedItem(sess, item) {
     if (!sess || !item) return;
     sendMessageCore(sess, item.text || '', item.files || [], {
