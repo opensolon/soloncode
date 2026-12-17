@@ -231,19 +231,21 @@ public class McpSettingsController extends BaseSettingsController{
     }
 
     private Result checkNpmPackage(String packageName) {
-        return Result.succeed(Collections.singletonMap("alreadyPresent", isNpmTarballCached(packageName)));
+        return Result.succeed(Collections.singletonMap("alreadyPresent", isNpmPackageCached(packageName)));
     }
 
     /**
-     * 只认包体（tarball）缓存；`npm cache ls` 也会列出仅元数据（packument）的缓存项，
-     * 查询过一次元数据并不代表包已下载，不能据此判为已安装。
+     * 用 {@code npm pack <包> --offline --dry-run} 判断包是否已在本地缓存：只读缓存、不联网、不写文件，
+     * 元数据与包体都在才成功，否则报 ENOTCACHED。
+     *
+     * <p>不用 {@code npm cache ls <包>}：它对作用域包（@scope/name）只列出元数据条目、不列包体，
+     * 会把刚装好的作用域包误判为未安装。</p>
      */
-    private boolean isNpmTarballCached(String packageName) {
+    private boolean isNpmPackageCached(String packageName) {
         List<String> check = executableCommand("npm");
-        check.add("cache"); check.add("ls"); check.add(packageName);
-        CommandResult existing = runPreparationCommand(check, 15000);
-        return existing != null && existing.isSuccess()
-                && McpMarketPreparation.hasNpmTarball(existing.getText(), packageName);
+        check.add("pack"); check.add(packageName); check.add("--offline"); check.add("--dry-run"); check.add("--json");
+        CommandResult result = runPreparationCommand(check, 30000);
+        return result != null && result.isSuccess();
     }
 
     private Result checkDockerImage(String image) {
@@ -252,7 +254,7 @@ public class McpSettingsController extends BaseSettingsController{
     }
 
     private Result prepareNpmPackage(String packageName) {
-        if (isNpmTarballCached(packageName)) {
+        if (isNpmPackageCached(packageName)) {
             return Result.succeed(Collections.singletonMap("alreadyPresent", true));
         }
         List<String> install = executableCommand("npm");

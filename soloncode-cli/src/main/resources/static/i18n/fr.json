@@ -1460,10 +1460,6 @@
   "mcp.marketDetailFailed": "Failed to load connector details",
   "mcp.marketResolveFailed": "Failed to build configuration, please retry",
   "mcp.marketNoConfig": "This connector provides no usable transport",
-  "mcp.marketInstallConfirm": "La dépendance locale requise par le connecteur « {name} » (paquet npm, pilote de navigateur ou image Docker) n’est pas installée. L’installer maintenant ? L’opération reprendra automatiquement ensuite.",
-  "mcp.marketInstallPreparing": "Preparing local runtime dependencies…",
-  "mcp.marketInstallDetected": "Required dependencies are already available locally. Opening connector configuration.",
-  "mcp.marketInstallReady": "Dependencies are ready. Please complete the connector configuration.",
   "mcp.marketInstallFailed": "Dependency preparation failed. No connector configuration was added.",
   "mcp.marketInstalledBadge": "Added",
   "mcp.marketAllCategories": "Tous",
@@ -1491,6 +1487,5 @@
   "automation.titleRequired": "Saisissez un titre de tâche",
   "automation.editTitle": "Modifier la tâche d’automatisation",
   "memory.editTitle": "Modifier la mémoire à long terme",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
   "mcp.marketInstallDownloading": "Downloading MCP connector {name}…"
 }

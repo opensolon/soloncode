@@ -29,22 +29,6 @@ public final class McpMarketPreparation {
         return null;
     }
 
-    /**
-     * 判断 `npm cache ls` 输出中是否有该包的 tarball 缓存项（形如 .../@scope/name/-/name-1.0.0.tgz）。
-     * 仅有元数据缓存（packument）时返回 false。
-     */
-    public static boolean hasNpmTarball(String cacheLsOutput, String packageName) {
-        if (cacheLsOutput == null || packageName == null) return false;
-        String name = packageName;
-        int at = name.lastIndexOf('@');
-        if (at > 0) name = name.substring(0, at); // 去掉版本，保留 scope 前缀的 @
-        String marker = "/" + name + "/-/";
-        for (String line : cacheLsOutput.split("\\r?\\n")) {
-            if (line.contains(marker) && line.trim().endsWith(".tgz")) return true;
-        }
-        return false;
-    }
-
     private static boolean isPackage(String arg) {
         return arg != null && arg.matches("(?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9][A-Za-z0-9._-]*(?:@[A-Za-z0-9.*~+_-]+)?");
     }

@@ -429,23 +429,20 @@
         });
     }
 
+    /**
+     * 「检测」「保存」前的本地依赖准备：先静默检查；已安装或无需准备就直接继续，
+     * 未安装则直接显示安装进度并安装（不再弹确认框），装完自动继续。
+     * callback(true) 表示可以继续原操作，callback(false) 表示安装失败（已提示错误）。
+     */
     function prepareBeforeAction(origin, config, callback) {
         var connectorName = origin && origin.name || config && config.name || '';
         prepareLocalDependency(origin, config, 'check', function (result) {
             if (!result || result.skipped || result.alreadyPresent) { callback(!!result); return; }
-            layer.confirm(I18n.t('mcp.marketInstallConfirm', { name: connectorName }), {
-                title: I18n.t('common.confirm'),
-                btn: [I18n.t('common.confirm'), I18n.t('common.cancel')],
-                shade: 0.25
-            }, function (index) {
-                layer.close(index);
-                var loading = layer.msg(I18n.t('mcp.marketInstallDownloading', { name: connectorName }), { icon: 16, time: 0, shade: 0.12 });
-                prepareLocalDependency(origin, config, 'prepare', function (prepared) {
-                    layer.close(loading);
-                    if (!prepared) { callback(false); return; }
-                    callback(true);
-                });
-            }, function () { callback(false); });
+            var loading = layer.msg(I18n.t('mcp.marketInstallDownloading', { name: connectorName }), { icon: 16, time: 0, shade: 0.12 });
+            prepareLocalDependency(origin, config, 'prepare', function (prepared) {
+                layer.close(loading);
+                callback(!!prepared);
+            });
         });
     }
 

@@ -31,11 +31,14 @@
     var mcpFormReturnToMarket = false;
     var mcpMarketOrigin = null;
     var mcpPreparationBusy = false;
+    // 本表单里已确认就绪的启动配置（类型+命令+参数）：刚检测/安装过，再点「保存」不再重复检查
+    var mcpPreparedKey = null;
 
     function showMcpListView() { if (window.EditFormPanel && window.EditFormPanel.active()) window.EditFormPanel.hide(true); $mcpToolsView.hide(); $mcpFormView.hide(); $('#mcpMarketView').hide(); $mcpListView.show(); }
     function showMcpFormView(title, isEdit, returnToMarket) {
         mcpFormReturnToMarket = !!returnToMarket;
         $mcpCheckResult.hide().empty().removeClass('success error');
+        mcpPreparedKey = null;
         $mcpToolsView.hide(); $('#mcpMarketView').hide(); $mcpFormTitle.text(title || I18n.t('mcp.formTitle')); $mcpListView.hide(); $mcpFormView.show(); $('#mcpFormActions').toggle(!!isEdit); $('#mcpFormDeleteBtn').toggle(!!isEdit);
         if (window.EditFormPanel) window.EditFormPanel.show($mcpFormView[0], function () { showMcpListView(); resetMcpForm(); }, {hideBack: !mcpFormReturnToMarket, hideCancel: true});
     }
@@ -302,6 +305,7 @@
         mcpEditName = null;
         mcpMarketOrigin = null;
         mcpPreparationBusy = false;
+        mcpPreparedKey = null;
         $mcpSaveBtn.text(I18n.t('mcp.saveBtn'));
         $('#mcpName').val('').prop('readOnly', false).removeClass('readonly-gray');
         $('#mcpDescription, #mcpCommand, #mcpArgs, #mcpEnv, #mcpRemoteUrl, #mcpHeaders, #mcpTimeout').val('');
@@ -606,12 +610,14 @@
 
     function withMcpPreparation(bodyObj, next) {
         if (mcpPreparationBusy) return;
+        var key = JSON.stringify([bodyObj.type, bodyObj.command || '', bodyObj.args || []]);
+        if (key === mcpPreparedKey) { next(); return; }
         mcpPreparationBusy = true;
         var $buttons = $('#mcpSaveBtn, #mcpCheckBtn').prop('disabled', true);
         var finish = function (ready) {
             mcpPreparationBusy = false;
             $buttons.prop('disabled', false);
-            if (ready) next();
+            if (ready) { mcpPreparedKey = key; next(); }
         };
         if (window._settingsMcpMarket && window._settingsMcpMarket.prepareBeforeAction) {
             // 检查当前表单配置；手动添加/编辑同样可能需要本地 npm 包或 Docker 镜像。

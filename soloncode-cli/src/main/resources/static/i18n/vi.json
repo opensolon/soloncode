@@ -1460,10 +1460,6 @@
   "mcp.marketDetailFailed": "Failed to load connector details",
   "mcp.marketResolveFailed": "Failed to build configuration, please retry",
   "mcp.marketNoConfig": "This connector provides no usable transport",
-  "mcp.marketInstallConfirm": "Phụ thuộc cục bộ mà trình kết nối \"{name}\" cần (gói npm, trình điều khiển trình duyệt hoặc ảnh Docker) chưa được cài đặt. Cài đặt ngay? Thao tác sẽ tự động tiếp tục sau đó.",
-  "mcp.marketInstallPreparing": "Preparing local runtime dependencies…",
-  "mcp.marketInstallDetected": "Required dependencies are already available locally. Opening connector configuration.",
-  "mcp.marketInstallReady": "Dependencies are ready. Please complete the connector configuration.",
   "mcp.marketInstallFailed": "Dependency preparation failed. No connector configuration was added.",
   "mcp.marketInstalledBadge": "Added",
   "mcp.marketAllCategories": "Tất cả",
@@ -1491,6 +1487,5 @@
   "automation.titleRequired": "Vui lòng nhập tiêu đề tác vụ",
   "automation.editTitle": "Chỉnh sửa tác vụ tự động hóa",
   "memory.editTitle": "Chỉnh sửa bộ nhớ dài hạn",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
   "mcp.marketInstallDownloading": "Downloading MCP connector {name}…"
 }

@@ -6,6 +6,8 @@ import org.noear.solon.codecli.market.mcp.McpMarketPreparation;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Collections;
 
@@ -26,20 +28,6 @@ class McpMarketNpmPreparationTest {
         assertEquals("ghcr.io/example/server:1.2", McpMarketPreparation.dockerImageOf(
                 Arrays.asList("run", "-i", "--rm", "ghcr.io/example/server:1.2")));
         assertNull(McpMarketPreparation.dockerImageOf(Arrays.asList("run", "--rm", "--privileged")));
-    }
-
-    @Test
-    void onlyTarballCacheEntriesCountAsInstalled() {
-        String metadataOnly = "make-fetch-happen:request-cache:https://registry.npmjs.org/left-pad\n"
-                + "make-fetch-happen:request-cache:https://registry.npmjs.com/@puppeteer%2fbrowsers";
-        assertFalse(McpMarketPreparation.hasNpmTarball(metadataOnly, "left-pad"));
-        assertFalse(McpMarketPreparation.hasNpmTarball(metadataOnly, "@puppeteer/browsers"));
-        assertTrue(McpMarketPreparation.hasNpmTarball(
-                "make-fetch-happen:request-cache:https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz", "left-pad"));
-        assertTrue(McpMarketPreparation.hasNpmTarball(
-                "make-fetch-happen:request-cache:https://registry.npmjs.org/@scope/pkg/-/pkg-2.0.0.tgz", "@scope/pkg@2.0.0"));
-        assertFalse(McpMarketPreparation.hasNpmTarball(
-                "make-fetch-happen:request-cache:https://registry.npmjs.org/left-pad-extra/-/left-pad-extra-1.0.0.tgz", "left-pad"));
     }
 
     @Test
@@ -81,9 +69,16 @@ class McpMarketNpmPreparationTest {
         assertTrue(marketJs.contains("function resolveDraft(id, configId) {\n        resolveDraftNow(id, configId);"), "选择市场条目时只填充草稿，不下载");
         assertTrue(marketJs.contains("function prepareBeforeAction(origin, config, callback)"));
         assertTrue(marketJs.contains("prepareLocalDependency(origin, config, 'check'"), "用户操作时先检测依赖");
-        assertTrue(marketJs.contains("prepareLocalDependency(origin, config, 'prepare'"), "缺少依赖并确认后才下载");
+        assertTrue(marketJs.contains("prepareLocalDependency(origin, config, 'prepare'"), "缺少依赖时才下载");
         assertTrue(marketJs.contains("mcp.marketInstallDownloading"), "下载时提示连接器名称");
+        assertFalse(marketJs.contains("layer.confirm"), "未安装时直接进入安装进度，不再弹确认框");
         assertTrue(formJs.contains("withMcpPreparation(bodyObj, function ()"), "保存和检测都要先经过准备检查");
+        assertTrue(formJs.contains("if (key === mcpPreparedKey) { next(); return; }"), "同一表单已就绪的配置再保存时不重复检查");
+        String controller = new String(Files.readAllBytes(Paths.get(
+                "src/main/java/org/noear/solon/codecli/api/web/settings/McpSettingsController.java")), StandardCharsets.UTF_8);
+        assertTrue(controller.contains("check.add(\"pack\"); check.add(packageName); check.add(\"--offline\"); check.add(\"--dry-run\")"),
+                "npm 包是否已缓存用 npm pack --offline --dry-run 判断（npm cache ls 对作用域包不列包体）");
+        assertFalse(controller.contains("check.add(\"cache\"); check.add(\"ls\")"), "不再用 npm cache ls 判断是否安装");
         assertTrue(formJs.contains("$mcpCheckResult.hide().empty().removeClass('success error')"), "打开编辑表单前清除上次检测结果");
         assertTrue(formJs.contains("window._settingsMcpMarket.prepareBeforeAction(mcpMarketOrigin, bodyObj, finish)"));
         assertFalse(formJs.contains("if (mcpMarketOrigin && window._settingsMcpMarket"), "手动表单不能因缺少市场来源而跳过依赖检测");
@@ -95,7 +90,7 @@ class McpMarketNpmPreparationTest {
     @Test
     void installMessagesExistInEveryLocale() throws IOException {
         String[] locales = {"ar", "bn", "br", "bs", "da", "de", "en", "es", "fr", "gr", "it", "ja", "ko", "no", "pl", "ru", "th", "tr", "uk", "vi", "zh-CN", "zh-TW"};
-        String[] keys = {"mcp.marketInstallConfirm", "mcp.marketInstallPreparing", "mcp.marketInstallReady", "mcp.marketInstallDetected", "mcp.marketInstallFailed", "mcp.marketInstallSkipped", "mcp.marketInstallDownloading"};
+        String[] keys = {"mcp.marketInstallFailed", "mcp.marketInstallDownloading"};
         for (String locale : locales) {
             String json = resource("/static/i18n/" + locale + ".json");
             for (String key : keys) assertTrue(json.contains("\"" + key + "\""), locale + " missing " + key);

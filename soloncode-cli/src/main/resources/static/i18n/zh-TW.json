@@ -1460,10 +1460,6 @@
   "mcp.marketDetailFailed": "取得連接器詳情失敗",
   "mcp.marketResolveFailed": "產生設定失敗，請重試",
   "mcp.marketNoConfig": "該連接器未提供可用的接入方式",
-  "mcp.marketInstallConfirm": "連接器「{name}」需要的本機相依項目（npm 套件、瀏覽器驅動程式或 Docker 映像）尚未安裝。是否立即安裝？安裝完成後將自動繼續。",
-  "mcp.marketInstallPreparing": "正在準備本機執行依賴…",
-  "mcp.marketInstallDetected": "本機已存在所需依賴，正在開啟連接器設定。",
-  "mcp.marketInstallReady": "依賴準備完成，請繼續完成連接器設定。",
   "mcp.marketInstallFailed": "依賴準備失敗，未新增連接器設定。",
   "mcp.marketInstalledBadge": "已新增",
   "mcp.marketAllCategories": "全部",
@@ -1491,6 +1487,5 @@
   "automation.titleRequired": "請填寫任務標題",
   "automation.editTitle": "編輯自動化任務",
   "memory.editTitle": "編輯長記憶",
-  "mcp.marketInstallSkipped": "無法安全識別套件名稱，已略過預先下載。你仍可繼續設定連接器。",
   "mcp.marketInstallDownloading": "正在下載連接器（MCP）{name}…"
 }

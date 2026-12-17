@@ -1460,10 +1460,6 @@
   "mcp.marketDetailFailed": "获取连接器详情失败",
   "mcp.marketResolveFailed": "生成配置失败，请重试",
   "mcp.marketNoConfig": "该连接器未提供可用的接入方式",
-  "mcp.marketInstallConfirm": "连接器“{name}”需要的本地依赖（npm 包、浏览器驱动或 Docker 镜像）尚未安装。是否现在安装？安装完成后将自动继续。",
-  "mcp.marketInstallPreparing": "正在准备本地运行依赖…",
-  "mcp.marketInstallDetected": "本地已存在所需依赖，正在打开连接器配置。",
-  "mcp.marketInstallReady": "依赖准备完成，请继续完成连接器配置。",
   "mcp.marketInstallFailed": "依赖准备失败，未添加连接器配置。",
   "mcp.marketInstalledBadge": "已添加",
   "mcp.marketAllCategories": "全部",
@@ -1491,6 +1487,5 @@
   "automation.titleRequired": "请填写任务标题",
   "automation.editTitle": "编辑自动化任务",
   "memory.editTitle": "编辑长记忆",
-  "mcp.marketInstallSkipped": "无法安全识别包名，已跳过预下载。你仍可继续配置连接器。",
   "mcp.marketInstallDownloading": "正在下载连接器（MCP）{name}…"
 }

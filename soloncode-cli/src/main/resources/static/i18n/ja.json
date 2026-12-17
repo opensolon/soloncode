@@ -1460,10 +1460,6 @@
   "mcp.marketDetailFailed": "Failed to load connector details",
   "mcp.marketResolveFailed": "Failed to build configuration, please retry",
   "mcp.marketNoConfig": "This connector provides no usable transport",
-  "mcp.marketInstallConfirm": "コネクタ「{name}」に必要なローカル依存関係（npm パッケージ、ブラウザドライバー、Docker イメージ）がインストールされていません。今すぐインストールしますか？完了後に自動で続行します。",
-  "mcp.marketInstallPreparing": "ローカル実行依存関係を準備しています…",
-  "mcp.marketInstallDetected": "必要な依存関係はローカルにあります。コネクタ設定を開きます。",
-  "mcp.marketInstallReady": "依存関係の準備が完了しました。コネクタ設定を完了してください。",
   "mcp.marketInstallFailed": "依存関係の準備に失敗しました。コネクタ設定は追加されていません。",
   "mcp.marketInstalledBadge": "Added",
   "mcp.marketAllCategories": "すべて",
@@ -1491,6 +1487,5 @@
   "automation.titleRequired": "タスク名を入力してください",
   "automation.editTitle": "自動化タスクを編集",
   "memory.editTitle": "長期記憶を編集",
-  "mcp.marketInstallSkipped": "Could not safely identify the package, so preparation was skipped. You can still configure the connector.",
   "mcp.marketInstallDownloading": "MCP コネクタ {name} をダウンロードしています…"
 }
