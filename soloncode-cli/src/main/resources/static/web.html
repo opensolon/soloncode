@@ -1406,58 +1406,41 @@
                     <div class="settings-pager" id="llmPager">
                         <div class="settings-pager__track">
                             <div class="settings-pager__pane is-active" id="llmPaneMain">
-                                <div class="llm-view-toggle" id="llmViewToggle">
-                                    <div class="plain-tabs">
-                                        <button type="button" class="plain-tabs__tab active" data-view="models" data-i18n="llm.title">模型</button>
-                                        <button type="button" class="plain-tabs__tab" data-view="providers" data-i18n="provider.title">供应商</button>
-                                    </div>
-                                </div>
                                 <div class="settings-view-group" id="llmViewModels">
-                                <!-- List View -->
+                                <!-- 列表：按供应商分组的模型（供应商与模型在同一列表里管理） -->
                                 <div class="settings-view settings-view-list" id="llmListView">
                                     <div class="settings-section">
                                         <div class="settings-section-header">
                                             <div>
-                                                <div class="settings-section-desc" data-i18n="llm.desc">在供应商里填好地址和 API 密钥即可使用其模型；在这里设默认、启用或停用模型</div>
+                                                <span class="settings-section-title" data-i18n="settings.group.llm">大模型</span>
+                                                <div class="settings-section-desc" data-i18n="llm.desc">连接供应商即可使用其模型；开关决定模型是否出现在对话的模型选择中</div>
                                             </div>
                                             <div class="llm-header-actions">
                                                 <button type="button" class="settings-add-btn" id="llmAddBtn" aria-haspopup="menu" data-i18n="llm.addMenuBtn">+ 添加</button>
                                                 <div class="llm-add-menu" id="llmAddMenu" role="menu">
                                                     <button type="button" class="llm-add-menu-item" role="menuitem" data-add="provider">
-                                                        <span class="llm-add-menu-title" data-i18n="llm.start.provider">连接供应商</span>
-                                                        <span class="llm-add-menu-desc" data-i18n="llm.start.providerDesc">一个密钥即可使用多个模型，支持自动拉取模型列表</span>
+                                                        <span class="llm-add-menu-title" data-i18n="llm.start.provider">供应商</span>
+                                                        <span class="llm-add-menu-desc" data-i18n="llm.start.providerDesc">一个密钥，多个模型</span>
                                                     </button>
                                                     <button type="button" class="llm-add-menu-item" role="menuitem" data-add="model">
-                                                        <span class="llm-add-menu-title" data-i18n="llm.start.model">添加单个模型（直连）</span>
-                                                        <span class="llm-add-menu-desc" data-i18n="llm.start.modelDesc">适合本地模型、私有网关或只用一个模型</span>
+                                                        <span class="llm-add-menu-title" data-i18n="llm.start.model">单个模型</span>
+                                                        <span class="llm-add-menu-desc" data-i18n="llm.start.modelDesc">本地模型或私有网关</span>
                                                     </button>
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="llm-search-wrap" id="llmSearchWrap" style="display:none">
-                                            <input type="search" id="llmModelSearch" class="llm-search-input" placeholder="搜索模型" data-i18n-placeholder="llm.searchPlaceholder" autocomplete="off"/>
+                                        <!-- 筛选：已启用 / 未启用 / 全部（有配置时一直显示，首次引导的空状态不显示） -->
+                                        <div class="llm-toolbar" id="llmToolbar" style="display:none">
+                                            <div class="llm-filters" id="llmFilters" role="tablist">
+                                                <button type="button" class="mcp-category-chip" role="tab" data-filter="enabled"><span data-i18n="llm.filter.enabled">已启用</span> <span class="llm-filter-count"></span></button>
+                                                <button type="button" class="mcp-category-chip" role="tab" data-filter="disabled"><span data-i18n="llm.filter.disabled">未启用</span> <span class="llm-filter-count"></span></button>
+                                                <button type="button" class="mcp-category-chip" role="tab" data-filter="all"><span data-i18n="llm.filter.all">全部</span> <span class="llm-filter-count"></span></button>
+                                            </div>
                                         </div>
                                         <div class="llm-model-list" id="llmModelList"></div>
                                     </div>
                                 </div>
                                 </div><!-- /#llmViewModels -->
-                                <!-- 供应商视图：由原「供应商」Tab 整体迁入 -->
-                                <div class="settings-view-group" id="llmViewProviders" style="display:none">
-                                <!-- List View -->
-                                <div class="settings-view settings-view-list" id="providersListView">
-                                    <div class="settings-section">
-                                        <div class="settings-section-header">
-                                            <div>
-                                                 <div class="settings-section-desc" data-i18n="provider.desc">管理 AI 模型供应商配置，支持自动拉取模型列表</div>
-                                            </div>
-                                            <div class="openapi-header-actions">
-                                                <button class="settings-add-btn" id="providerAddBtn" data-i18n="provider.addBtn">+ 添加供应商</button>
-                                            </div>
-                                        </div>
-                                        <div class="openapi-server-list" id="providerList"></div>
-                                    </div>
-                                </div>
-                                </div><!-- /#llmViewProviders -->
                             </div>
                             <div class="settings-pager__pane" id="llmPaneForm">
                                 <!-- Form View -->
@@ -1644,7 +1627,7 @@
                                             </div>
                                             </div>
                                             </details>
-                                            <div class="form-group">
+                                            <div class="form-group" id="providerModelsSection">
                                                 <div class="form-group-header">
                                                     <label data-i18n="provider.models.title">模型管理</label>
                                                     <div class="provider-model-header-actions">

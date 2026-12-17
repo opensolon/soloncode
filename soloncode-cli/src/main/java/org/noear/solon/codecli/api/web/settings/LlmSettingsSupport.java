@@ -134,6 +134,11 @@ final class LlmSettingsSupport {
     /**
      * 模型页总览：按供应商分组（含停用的供应商），不属于任何现存供应商的模型归入直连模型。
      * 不返回任何明文密钥。
+     *
+     * <p>只列出已加入（目录里勾选）的模型；未勾选的目录模型不计入任何数量，经「管理模型」进供应商表单勾选。
+     * 每个模型给两个状态：{@code enabled} 是模型自己的开关，{@code active} 是最终是否可用
+     * （模型开关开、且所属供应商启用），即是否出现在对话的模型选择器里。
+     * {@code counts} 按 active 统计：enabled = 可用数，disabled = 不可用数，all = 总数。</p>
      */
     static Map<String, Object> buildOverview(AgentSettings settings) {
         String defaultModel = settings.getDefaultModel();
@@ -142,6 +147,9 @@ final class LlmSettingsSupport {
         Map<String, List<Map<String, Object>>> grouped = new LinkedHashMap<>();
         Map<String, Integer> linkedCount = new LinkedHashMap<>();
         List<Map<String, Object>> direct = new ArrayList<>();
+        int activeCount = 0;
+        int allCount = 0;
+        boolean defaultActive = false;
 
         for (Map.Entry<String, ModelDo> e : settings.getModels().entrySet()) {
             ModelDo m = e.getValue();
@@ -153,7 +161,15 @@ final class LlmSettingsSupport {
             if (m.isSelected() == false) {
                 continue;
             }
-            Map<String, Object> item = modelItem(m, defaultModel);
+            boolean providerEnabled = linked == false || providers.get(providerName).isEnabled();
+            Map<String, Object> item = modelItem(m, defaultModel, providerEnabled);
+            allCount++;
+            if (Boolean.TRUE.equals(item.get("active"))) {
+                activeCount++;
+                if (Boolean.TRUE.equals(item.get("isDefault"))) {
+                    defaultActive = true;
+                }
+            }
             if (linked) {
                 grouped.computeIfAbsent(providerName, k -> new ArrayList<>()).add(item);
             } else {
@@ -194,14 +210,22 @@ final class LlmSettingsSupport {
         sortByName(providerList);
         sortByName(direct);
 
+        Map<String, Object> counts = new LinkedHashMap<>();
+        counts.put("enabled", activeCount);
+        counts.put("disabled", allCount - activeCount);
+        counts.put("all", allCount);
+
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("defaultModel", defaultModel);
+        // 默认模型已设置但当前不可用（被停用、所属供应商停用或已不在列表里）
+        data.put("defaultActive", Assert.isEmpty(defaultModel) || defaultActive);
+        data.put("counts", counts);
         data.put("providers", providerList);
         data.put("direct", direct);
         return data;
     }
 
-    private static Map<String, Object> modelItem(ModelDo m, String defaultModel) {
+    private static Map<String, Object> modelItem(ModelDo m, String defaultModel, boolean providerEnabled) {
         String name = m.getNameOrModel();
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("name", name);
@@ -210,7 +234,10 @@ final class LlmSettingsSupport {
         item.put("apiUrl", m.getApiUrl());
         item.put("provider", m.getProvider());
         item.put("keyConfigured", Assert.isNotEmpty(m.getApiKey()));
-        item.put("enabled", m.isEnabled());
+        // 模型自身开关；active 为最终是否可用（visibled 由供应商启停同步，直连模型恒为 true）
+        item.put("enabled", m.selfEnabled());
+        item.put("providerEnabled", providerEnabled);
+        item.put("active", m.isEnabled() && providerEnabled);
         item.put("contextLength", m.getContextLength());
         item.put("inputModalities", m.getInputModalities());
         item.put("isDefault", name != null && name.equals(defaultModel));

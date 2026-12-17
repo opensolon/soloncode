@@ -45,7 +45,6 @@
     }
 
     // ==================== 状态管理 ====================
-    var providers = [];
     var currentProvider = null; // 当前编辑的供应商（null 表示新增）
     var fetchedModels = []; // 已拉取的模型列表
     var ctxEdited = {}; // 本次在表单里显式改过上下文长度的模型 id -> token 数（保存时下发，只有这些会覆盖已有模型的值）
@@ -54,9 +53,8 @@
     var SEARCH_FROM = 12; // 模型数超过该值时显示搜索框
 
     // ==================== DOM 元素 ====================
-    var $listView = $('#providersListView');
+    // 供应商不再有独立列表：在「大模型」页按供应商分组的列表里管理（app-settings-llm.js），这里只管供应商表单
     var $formView = $('#providersFormView');
-    var $providerList = $('#providerList');
     var $formTitle = $('#providerFormTitle');
     var $modelsList = $('#providerModelsList');
     var $modelsEmpty = $('#providerModelsEmpty');
@@ -64,15 +62,9 @@
     // ==================== 初始化 ====================
     function init() {
         bindEvents();
-        loadProvidersList();
     }
 
     function bindEvents() {
-        // 添加供应商按钮
-        $('#providerAddBtn').on('click', function () {
-            showForm(null);
-        });
-
         // 返回按钮
         $('#providerBackBtn').on('click', function () {
             showList();
@@ -127,29 +119,6 @@
             deleteProvider();
         });
 
-        // 编辑按钮（供应商列表项）
-        $providerList.on('click', '.provider-edit-btn', function (e) {
-            e.stopPropagation();
-            var name = $(this).closest('.settings-list-item').data('name');
-            editProvider(name);
-        });
-
-        // 点击列表项整行进入编辑
-        $providerList.on('click', '.settings-list-item', function (e) {
-            if ($(e.target).closest('.toggle-switch, .settings-action-btn, input').length) {
-                return;
-            }
-            var name = $(this).data('name');
-            editProvider(name);
-        });
-
-        // 启用/禁用开关
-        $providerList.on('change', '.provider-toggle', function () {
-            var name = $(this).closest('.settings-list-item').data('name');
-            var enabled = $(this).prop('checked');
-            toggleProvider(name, enabled, this);
-        });
-
         // 模型列表 - 选中/取消复选框（纯前端状态，保存供应商时统一提交）
         $modelsList.on('change', '.provider-model-check', function () {
             var modelId = $(this).closest('.provider-model-item').data('model-id');
@@ -183,85 +152,12 @@
         });
     }
 
-    // ==================== 列表视图 ====================
-
-    function getStandardAbbr(standard) {
-        if (!standard) return '';
-        return standard.split('-').map(function(p) { return p.charAt(0).toUpperCase(); }).join('');
-    }
-
-    function loadProvidersList() {
-        $.ajax({
-            url: '/web/settings/llm/providers',
-            method: 'GET',
-            success: function (res) {
-                if (res.code === 200) {
-                    providers = res.data || [];
-                    renderProvidersList();
-                }
-            },
-            error: function () {
-                layui.layer.msg(I18n.t('provider.loadFailed'), { icon: 2, time: 3000, offset: '120px' });
-            }
-        });
-    }
-
-    function renderProvidersList() {
-        var html = '';
-        if (providers.length === 0) {
-            html = '<div class="mcp-empty-state"><div class="mcp-empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6M4.22 4.22l4.24 4.24M15.54 15.54l4.24 4.24M1 12h6M17 12h6M4.22 19.78l4.24-4.24M15.54 8.46l4.24-4.24"/></svg></div><div class="mcp-empty-title">' + I18n.t('provider.empty') + '</div><div class="mcp-empty-desc">' + I18n.t('provider.emptyDesc') + '</div></div>';
-        } else {
-            providers.forEach(function (provider) {
-                html += renderProviderItem(provider);
-            });
-        }
-        $providerList.html(html);
-    }
-
-    function renderProviderItem(provider) {
-        var models = provider.models || [];
-        var n = models.length;
-        var m = 0;
-        // m 表示已勾选（selected）的模型数，直接读 provider 数据自带的 selected 字段
-        models.forEach(function (model) {
-            if (model.selected !== false) {
-                m++;
-            }
-        });
-
-        var countClass = 'provider-models-count';
-        if (m === 0 && n > 0) {
-            countClass += ' muted';
-        }
-
-        var modelsCountHtml = '<span class="' + countClass + '">' + I18n.t('provider.modelCount', {m: m, n: n}) + '</span>';
-
-        return '<div class="settings-list-item' + (provider.enabled === false ? ' disabled' : '') + '" data-name="' + escapeAttr(provider.name) + '">' +
-            '<div class="settings-list-icon">' + escapeHtml(getStandardAbbr(provider.standard) || 'F') + '</div>' +
-            '<div class="settings-list-info">' +
-                '<div class="settings-list-title">' +
-                    '<span class="provider-title-name">' + escapeHtml(provider.name) + '</span>' +
-                    '<span class="settings-inline-tag">[' + escapeHtml(provider.standard || 'openai') + ']</span>' +
-                    modelsCountHtml +
-                '</div>' +
-                '<div class="settings-list-desc">' + escapeHtml(provider.apiUrl || I18n.t('provider.notConfigured')) + '</div>' +
-            '</div>' +
-            '<div class="settings-list-actions">' +
-                '<button class="settings-action-btn edit provider-edit-btn" title="' + I18n.t('provider.edit') + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>' +
-                '<label class="toggle-switch" title="' + (provider.enabled ? I18n.t('provider.toggle.disable') : I18n.t('provider.toggle.enable')) + '">' +
-                    '<input type="checkbox" ' + (provider.enabled ? 'checked' : '') + ' data-name="' + escapeAttr(provider.name) + '" class="provider-toggle"/>' +
-                    '<span class="toggle-slider"></span>' +
-                '</label>' +
-            '</div>' +
-        '</div>';
-    }
-
     // ==================== 表单视图 ====================
     function showForm(provider) {
         currentProvider = provider;
         fetchedModels = (provider && provider.models) ? provider.models.slice() : [];
 
-        // 整屏推屏：表单从右侧推入，页签与列表一起滑走（列表保持可见，等动画结束由非当前屏隐藏）
+        // 整屏推屏：表单从右侧推入，列表一起滑走（列表保持可见，等动画结束由非当前屏隐藏）
         $('#llmFormView').hide();
         $formView.show();
         window._settingsCore.llmPagerShow('form');
@@ -406,13 +302,13 @@
         });
     }
 
+    // 回到「大模型」列表（列表数据由调用方按需刷新：保存/删除走 refreshAfterChange）
     function showList() {
-        $listView.show();
-        window._settingsCore.llmPagerShow('list');
         currentProvider = null;
         fetchedModels = [];
         ctxEdited = {};
-        loadProvidersList();
+        if (window._settingsLlm) window._settingsLlm.showList();
+        else window._settingsCore.llmPagerShow('list');
     }
 
     // ==================== 模型列表 ====================
@@ -865,7 +761,11 @@
     }
 
     // ==================== CRUD 操作 ====================
-    function editProvider(name) {
+    /**
+     * 打开供应商编辑表单。opts.focus === 'models'（列表里「添加模型」）时直接定位到模型区；
+     * 若还没有任何模型、且连接已可用（有密钥或本机地址），顺手拉取一次模型目录，进来即可勾选。
+     */
+    function editProvider(name, opts) {
         $.ajax({
             url: '/web/settings/llm/providers/get',
             method: 'GET',
@@ -873,6 +773,7 @@
             success: function (res) {
                 if (res.code === 200) {
                     showForm(res.data);
+                    if (opts && opts.focus === 'models') focusModels(res.data);
                 } else {
                     layui.layer.msg((res.description || res.msg) || I18n.t('provider.loadDetailFailed'), { icon: 2, time: 3000, offset: '120px' });
                 }
@@ -881,6 +782,18 @@
                 layui.layer.msg(I18n.t('provider.loadDetailFailed'), { icon: 2, time: 3000, offset: '120px' });
             }
         });
+    }
+
+    function focusModels(provider) {
+        // 等推屏动画开始后再滚动，避免滚动被布局切换抵消
+        setTimeout(function () {
+            var el = document.getElementById('providerModelsSection');
+            if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }, 60);
+        var local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(provider.apiUrl || '');
+        if (fetchedModels.length === 0 && provider.apiUrl && (provider.keyConfigured || local)) {
+            fetchModels();
+        }
     }
 
     function saveProvider() {
@@ -975,10 +888,10 @@
         });
     }
 
-    // 模型页与对话模型选择器刷新（highlight：模型页高亮该供应商卡片）
+    // 大模型列表与对话模型选择器刷新（highlight：列表里高亮该供应商分组）
     function refreshAfterChange(highlight) {
         if (window._settingsLlm) {
-            window._settingsLlm.load(highlight ? { highlight: highlight } : undefined);
+            window._settingsLlm.refresh(highlight ? { highlight: highlight } : undefined);
         }
         if (typeof window.reloadModels === 'function') {
             window.reloadModels();
@@ -1062,11 +975,11 @@
 
     /**
      * 启用 / 停用供应商。停用前确认影响范围（其下已选模型不会再出现在对话的模型选择器里）；
-     * 取消时把开关拨回原位。checkbox 为触发的开关元素（模型页卡片或供应商列表行）。
+     * 取消时把开关拨回原位。checkbox 为触发的开关元素（大模型列表里供应商分组的开关），onDone 在切换成功后调用。
      */
-    function toggleProvider(name, enabled, checkbox) {
+    function toggleProvider(name, enabled, checkbox, onDone) {
         if (enabled) {
-            doToggleProvider(name, true);
+            doToggleProvider(name, true, onDone);
             return;
         }
         loadImpact(name, function (impact) {
@@ -1084,32 +997,29 @@
             }, function (index) {
                 confirmed = true;
                 layui.layer.close(index);
-                doToggleProvider(name, false);
+                doToggleProvider(name, false, onDone);
             });
         });
     }
 
-    function doToggleProvider(name, enabled) {
+    function doToggleProvider(name, enabled, onDone) {
         $.ajax({
             url: '/web/settings/llm/providers/toggle',
             method: 'POST',
             data: { name: name, enabled: enabled },
             success: function (res) {
                 if (res.code === 200) {
-                    layui.layer.msg(I18n.t(enabled ? 'provider.enableOk' : 'provider.disableOk'), { icon: 1, time: 2200, offset: '120px' });
-                    // 刷新供应商列表 UI（更新 disabled 样式）
-                    loadProvidersList();
-                    // 刷新模型页（供应商停用时卡片折叠）与对话模型列表
+                    // 刷新大模型列表与对话模型列表；onDone 负责「去哪儿找」的提示，没有时给通用提示
+                    if (typeof onDone === 'function') onDone();
+                    else layui.layer.msg(I18n.t(enabled ? 'provider.enableOk' : 'provider.disableOk'), { icon: 1, time: 2200, offset: '120px' });
                     refreshAfterChange();
                 } else {
                     layui.layer.msg((res.description || res.msg) || I18n.t('toast.operateFailed'), { icon: 2, time: 3000, offset: '120px' });
-                    loadProvidersList();
                     refreshAfterChange();
                 }
             },
             error: function () {
                 layui.layer.msg(I18n.t('toast.operateFailed'), { icon: 2, time: 3000, offset: '120px' });
-                loadProvidersList();
                 refreshAfterChange();
             }
         });
@@ -1118,9 +1028,8 @@
     // ==================== 暴露全局接口 ====================
     window.settingsProviders = {
         init: init,
-        loadList: loadProvidersList,
         showList: showList,
-        // 模型页的供应商卡片与「添加」入口共用
+        // 大模型列表的供应商分组与「添加」入口共用
         edit: editProvider,
         add: function () { showForm(null); },
         toggle: toggleProvider

@@ -47,4 +47,12 @@ public class ModelDo extends ChatConfig {
     public boolean isEnabled() {
         return visibled && selected && enabled;
     }
+
+    /**
+     * 模型自身的启停开关（不含供应商启停 {@code visibled} 与目录勾选 {@code selected}）。
+     * <p>不是 bean getter，不会被序列化；供设置页把「开关状态」和「最终是否可用」分开显示。</p>
+     */
+    public boolean selfEnabled() {
+        return super.isEnabled();
+    }
 }

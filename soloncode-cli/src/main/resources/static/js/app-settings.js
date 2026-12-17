@@ -117,21 +117,12 @@
         return view;
     }
 
-    // 「大模型」页内的两个子视图：模型 / 供应商（供应商原本是独立 Tab）
-    var currentLlmView = 'models';
-    // 「供应商」深链进来时要落的子视图，只对紧接着的那次打开生效
-    var pendingLlmView = null;
-    function takeLlmView() {
-        var view = pendingLlmView;
-        pendingLlmView = null;
-        // 无深链时沿用当前子视图：面板内来回切 tab 不会把用户甩回「模型」，
-        // 重新打开面板则是 models（closeSettings 会复位）
-        return view || currentLlmView;
-    }
+    // 「大模型」页深链进来时要落的筛选（如旧入口 providers → 全部），只对紧接着的那次打开生效
+    var pendingLlmFilter = null;
 
     // ===== 「大模型」页：两屏切换（页签 + 列表 ⇄ 编辑表单） =====
-    // 第一屏（#llmPaneMain）= 页签 + 模型/供应商列表，第二屏（#llmPaneForm）= 编辑表单。
-    // 动效与「设置 / 挂载」页点条目一致：小位移 + 淡入淡出，页签跟着列表一起退场，不做纵向收起。
+    // 第一屏（#llmPaneMain）= 按供应商分组的模型列表，第二屏（#llmPaneForm）= 编辑表单（模型或供应商）。
+    // 动效与「设置 / 挂载」页点条目一致：小位移 + 淡入淡出，不做纵向收起。
     // 这里只切 class（过渡与高度由 CSS 完成），列表/表单自身的显示隐藏仍归各自模块管。
     var $llmPager = $('#llmPager');
     var llmPagerRO = null;
@@ -150,7 +141,7 @@
         var isForm = view === 'form';
         $('#llmPaneMain').toggleClass('is-active', !isForm);
         $('#llmPaneForm').toggleClass('is-active', isForm);
-        // 仅作状态标记（供 switchLlmView 判断当前停在哪一屏），位移与淡入淡出全由 CSS 根据 is-active 完成
+        // 仅作状态标记，位移与淡入淡出全由 CSS 根据 is-active 完成
         $llmPager.toggleClass('is-pushed', isForm);
         llmPagerSync();
     }
@@ -165,37 +156,9 @@
     window._settingsCore.llmPagerShow = llmPagerShow;
     window._settingsCore.llmPagerSync = llmPagerSync;
 
-    /**
-     * 切换「大模型」页内的子视图。
-     * skipLoad=true 只做显示切换（进页面/关闭面板复位时用），避免和随后的 load 重复请求。
-     */
-    function switchLlmView(view, skipLoad) {
-        currentLlmView = view === 'providers' ? 'providers' : 'models';
-        // 子视图只在第一屏（列表）里切；万一仍停在编辑表单，先推回列表
-        if ($llmPager.hasClass('is-pushed')) llmPagerShow('list');
-        $('#llmViewToggle .plain-tabs__tab').removeClass('active')
-            .filter('[data-view="' + currentLlmView + '"]').addClass('active');
-        if (currentLlmView === 'providers') {
-            $('#llmViewModels').hide();
-            $('#llmViewProviders').show();
-            llmPagerSync();
-            if (skipLoad) return;
-            // 切进去先回列表页：上次可能停留在编辑表单，不归位会看起来像「供应商列表空页」
-            if (window.settingsProviders) window.settingsProviders.showList();
-        } else {
-            $('#llmViewProviders').hide();
-            $('#llmViewModels').show();
-            llmPagerSync();
-            if (skipLoad) return;
-            if (mod('_settingsLlm')) { mod('_settingsLlm').showList(); mod('_settingsLlm').load(); }
-        }
-    }
-
     function resetCurrentTabView(targetTab) {
         if (targetTab === 'llm' || targetTab === 'providers') {
-            if (currentLlmView === 'providers') {
-                if (window.settingsProviders) window.settingsProviders.showList();
-            } else if (mod('_settingsLlm')) {
+            if (mod('_settingsLlm')) {
                 mod('_settingsLlm').showList();
                 mod('_settingsLlm').reset();
             }
@@ -221,14 +184,12 @@
         if (mod('_settingsGeneral') && typeof mod('_settingsGeneral').revertFont === 'function') {
             mod('_settingsGeneral').revertFont();
         }
-        // 子视图复位：下次打开默认落「模型」列表，不沿用上次停留的子视图/表单
-        switchLlmView('models', true);
+        // 复位到列表：下次打开不沿用上次停留的编辑表单
         if (mod('_settingsLlm')) mod('_settingsLlm').showList();
         if (mod('_settingsMcp')) mod('_settingsMcp').showList();
         if (mod('_settingsOpenapi')) mod('_settingsOpenapi').showList();
         if (mod('_settingsAgents')) mod('_settingsAgents').showList();
         if (mod('_settingsMounts')) mod('_settingsMounts').showList();
-        if (window.settingsProviders) window.settingsProviders.showList();
         $('#llmCheckResult').hide();
         $('#llmFormActions, #mcpFormActions, #openapiFormActions, #providerFormActions').hide();
         if ($('#skillsSearchInput').length) {
@@ -285,15 +246,11 @@
             $('#settingsTabAgents').addClass('active');
             if (mod('_settingsAgents')) mod('_settingsAgents').load();
         } else if (targetTab === 'llm' || targetTab === 'providers') {
-            // providers 是合并前的老 tab 名，只作为深链别名
+            // providers 是合并前的老 tab 名，只作为深链别名（落到「全部」，供应商都能看到）
             $('#settingsTabLlm').addClass('active');
-            var llmView = targetTab === 'providers' ? 'providers' : takeLlmView();
-            switchLlmView(llmView, true);
-            if (llmView === 'providers') {
-                if (window.settingsProviders) window.settingsProviders.loadList();
-            } else if (mod('_settingsLlm')) {
-                mod('_settingsLlm').load();
-            }
+            var llmFilter = targetTab === 'providers' ? 'all' : pendingLlmFilter;
+            pendingLlmFilter = null;
+            if (mod('_settingsLlm')) mod('_settingsLlm').load(llmFilter ? { filter: llmFilter } : undefined);
         } else if (targetTab === 'skills') {
             $('#settingsTabSkills').addClass('active');
             if (window._skillModule) window._skillModule.resetAndLoad(takeSubView());
@@ -319,13 +276,6 @@
         activateSettingsTab($(this).attr('data-tab'));
     });
 
-    // 「模型 / 供应商」子视图切换
-    $(document).on('click', '#llmViewToggle .plain-tabs__tab', function () {
-        var view = $(this).attr('data-view');
-        if (view === currentLlmView) return;
-        switchLlmView(view);
-    });
-
     function loadActiveTabData() {
         var $active = $('.settings-tab.active');
         if (!$active.length) return;
@@ -349,8 +299,7 @@
         }
         else if (targetTab === 'agents') { if (mod('_settingsAgents')) mod('_settingsAgents').load(); }
         else if (targetTab === 'llm' || targetTab === 'providers') {
-            if (currentLlmView === 'providers') { if (window.settingsProviders) window.settingsProviders.loadList(); }
-            else if (mod('_settingsLlm')) mod('_settingsLlm').load();
+            if (mod('_settingsLlm')) mod('_settingsLlm').load();
         }
         else if (targetTab === 'skills') { if (window._skillModule) window._skillModule.resetAndLoad(takeSubView()); }
         else if (targetTab === 'mounts') { if (mod('_settingsMounts')) mod('_settingsMounts').load(); }
@@ -432,15 +381,15 @@
 
     // 全局打开设置 tab 入口（供 app-filer.js / 选择器「添加」按钮调用）
     // opts.view：技能 tab 的子视图（'market' 直接落到技能市场）
-    // 旧入口兼容：skin → 外观（外观已独立成 tab）、providers → 大模型 + 供应商子视图
+    // 旧入口兼容：skin → 外观（外观已独立成 tab）、providers → 大模型（筛选落「全部」）
     window.openSettingsTab = function(tab, opts) {
         if (tab === 'skin') {
             tab = 'appearance';
         } else if (tab === 'providers') {
             tab = 'llm';
-            pendingLlmView = 'providers';
+            pendingLlmFilter = 'all';
         }
-        if (tab !== 'llm') pendingLlmView = null;
+        if (tab !== 'llm') pendingLlmFilter = null;
         pendingSubView = (opts && opts.view) || null;
         $overlay.css('display', 'flex');
         var $tab = $('.settings-tab[data-tab="' + tab + '"]');

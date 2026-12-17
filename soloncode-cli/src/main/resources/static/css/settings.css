@@ -335,7 +335,6 @@
 .plain-tabs { display: inline-flex; align-items: center; gap: 24px; }
 
 /* 「模型 / 供应商」子视图页签行：只做布局，进出表单时随整屏一起横向平移（见 .settings-pager） */
-.llm-view-toggle { display: flex; align-items: flex-start; }
 .plain-tabs__tab { height: 44px; padding: 0; border: none; background: none; font-size: var(--fs-3xl); font-weight: 500; line-height: 1; color: var(--text-secondary); cursor: pointer; transition: color 0.2s ease; }
 .plain-tabs__tab:hover { color: var(--text-primary); }
 .plain-tabs__tab.active { color: var(--text-primary); font-weight: 700; }
@@ -2504,7 +2503,7 @@ select[disabled] {
 
 /* ===== 大模型 → 模型页：按供应商分组的总览（参考 DeepSeek Harness 模型设置页） ===== */
 .llm-header-actions { position: relative; }
-.llm-add-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; display: none; width: 280px; padding: 4px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12); }
+.llm-add-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; display: none; min-width: 180px; max-width: 260px; width: max-content; padding: 4px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12); }
 .llm-add-menu.open { display: block; }
 .llm-add-menu-item { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 10px; border: none; border-radius: 6px; background: transparent; text-align: left; cursor: pointer; }
 .llm-add-menu-item:hover, .llm-add-menu-item:focus-visible { background: var(--bg-hover); outline: none; }
@@ -2512,26 +2511,34 @@ select[disabled] {
 .llm-add-menu-desc { font-size: var(--fs-xs); color: var(--text-secondary); line-height: 1.4; }
 
 .llm-search-wrap { margin-bottom: 10px; }
+/* 筛选（已启用 / 未启用 / 全部）；窄时换行 */
+.llm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.llm-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.llm-filter-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.llm-filters .mcp-category-chip.active .llm-filter-count { color: inherit; }
+.llm-filter-empty { padding: 28px 12px; text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); }
 .llm-search-input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 10px; border: 1px solid var(--border-input, var(--border-color)); border-radius: 6px; background: var(--bg-primary); color: var(--text-primary); font-size: var(--fs-sm); }
 .llm-search-input:focus { outline: none; border-color: var(--accent); }
 
 .llm-overview-tip { margin-bottom: 10px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: var(--fs-xs); color: var(--text-secondary); }
+.llm-overview-tip.is-warn { color: var(--color-warning, #d97706); }
 
 .llm-group { margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-primary); transition: box-shadow 0.2s, border-color 0.2s; }
 .llm-group.is-highlight, .llm-row.is-highlight { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
 .llm-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; }
 .llm-group-title { display: flex; flex: 1 1 200px; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
 .llm-group-name { font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
-.llm-group-tag { font-size: var(--fs-2xs); padding: 1px 6px; border-radius: 3px; background: var(--bg-hover); color: var(--text-secondary); }
+/* 供应商名可点（进入编辑）：按钮去掉默认外观 */
+button.llm-group-name { padding: 0; border: none; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+button.llm-group-name:hover { color: var(--accent); }
+button.llm-group-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 .llm-group-meta { font-size: var(--fs-xs); color: var(--text-secondary); overflow-wrap: anywhere; }
-.llm-group-status { display: flex; flex-wrap: wrap; gap: 6px; }
 .llm-group-state { font-size: var(--fs-xs); color: var(--text-secondary); }
 .llm-group-state.is-warn { color: var(--color-warning, #d97706); }
 .llm-group-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .llm-group-body { border-top: 1px solid var(--border-color); padding: 4px 0; }
 .llm-group.is-disabled .llm-group-name, .llm-group.is-disabled .llm-group-meta { opacity: 0.6; }
-.llm-group-hint, .llm-group-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; font-size: var(--fs-xs); color: var(--text-secondary); }
-.llm-group-foot { justify-content: space-between; }
+.llm-group-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; font-size: var(--fs-xs); color: var(--text-secondary); }
 
 .llm-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
 .llm-row:hover { background: var(--bg-hover); }
@@ -2542,6 +2549,13 @@ select[disabled] {
 .llm-row-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
 .llm-row-actions .llm-default-badge { margin-left: 0; }
 .llm-row-actions .provider-model-text-btn { height: 24px; }
+/* 次要操作（设为默认、编辑）只在悬停或键盘聚焦时出现；触屏设备常显 */
+.llm-row .llm-hover-action { visibility: hidden; }
+.llm-row:hover .llm-hover-action, .llm-row:focus-within .llm-hover-action { visibility: visible; }
+@media (hover: none) { .llm-row .llm-hover-action { visibility: visible; } }
+/* 所属供应商停用：模型开关不可操作 */
+.toggle-switch.is-locked { opacity: 0.5; cursor: not-allowed; }
+.toggle-switch.is-locked .toggle-slider { cursor: not-allowed; }
 
 .llm-start-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 560px; margin: 0 auto; text-align: left; }
 .llm-start-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-primary); cursor: pointer; text-align: left; transition: border-color 0.15s, box-shadow 0.15s; }

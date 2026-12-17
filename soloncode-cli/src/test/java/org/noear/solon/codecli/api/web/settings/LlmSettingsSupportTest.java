@@ -91,9 +91,14 @@ public class LlmSettingsSupportTest {
 
         settings.getModels().put("ds-a", model("ds-a", "a", "ds", true));
         settings.getModels().put("ds-b", model("ds-b", "b", "ds", false)); // 未勾选：不显示但计入关联数
-        settings.getModels().put("off-c", model("off-c", "c", "off", true));
+        ModelDo offModel = model("off-c", "c", "off", true);
+        offModel.setVisibled(false); // 供应商停用时同步会把其下模型 visibled 置 false
+        settings.getModels().put("off-c", offModel);
         settings.getModels().put("local", model("local", "qwen", null, true));
         settings.getModels().put("orphan", model("orphan", "x", "gone", true)); // 供应商已不存在：归入直连
+        ModelDo switchedOff = model("local-off", "q", null, true);
+        switchedOff.setEnabled(false);
+        settings.getModels().put("local-off", switchedOff);
         settings.setDefaultModel("ds-a");
 
         Map<String, Object> data = LlmSettingsSupport.buildOverview(settings);
@@ -114,7 +119,27 @@ public class LlmSettingsSupportTest {
         assertEquals(1, ((List<?>) off.get("models")).size(), "停用供应商的模型仍在总览里，只是折叠显示");
 
         List<Map<String, Object>> direct = cast(data.get("direct"));
-        assertEquals(Arrays.asList("local", "orphan"), Arrays.asList(direct.get(0).get("name"), direct.get(1).get("name")));
+        assertEquals(Arrays.asList("local", "local-off", "orphan"),
+                Arrays.asList(direct.get(0).get("name"), direct.get(1).get("name"), direct.get(2).get("name")));
+
+        // 停用供应商下的模型：自身开关仍是开，但不可用
+        Map<String, Object> offC = cast(providers.get(1).get("models")).get(0);
+        assertEquals(true, offC.get("enabled"));
+        assertEquals(false, offC.get("providerEnabled"));
+        assertEquals(false, offC.get("active"));
+        assertEquals(false, direct.get(1).get("active"), "模型开关关闭即不可用");
+
+        // 计数只算已加入的模型（未勾选的 ds-b 不算）
+        @SuppressWarnings("unchecked")
+        Map<String, Object> counts = (Map<String, Object>) data.get("counts");
+        assertEquals(5, counts.get("all"));
+        assertEquals(3, counts.get("enabled"));
+        assertEquals(2, counts.get("disabled"));
+        assertEquals(true, data.get("defaultActive"));
+
+        // 默认模型不可用时给出信号
+        settings.setDefaultModel("off-c");
+        assertEquals(false, LlmSettingsSupport.buildOverview(settings).get("defaultActive"));
 
         String json = ONode.serialize(data);
         assertFalse(json.contains(SECRET), "总览不得包含明文密钥");

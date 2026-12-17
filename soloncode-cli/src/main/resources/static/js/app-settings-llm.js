@@ -1,9 +1,13 @@
 /**
- * app-settings-llm.js — 设置面板子模块：「大模型 → 模型」页
+ * app-settings-llm.js — 设置面板子模块：「大模型」页
  *
- * 列表按供应商分组（参考 DeepSeek Harness 的模型设置页）：每个供应商一张卡片，下面是它已选的模型；
+ * 一个列表同时管理供应商与模型（参考 DeepSeek Harness 的模型设置页）：每个供应商一个分组，下面是加入的模型；
  * 不属于任何供应商的模型归入「直连模型」。连接信息（地址、密钥、请求头）在供应商里统一维护，
  * 供应商生成的模型在编辑表单里只读这些字段。密钥只写：接口不返回明文，编辑时留空即沿用原密钥。
+ *
+ * 筛选「已启用 / 未启用 / 全部」按「最终是否可用」（active：模型开关开且所属供应商启用）划分，
+ * 即是否出现在对话的模型选择器里；未勾选的目录模型不在列表里，经「管理模型」进供应商表单勾选。
+ * 状态只由开关表达，不另挂「已停用」文字。
  */
 (function () {
     'use strict';
@@ -26,23 +30,50 @@
     var lastOverview = null;
     var pendingHighlight = null;
 
-    // 模型总数超过该值时显示搜索框（同 pi-agent：模型少时搜索框只是干扰）
-    var SEARCH_FROM = 12;
+    // 当前筛选（记在 UiState，下次打开沿用）
+    var FILTER_KEY = 'llm-filter';
+    var FILTERS = ['enabled', 'disabled', 'all'];
+    var currentFilter = readFilter();
+
+    // 本次在列表里刚切换过开关的行/分组：在当前筛选下暂时保留原位（变灰），切换筛选或重新进入页面时才移出，
+    // 避免一点开关行就从眼前消失
+    var keep = { models: {}, providers: {} };
 
     var SVG_EDIT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
 
-    // 列表 ⇄ 表单：整屏横向推屏（页签与列表作为一个整体一起滑走，表单从右侧推入）
+    function readFilter() {
+        var v = window.UiState ? window.UiState.get(FILTER_KEY, 'enabled') : 'enabled';
+        return FILTERS.indexOf(v) >= 0 ? v : 'enabled';
+    }
+
+    function clearKeep() { keep = { models: {}, providers: {} }; }
+
+    // 列表 ⇄ 表单：整屏横向推屏（列表整体滑走，表单从右侧推入）
     // 具体进/出由 core.llmPagerShow 切 class，这里只管两屏内部元素的显示
     function showLlmListView() { core.llmPagerShow('list'); $llmListView.show(); }
     function showLlmFormView(title, isEdit) { $('#providersFormView').hide(); $llmFormTitle.text(title || I18n.t('llm.formTitle.add')); $llmFormView.show(); $('#llmFormDeleteBtn').toggle(!!isEdit); core.llmPagerShow('form'); }
 
-    // ==================== 模型页：按供应商分组的总览 ====================
+    // ==================== 列表：按供应商分组 ====================
 
     /**
-     * 加载总览并渲染。opts.highlight 为供应商名或模型名：渲染后高亮并滚动到该处（保存后让用户立刻看到结果）。
+     * 进入页面时加载：清掉暂留的行。opts.filter 指定筛选（深链用），opts.highlight 见 refresh。
      */
     function loadLlmList(opts) {
-        if (opts && opts.highlight) pendingHighlight = opts.highlight;
+        clearKeep();
+        if (opts && opts.filter && FILTERS.indexOf(opts.filter) >= 0) currentFilter = opts.filter;
+        refreshLlmList(opts);
+    }
+
+    /**
+     * 页内操作后刷新（保留暂留的行）。opts.highlight 为供应商名或模型名：渲染后高亮并滚动到该处。
+     */
+    function refreshLlmList(opts) {
+        if (opts && opts.highlight) {
+            pendingHighlight = opts.highlight;
+            // 新加/刚改的项在任何筛选下都先留在眼前
+            keep.providers[opts.highlight] = true;
+            keep.models[opts.highlight] = true;
+        }
         $.get('/web/settings/llm/overview', function (resp) {
             if (resp.code === 200 && resp.data) {
                 lastOverview = resp.data;
@@ -70,6 +101,10 @@
         return String(cl);
     }
 
+    function isLocalUrl(apiUrl) {
+        return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(apiUrl || '');
+    }
+
     function hostOf(apiUrl) {
         return apiUrl ? apiUrl.replace(/^https?:\/\//, '').split('/')[0] : '';
     }
@@ -91,9 +126,17 @@
             + '</div></div>';
     }
 
+    // 模型行是否落在筛选内（按最终是否可用）
+    function rowMatches(m, filter) {
+        if (filter === 'all' || keep.models[m.name]) return true;
+        return filter === 'enabled' ? !!m.active : !m.active;
+    }
+
     function renderModelRow(item, inProvider) {
         var name = item.name || '';
-        var enabled = item.enabled !== false;
+        var switchOn = item.enabled !== false;
+        var active = !!item.active;
+        var providerOff = item.providerEnabled === false;
         // 供应商下的模型名是「供应商名-模型 id」，组内只显示模型 id；完整名放 title
         var display = inProvider ? (item.model || name) : name;
         var meta = [];
@@ -101,122 +144,133 @@
         if (ctx) meta.push(ctx);
         if (!inProvider) {
             var host = hostOf(item.apiUrl);
-            if (host) meta.push(host + (item.model ? ' / ' + item.model : ''));
-            else if (item.model) meta.push(item.model);
+            if (host) meta.push(host + (item.model && item.model !== name ? ' / ' + item.model : ''));
             if (item.provider) meta.push(I18n.t('llm.group.orphan', { name: item.provider }));
         }
         if (Array.isArray(item.inputModalities) && item.inputModalities.indexOf('image') >= 0) {
             meta.push(I18n.t('provider.visionTag'));
         }
+        // 常驻：默认标记 + 开关；「设为默认」与编辑只在悬停 / 键盘聚焦时出现（点整行同样进入编辑）
         var actions = '';
         if (item.isDefault) {
             actions += '<span class="llm-default-badge">' + escapeHtml(I18n.t('llm.defaultBadge')) + '</span>';
-        } else if (enabled) {
-            actions += '<button type="button" class="provider-model-text-btn llm-set-default">' + escapeHtml(I18n.t('llm.setDefault')) + '</button>';
+        } else if (active) {
+            actions += '<button type="button" class="provider-model-text-btn llm-set-default llm-hover-action">' + escapeHtml(I18n.t('llm.setDefault')) + '</button>';
         }
-        actions += '<button type="button" class="settings-action-btn edit llm-edit-btn" title="' + escapeAttr(I18n.t('llm.edit')) + '">' + SVG_EDIT + '</button>'
-            + '<label class="toggle-switch" title="' + escapeAttr(enabled ? I18n.t('llm.toggle.disable') : I18n.t('llm.toggle.enable')) + '">'
-            + '<input type="checkbox" ' + (enabled ? 'checked' : '') + ' data-name="' + escapeAttr(name) + '" class="llm-toggle"/>'
+        // 所属供应商停用时，模型开关不可操作（打开也不会生效），提示原因
+        var toggleTitle = providerOff ? I18n.t('llm.row.providerOff') : (switchOn ? I18n.t('llm.toggle.disable') : I18n.t('llm.toggle.enable'));
+        actions += '<button type="button" class="settings-action-btn edit llm-edit-btn llm-hover-action" title="' + escapeAttr(I18n.t('llm.edit')) + '">' + SVG_EDIT + '</button>'
+            + '<label class="toggle-switch' + (providerOff ? ' is-locked' : '') + '" title="' + escapeAttr(toggleTitle) + '">'
+            + '<input type="checkbox" ' + (switchOn ? 'checked' : '') + (providerOff ? ' disabled' : '') + ' data-name="' + escapeAttr(name) + '" class="llm-toggle" aria-label="' + escapeAttr(display) + '"/>'
             + '<span class="toggle-slider"></span></label>';
-        var search = (name + ' ' + (item.model || '')).toLowerCase();
-        return '<div class="llm-row' + (!enabled ? ' disabled' : '') + '" data-model="' + escapeAttr(name) + '" data-search="' + escapeAttr(search) + '" title="' + escapeAttr(name) + '">'
+        return '<div class="llm-row' + (!active ? ' disabled' : '') + '" data-model="' + escapeAttr(name) + '" title="' + escapeAttr(name) + '">'
             + '<div class="llm-row-main"><span class="llm-row-name">' + escapeHtml(display) + '</span>'
             + (meta.length ? '<span class="llm-row-meta">' + escapeHtml(meta.join(' · ')) + '</span>' : '')
             + '</div><div class="llm-row-actions">' + actions + '</div></div>';
     }
 
-    function renderProviderGroup(p) {
+
+    /**
+     * 渲染一个供应商分组；当前筛选下不该出现时返回空串。
+     */
+    function renderProviderGroup(p, filter) {
         var enabled = p.enabled !== false;
         var models = p.models || [];
+        var rows = models.filter(function (m) { return rowMatches(m, filter); });
+
+        var show;
+        if (filter === 'all' || keep.providers[p.name]) {
+            show = true;
+        } else if (rows.length) {
+            show = true;
+        } else if (models.length === 0) {
+            // 还没加入模型的供应商需要用户处理：启用的放「已启用」，停用的放「未启用」
+            show = filter === 'enabled' ? enabled : !enabled;
+        } else {
+            show = false;
+        }
+        if (!show) return '';
+
         var metaParts = [];
         if (p.standard) metaParts.push(p.standard);
         var host = hostOf(p.apiUrl);
         if (host) metaParts.push(host);
+        // 已添加数量放在标题说明里，不再单独占一行（增减模型走编辑：供应商名或编辑图标）
+        if (models.length) metaParts.push(I18n.t('llm.group.addedShort', { m: models.length, n: Math.max(p.catalogCount || 0, models.length) }));
 
-        // 状态全用文字（不只靠颜色）：密钥是否配置、是否停用
-        var status = '';
-        if (!enabled) {
-            status += '<span class="llm-group-state">' + escapeHtml(I18n.t('llm.group.disabled')) + '</span>';
-        }
-        status += p.keyConfigured
-            ? '<span class="llm-group-state">' + escapeHtml(I18n.t('llm.group.keySet')) + '</span>'
-            : '<span class="llm-group-state is-warn">' + escapeHtml(I18n.t('llm.group.keyMissing')) + '</span>';
+        // 只提示需要处理的状态（缺密钥），正常状态不占位；本机地址（如 Ollama）通常不需要密钥，不提示
+        var warn = (p.keyConfigured || isLocalUrl(p.apiUrl)) ? '' : '<span class="llm-group-state is-warn">' + escapeHtml(I18n.t('llm.group.keyMissing')) + '</span>';
 
-        var body;
-        if (!enabled) {
-            body = '<div class="llm-group-hint">' + escapeHtml(I18n.t('llm.group.disabledHint', { n: models.length })) + '</div>';
-        } else if (models.length === 0) {
-            body = '<div class="llm-group-hint">' + escapeHtml(I18n.t('llm.group.noModels'))
-                + ' <button type="button" class="provider-model-text-btn llm-group-edit">' + escapeHtml(I18n.t('llm.group.manageModels')) + '</button></div>';
-        } else {
-            body = models.map(function (m) { return renderModelRow(m, true); }).join('')
-                + '<div class="llm-group-foot">' + escapeHtml(I18n.t('llm.group.selectedCount', { m: p.selectedCount || models.length, n: p.catalogCount || models.length }))
-                + ' <button type="button" class="provider-model-text-btn llm-group-edit">' + escapeHtml(I18n.t('llm.group.manageModels')) + '</button></div>';
-        }
+        // 还没有模型：给出明确的下一步「添加模型」，直接定位到表单的模型区（有模型后不再出现）
+        var body = models.length === 0
+            ? '<div class="llm-group-hint">' + escapeHtml(I18n.t('llm.group.noModels'))
+                + ' <button type="button" class="provider-model-text-btn llm-group-add-models">' + escapeHtml(I18n.t('llm.group.addModels')) + '</button></div>'
+            : rows.map(function (m) { return renderModelRow(m, true); }).join('');
 
         return '<section class="llm-group' + (enabled ? '' : ' is-disabled') + '" data-provider="' + escapeAttr(p.name) + '">'
             + '<div class="llm-group-head">'
-            + '<div class="llm-group-title"><span class="llm-group-name">' + escapeHtml(p.name) + '</span>'
-            + '<span class="llm-group-tag">' + escapeHtml(I18n.t('provider.title')) + '</span>'
+            + '<div class="llm-group-title"><button type="button" class="llm-group-name llm-group-edit" title="' + escapeAttr(I18n.t('llm.group.editTitle')) + '">' + escapeHtml(p.name) + '</button>'
             + (metaParts.length ? '<span class="llm-group-meta">' + escapeHtml(metaParts.join(' · ')) + '</span>' : '')
+            + warn
             + '</div>'
-            + '<div class="llm-group-status">' + status + '</div>'
             + '<div class="llm-group-actions">'
-            + '<button type="button" class="settings-action-btn edit llm-group-edit" title="' + escapeAttr(I18n.t('provider.editTitle')) + '">' + SVG_EDIT + '</button>'
+            + '<button type="button" class="settings-action-btn edit llm-group-edit" title="' + escapeAttr(I18n.t('llm.group.editTitle')) + '">' + SVG_EDIT + '</button>'
             + '<label class="toggle-switch" title="' + escapeAttr(enabled ? I18n.t('provider.toggle.disable') : I18n.t('provider.toggle.enable')) + '">'
-            + '<input type="checkbox" ' + (enabled ? 'checked' : '') + ' class="llm-provider-toggle"/>'
+            + '<input type="checkbox" ' + (enabled ? 'checked' : '') + ' class="llm-provider-toggle" aria-label="' + escapeAttr(p.name) + '"/>'
             + '<span class="toggle-slider"></span></label>'
             + '</div></div>'
             + '<div class="llm-group-body">' + body + '</div>'
             + '</section>';
     }
 
+    function renderDirectGroup(direct, filter) {
+        var rows = direct.filter(function (m) { return rowMatches(m, filter); });
+        if (!rows.length) return '';
+        return '<section class="llm-group is-direct" data-provider="">'
+            + '<div class="llm-group-head"><div class="llm-group-title"><span class="llm-group-name">' + escapeHtml(I18n.t('llm.group.direct')) + '</span>'
+            + '<span class="llm-group-meta">' + escapeHtml(I18n.t('llm.group.directDesc')) + '</span></div></div>'
+            + '<div class="llm-group-body">' + rows.map(function (m) { return renderModelRow(m, false); }).join('') + '</div>'
+            + '</section>';
+    }
+
     function renderOverview(data) {
         var providers = data.providers || [];
         var direct = data.direct || [];
-        var total = direct.length;
-        providers.forEach(function (p) { total += (p.models || []).length; });
+        var counts = data.counts || { enabled: 0, disabled: 0, all: 0 };
+        var nothing = providers.length === 0 && direct.length === 0;
+
+        // 筛选一直显示（只有首次引导的空状态不显示）
+        var showFilter = !nothing;
+        var filter = currentFilter;
+
+        // 工具栏：筛选标签与计数
+        var $filters = $('#llmFilters');
+        $filters.toggle(showFilter);
+        $filters.find('[data-filter]').each(function () {
+            var f = $(this).attr('data-filter');
+            $(this).toggleClass('active', f === filter).attr('aria-selected', f === filter ? 'true' : 'false');
+            $(this).find('.llm-filter-count').text(counts[f] != null ? counts[f] : '');
+        });
+        $('#llmToolbar').toggle(showFilter);
 
         var html;
-        if (providers.length === 0 && direct.length === 0) {
+        if (nothing) {
             html = renderEmpty();
         } else {
-            html = providers.map(renderProviderGroup).join('');
-            if (direct.length) {
-                html += '<section class="llm-group is-direct" data-provider="">'
-                    + '<div class="llm-group-head"><div class="llm-group-title"><span class="llm-group-name">' + escapeHtml(I18n.t('llm.group.direct')) + '</span>'
-                    + '<span class="llm-group-meta">' + escapeHtml(I18n.t('llm.group.directDesc')) + '</span></div></div>'
-                    + '<div class="llm-group-body">' + direct.map(function (m) { return renderModelRow(m, false); }).join('') + '</div>'
-                    + '</section>';
+            html = providers.map(function (p) { return renderProviderGroup(p, filter); }).join('')
+                + renderDirectGroup(direct, filter);
+            if (!html) {
+                html = '<div class="llm-filter-empty">' + escapeHtml(I18n.t(filter === 'disabled' ? 'llm.filter.emptyDisabled' : 'llm.filter.emptyEnabled')) + '</div>';
             }
-            if (!data.defaultModel) {
+            // 默认模型的问题放在最上面，并说清楚怎么处理
+            if (data.defaultModel && data.defaultActive === false) {
+                html = '<div class="llm-overview-tip is-warn">' + escapeHtml(I18n.t('llm.defaultUnavailableTip', { name: data.defaultModel })) + '</div>' + html;
+            } else if (!data.defaultModel && counts.enabled > 0) {
                 html = '<div class="llm-overview-tip">' + escapeHtml(I18n.t('llm.noDefaultTip')) + '</div>' + html;
             }
         }
         $llmModelList.html(html);
-        $('#llmSearchWrap').toggle(total > SEARCH_FROM);
-        applySearch();
         applyHighlight();
-    }
-
-    function applySearch() {
-        var q = String($('#llmModelSearch').val() || '').trim().toLowerCase();
-        var $groups = $llmModelList.find('.llm-group');
-        if (!q || !$('#llmSearchWrap').is(':visible')) {
-            $groups.show().find('.llm-row').show();
-            return;
-        }
-        $groups.each(function () {
-            var $g = $(this);
-            var groupHit = String($g.attr('data-provider') || '').toLowerCase().indexOf(q) >= 0;
-            var any = false;
-            $g.find('.llm-row').each(function () {
-                var hit = groupHit || String($(this).attr('data-search') || '').indexOf(q) >= 0;
-                $(this).toggle(hit);
-                if (hit) any = true;
-            });
-            $g.toggle(any || groupHit);
-        });
     }
 
     function applyHighlight() {
@@ -231,12 +285,28 @@
         setTimeout(function () { $target.removeClass('is-highlight'); }, 2000);
     }
 
+    function setFilter(f) {
+        if (FILTERS.indexOf(f) < 0) return;
+        currentFilter = f;
+        if (window.UiState) window.UiState.set(FILTER_KEY, f);
+        // 换筛选时把暂留的行归位
+        clearKeep();
+        if (lastOverview) renderOverview(lastOverview);
+    }
+
+    // 在「已启用 / 未启用」筛选里切换后，行暂留原位并提示去哪儿找
+    function hintMoved(nowActive) {
+        if (!$('#llmFilters').is(':visible') || currentFilter === 'all') return;
+        var moved = (currentFilter === 'enabled') !== nowActive;
+        if (moved) showToast(I18n.t(nowActive ? 'llm.movedToEnabled' : 'llm.movedToDisabled'));
+    }
+
     function setDefaultModel(name) {
         postJson('/web/settings/llm/models/default', { name: name }, function (resp) {
             if (resp.code === 200) {
                 showToast(I18n.t('llm.defaultSet', { name: name }));
                 syncChatModelList();
-                loadLlmList();
+                refreshLlmList();
             } else {
                 showToast(I18n.t('toast.operateFailed') + ': ' + (resp.description || resp.message || I18n.t('toast.unknownError')), 'error');
             }
@@ -244,6 +314,12 @@
     }
 
     function providers() { return window.settingsProviders; }
+
+    function findProvider(name) {
+        var list = (lastOverview && lastOverview.providers) || [];
+        for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i];
+        return null;
+    }
 
     // 添加入口：「+ 添加」菜单与空状态的两张卡片共用
     function startAdd(kind) {
@@ -257,7 +333,7 @@
         }
     }
 
-    // 总览事件委托（一次绑定，无需每次 render 后重绑）
+    // 列表事件委托（一次绑定，无需每次 render 后重绑）
     $llmModelList
         .on('click', '.llm-edit-btn', function (e) {
             e.stopPropagation();
@@ -277,6 +353,9 @@
         .on('change', '.llm-toggle', function () {
             var name = $(this).attr('data-name');
             if (!name) name = $(this).closest('.llm-row').attr('data-model');
+            keep.models[name] = true;
+            var group = $(this).closest('.llm-group').attr('data-provider');
+            if (group) keep.providers[group] = true;
             llmToggleModel(name, this.checked);
         })
         .on('click', '.llm-group-edit', function (e) {
@@ -284,13 +363,29 @@
             var name = $(this).closest('.llm-group').attr('data-provider');
             if (name && providers()) providers().edit(name);
         })
+        .on('click', '.llm-group-add-models', function (e) {
+            e.stopPropagation();
+            var name = $(this).closest('.llm-group').attr('data-provider');
+            if (name && providers()) providers().edit(name, { focus: 'models' });
+        })
         .on('change', '.llm-provider-toggle', function () {
             var name = $(this).closest('.llm-group').attr('data-provider');
-            if (name && providers()) providers().toggle(name, this.checked, this);
+            if (!name || !providers()) return;
+            // 分组与其下模型都暂留原位
+            keep.providers[name] = true;
+            var p = findProvider(name);
+            if (p) (p.models || []).forEach(function (m) { keep.models[m.name] = true; });
+            var hasActive = p && (p.models || []).some(function (m) { return m.enabled !== false; });
+            var turnOn = this.checked;
+            providers().toggle(name, turnOn, this, function () { if (hasActive) hintMoved(turnOn); });
         })
         .on('click', '.llm-start-card', function () {
             startAdd($(this).attr('data-add'));
         });
+
+    $('#llmFilters').on('click', '[data-filter]', function () {
+        setFilter($(this).attr('data-filter'));
+    });
 
     $('#llmAddBtn').on('click', function (e) {
         e.stopPropagation();
@@ -303,7 +398,6 @@
     $(document).on('click', function (e) {
         if (!$(e.target).closest('#llmAddMenu, #llmAddBtn').length) $('#llmAddMenu').removeClass('open');
     });
-    $('#llmModelSearch').on('input', applySearch);
 
     // ==================== LLM 表单 ====================
 
@@ -436,8 +530,8 @@
 
     function llmToggleModel(name, enabled) {
         postJson('/web/settings/llm/models/toggle', { name: name, enabled: enabled }, function (resp) {
-            if (resp.code !== 200) { showToast(I18n.t('toast.operateFailed') + ': ' + (resp.message || I18n.t('toast.unknownError')), 'error'); loadLlmList(); }
-            else { syncChatModelList(); loadLlmList(); }
+            if (resp.code !== 200) { showToast(I18n.t('toast.operateFailed') + ': ' + (resp.message || I18n.t('toast.unknownError')), 'error'); refreshLlmList(); }
+            else { syncChatModelList(); refreshLlmList(); hintMoved(enabled); }
         });
     }
 
@@ -446,7 +540,7 @@
             if (resp.code === 200) {
                 syncChatModelList();
                 showLlmListView();
-                loadLlmList();
+                refreshLlmList();
             } else { showToast(I18n.t('llm.deleteFailed') + ': ' + (resp.message || I18n.t('toast.unknownError')), 'error'); }
         }, 'json').fail(function () { showToast(I18n.t('llm.networkDeleteFailed'), 'error'); });
     }
@@ -481,7 +575,7 @@
                 if (resp.code === 200) {
                     syncChatModelList();
                     showToast(isEdit ? I18n.t('llm.updated') : I18n.t('llm.added'));
-                    loadLlmList({ highlight: bodyObj.name });
+                    refreshLlmList({ highlight: bodyObj.name });
                     showLlmListView();
                     resetLlmForm();
                 } else { showToast((isEdit ? I18n.t('llm.updateFailed') : I18n.t('llm.addFailed')) + ': ' + (resp.message || I18n.t('toast.unknownError')), 'error'); }
@@ -591,6 +685,8 @@
 
     window._settingsLlm = {
         load: loadLlmList,
+        // 页内操作后刷新（保留暂留的行）；供应商表单保存/删除/启停后调用
+        refresh: refreshLlmList,
         reset: resetLlmForm,
         showList: showLlmListView,
         editModel: llmEditNameFunc,

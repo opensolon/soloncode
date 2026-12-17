@@ -32,7 +32,58 @@ public class LlmSettingsWebContractTest {
         assertTrue(llm.contains("'/web/settings/llm/overview'"), "模型页数据来自按供应商分组的总览");
         assertTrue(llm.contains("'/web/settings/llm/models/default'"), "列表行内可设为默认");
         assertTrue(llm.contains("llm-start-card"), "无模型时给出两张起步卡片");
-        assertTrue(llm.contains("SEARCH_FROM = 12"), "模型多时才显示搜索");
+        // 面板不设搜索（分组 + 筛选足够，挑模型在对话的模型选择器里）；供应商表单勾选模型时的搜索保留
+        assertFalse(html.contains("id=\"llmModelSearch\""), "大模型面板没有搜索框");
+        assertFalse(llm.contains("applySearch"));
+        assertTrue(html.contains("id=\"providerModelsSearch\""), "供应商表单的模型搜索仍在");
+    }
+
+    @Test
+    void onePanelWithFiltersAndNoProviderTab() throws IOException {
+        String html = read("src/main/resources/static/web.html");
+        String llm = read("src/main/resources/static/js/app-settings-llm.js");
+        String settings = read("src/main/resources/static/js/app-settings.js");
+        String providers = read("src/main/resources/static/js/app-settings-providers.js");
+
+        // 供应商不再有独立 tab 与列表：一个「大模型」列表管理供应商与模型
+        assertFalse(html.contains("llmViewToggle"));
+        assertFalse(html.contains("llmViewProviders"));
+        assertFalse(html.contains("id=\"providerList\""));
+        assertTrue(html.contains("<span class=\"settings-section-title\" data-i18n=\"settings.group.llm\">大模型</span>"));
+        assertFalse(settings.contains("switchLlmView"));
+        assertTrue(settings.contains("pendingLlmFilter = 'all'"), "旧入口 providers 落到「全部」");
+        assertFalse(providers.contains("renderProvidersList"));
+
+        // 筛选：已启用 / 未启用 / 全部，记住上次选择
+        for (String f : new String[]{"enabled", "disabled", "all"}) {
+            assertTrue(html.contains("data-filter=\"" + f + "\""), f);
+        }
+        assertTrue(llm.contains("FILTER_KEY = 'llm-filter'"));
+        assertTrue(llm.contains("var showFilter = !nothing;"), "有配置时筛选一直显示（用户定论）");
+        assertTrue(llm.contains("keep.models[name] = true"), "切换开关后行暂留原位");
+
+        // 状态只由开关表达：不再挂「已停用」文字；供应商停用时模型开关不可操作
+        assertFalse(llm.contains("llm.group.disabled"));
+        assertTrue(llm.contains("llm.row.providerOff"));
+        assertTrue(llm.contains("item.active"), "行的置灰按最终是否可用");
+    }
+
+    @Test
+    void providerGroupHasNoDuplicateManageEntry() throws IOException {
+        String llm = read("src/main/resources/static/js/app-settings-llm.js");
+        String providers = read("src/main/resources/static/js/app-settings-providers.js");
+        String html = read("src/main/resources/static/web.html");
+
+        // 「管理模型」与编辑进同一表单，已去掉；已添加数量挤进标题说明
+        assertFalse(llm.contains("llm.group.manageModels"));
+        assertFalse(llm.contains("llm-group-foot"));
+        assertTrue(llm.contains("llm.group.addedShort"));
+        assertTrue(llm.contains("llm.group.editTitle"), "编辑提示说明模型也在里面管理");
+
+        // 只在没有模型时给「添加模型」，并直接定位到模型区
+        assertTrue(llm.contains("providers().edit(name, { focus: 'models' })"));
+        assertTrue(providers.contains("function focusModels("));
+        assertTrue(html.contains("id=\"providerModelsSection\""));
     }
 
     @Test
