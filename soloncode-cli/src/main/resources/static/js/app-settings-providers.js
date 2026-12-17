@@ -48,6 +48,10 @@
     var providers = [];
     var currentProvider = null; // 当前编辑的供应商（null 表示新增）
     var fetchedModels = []; // 已拉取的模型列表
+    var ctxEdited = {}; // 本次在表单里显式改过上下文长度的模型 id -> token 数（保存时下发，只有这些会覆盖已有模型的值）
+    var presets = null; // 常用供应商预设（首次打开添加表单时加载）
+    var lastPresetName = ''; // 上次由预设填入的名称：用户没改过名称时，换预设跟着换
+    var SEARCH_FROM = 12; // 模型数超过该值时显示搜索框
 
     // ==================== DOM 元素 ====================
     var $listView = $('#providersListView');
@@ -143,7 +147,7 @@
         $providerList.on('change', '.provider-toggle', function () {
             var name = $(this).closest('.settings-list-item').data('name');
             var enabled = $(this).prop('checked');
-            toggleProvider(name, enabled);
+            toggleProvider(name, enabled, this);
         });
 
         // 模型列表 - 选中/取消复选框（纯前端状态，保存供应商时统一提交）
@@ -152,12 +156,22 @@
             var selected = $(this).prop('checked');
             setModelSelected(modelId, selected);
             $(this).closest('.provider-model-item').toggleClass('unselected', !selected);
+            refreshDefaultModelOptions(false);
         });
 
-        // 批量选择：全选 / 反选（纯前端操作，保存时统一提交）
+        // 模型列表搜索（模型多时显示）
+        $('#providerModelsSearch').on('input', function () { renderModelsList(); });
+
+        // 常用供应商预设：预填名称、接口规范与地址
+        $('#providerPreset').on('change', function () { applyPreset($(this).val()); });
+
+        // 测试：用当前表单（草稿）的连接对一个模型发真实对话请求
+        $('#providerTestBtn').on('click', function () { testProvider(); });
+
+        // 批量选择：全选 / 反选（纯前端操作，保存时统一提交；有搜索词时只作用于筛出的模型）
         $('#providerModelsSelectAll, #providerModelsInvert').on('click', function () {
             var action = this.id;
-            fetchedModels.forEach(function (m) {
+            visibleModels().forEach(function (m) {
                 var cur = m.selected !== false;
                 if (action === 'providerModelsSelectAll') {
                     m.selected = true;
@@ -260,11 +274,136 @@
         $('#providerName').val(provider ? provider.name : '').prop('readonly', !!provider);
         $('#providerStandard').val(provider ? provider.standard : 'openai');
         $('#providerApiUrl').val(provider ? provider.apiUrl : '');
-        $('#providerApiKey').val(provider ? provider.apiKey : '');
+        // 密钥只写：不回显明文，留空保存即沿用原密钥
+        $('#providerApiKey').val('').attr('placeholder', provider && provider.keyConfigured
+            ? I18n.t('llm.apiKeyKept', { preview: provider.keyPreview || '' }) : 'sk-xxx');
         $('#providerHeaders').val(headersToText(provider ? provider.headers : null));
+        // 高级设置里已有值时展开
+        $('#providerAdvanced').prop('open', !!(provider && provider.headers && Object.keys(provider.headers).length));
+        $('#providerModelsSearch').val('');
+        $('#providerTestResult').hide().text('');
+        ctxEdited = {};
+        lastPresetName = '';
+
+        // 预设只在添加时出现
+        $('#providerPresetRow').toggle(!provider);
+        $('#providerPreset').val('');
+        if (!provider) loadPresets();
 
         // 渲染模型列表（同步状态基于 currentProvider.models，无需额外拉取）
         renderModelsList();
+        refreshDefaultModelOptions(true);
+    }
+
+    // ==================== 预设 ====================
+    function loadPresets() {
+        if (presets) return;
+        $.get('/web/settings/llm/presets', function (res) {
+            if (res.code !== 200 || !Array.isArray(res.data)) return;
+            presets = res.data;
+            var $sel = $('#providerPreset');
+            $sel.find('option[data-preset]').remove();
+            presets.forEach(function (p) {
+                $sel.append('<option data-preset="1" value="' + escapeAttr(p.id) + '">' + escapeHtml(p.label) + '</option>');
+            });
+        });
+    }
+
+    function applyPreset(id) {
+        var p = null;
+        (presets || []).forEach(function (x) { if (x.id === id) p = x; });
+        if (!p) return;
+        var $name = $('#providerName');
+        var curName = String($name.val() || '').trim();
+        if (!curName || curName === lastPresetName) {
+            $name.val(p.name);
+            lastPresetName = p.name;
+        }
+        $('#providerStandard').val(p.standard || 'openai');
+        $('#providerApiUrl').val(p.apiUrl || '');
+        $('#providerApiKey').attr('placeholder', p.keyRequired === false ? I18n.t('provider.keyOptional') : 'sk-xxx');
+        $('#providerApiKey').trigger('focus');
+    }
+
+    // ==================== 默认模型 ====================
+    function selectedModelIds() {
+        return fetchedModels.filter(function (m) { return m.selected !== false; }).map(function (m) { return m.id; });
+    }
+
+    /**
+     * 刷新「设为默认模型」下拉：选项为已勾选模型。
+     * initial=true（打开表单）时：当前默认模型属于本供应商就预选它；当前没有默认模型就预选第一个已勾选模型。
+     */
+    function refreshDefaultModelOptions(initial) {
+        var $sel = $('#providerDefaultModel');
+        var prev = $sel.val();
+        var ids = selectedModelIds();
+        $sel.find('option[data-model]').remove();
+        ids.forEach(function (id) {
+            $sel.append('<option data-model="1" value="' + escapeAttr(id) + '">' + escapeHtml(id) + '</option>');
+        });
+
+        var want = prev;
+        if (initial) {
+            want = '';
+            var llm = window._settingsLlm;
+            var cur = llm && typeof llm.defaultModel === 'function' ? llm.defaultModel() : null;
+            var prefix = currentProvider ? currentProvider.name + '-' : null;
+            if (cur && prefix && cur.indexOf(prefix) === 0 && ids.indexOf(cur.substring(prefix.length)) >= 0) {
+                want = cur.substring(prefix.length);
+            } else if (cur === '' && ids.length) {
+                want = ids[0];
+            }
+            $sel.data('autoPick', cur === '');
+        } else if ((!want || ids.indexOf(want) < 0) && $sel.data('autoPick') && ids.length) {
+            // 没有默认模型时，跟着勾选结果保持「第一个已勾选模型」
+            want = ids[0];
+        }
+        $sel.val(ids.indexOf(want) >= 0 ? want : '');
+    }
+
+    // ==================== 测试 ====================
+    function testProvider() {
+        var apiUrl = String($('#providerApiUrl').val() || '').trim();
+        if (!apiUrl) {
+            layui.layer.msg(I18n.t('provider.apiUrlRequired'), { icon: 0, time: 2200, offset: '120px' });
+            return;
+        }
+        var model = $('#providerDefaultModel').val() || selectedModelIds()[0];
+        if (!model) {
+            layui.layer.msg(I18n.t('provider.testNeedModel'), { icon: 0, time: 3000, offset: '120px' });
+            return;
+        }
+        var $btn = $('#providerTestBtn');
+        var $result = $('#providerTestResult');
+        $btn.prop('disabled', true);
+        $result.removeClass('is-ok is-fail').text(I18n.t('provider.testing', { model: model })).show();
+        var body = {
+            apiUrl: apiUrl,
+            apiKey: $('#providerApiKey').val(),
+            standard: $('#providerStandard').val(),
+            headers: textToHeaders($('#providerHeaders').val()),
+            model: model
+        };
+        if (currentProvider) body.name = currentProvider.name;
+        $.ajax({
+            url: '/web/settings/llm/providers/test',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(body),
+            timeout: 60000,
+            success: function (res) {
+                if (res.code === 200) {
+                    $result.addClass('is-ok').text(I18n.t('provider.testOk', { model: model, ms: (res.data && res.data.latencyMs) || 0 }));
+                } else {
+                    $result.addClass('is-fail').text(I18n.t('provider.testFail', { model: model, message: res.description || res.msg || I18n.t('toast.unknownError') }));
+                }
+            },
+            error: function (xhr, textStatus) {
+                $result.addClass('is-fail').text(textStatus === 'timeout' ? I18n.t('llm.testTimeout') : I18n.t('llm.testNetworkError'));
+            },
+            complete: function () { $btn.prop('disabled', false); }
+        });
     }
 
     function showList() {
@@ -272,6 +411,7 @@
         window._settingsCore.llmPagerShow('list');
         currentProvider = null;
         fetchedModels = [];
+        ctxEdited = {};
         loadProvidersList();
     }
 
@@ -472,7 +612,9 @@
                 apiUrl: apiUrl,
                 apiKey: apiKey,
                 standard: standard,
-                headers: JSON.stringify(headers)
+                headers: JSON.stringify(headers),
+                // 编辑已有供应商时密钥未回显：带上名称，后端用已存密钥
+                name: currentProvider ? currentProvider.name : ''
             },
             success: function (res) {
                 if (res.code === 200) {
@@ -565,7 +707,16 @@
     }
 
 
+    // 有搜索词时只显示匹配的模型
+    function visibleModels() {
+        var q = String($('#providerModelsSearch').val() || '').trim().toLowerCase();
+        if (!q || fetchedModels.length <= SEARCH_FROM) return fetchedModels;
+        return fetchedModels.filter(function (m) { return String(m.id).toLowerCase().indexOf(q) >= 0; });
+    }
+
     function renderModelsList() {
+        $('#providerModelsSearchWrap').toggle(fetchedModels.length > SEARCH_FROM);
+        refreshDefaultModelOptions(false);
         if (fetchedModels.length === 0) {
             $modelsEmpty.show();
             $modelsList.hide();
@@ -576,7 +727,7 @@
         $modelsList.show();
 
         var html = '';
-        fetchedModels.forEach(function (model) {
+        visibleModels().forEach(function (model) {
             // 选中状态为前端内存状态（model.selected），默认选中
             var selected = model.selected !== false;
 
@@ -705,6 +856,8 @@
                     return;
                 }
                 setModelContextLength(modelId, tokens);
+                // 显式改过的值在保存时下发，覆盖已有模型的上下文长度（其它情况同步不覆盖用户在模型页设的值）
+                if (tokens > 0) ctxEdited[modelId] = tokens; else delete ctxEdited[modelId];
                 layui.layer.close(index);
                 renderModelsList();
             }
@@ -773,6 +926,7 @@
             name: name,
             standard: standard,
             apiUrl: apiUrl,
+            // 编辑时留空 = 沿用原密钥（后端处理）
             apiKey: apiKey,
             headers: headers,
             scope: 'user',
@@ -783,9 +937,13 @@
         // 如果是编辑模式，添加 originalName
         if (currentProvider) {
             data.originalName = currentProvider.name;
+            data.enabled = currentProvider.enabled !== false;
         }
 
-        var url = currentProvider ? '/web/settings/llm/providers/update' : '/web/settings/llm/providers/add';
+        var isEdit = !!currentProvider;
+        var url = isEdit ? '/web/settings/llm/providers/update' : '/web/settings/llm/providers/add';
+        var syncOpts = { ctxOverrides: $.extend({}, ctxEdited), defaultModelId: $('#providerDefaultModel').val() || '' };
+        var $saveBtn = $('#providerSaveBtn').prop('disabled', true);
 
         $.ajax({
             url: url,
@@ -794,82 +952,144 @@
             data: JSON.stringify(data),
             success: function (res) {
                 if (res.code === 200) {
-                    layui.layer.msg(I18n.t(currentProvider ? 'provider.updated' : 'provider.added'), { icon: 1, time: 2200, offset: '120px' });
-                    // 同步模型到 LLM 模型列表
-                    syncModelsToLlm(data);
-                    showList();
+                    // 供应商落盘后同步到模型列表；同步结果决定提示与去向，失败要明确告诉用户
+                    syncModelsToLlm(name, syncOpts, function (ok, message) {
+                        $saveBtn.prop('disabled', false);
+                        if (ok) {
+                            layui.layer.msg(I18n.t(isEdit ? 'provider.updated' : 'provider.added'), { icon: 1, time: 2200, offset: '120px' });
+                        } else {
+                            layui.layer.msg(I18n.t('provider.syncFailed', { message: message || I18n.t('toast.unknownError') }), { icon: 2, time: 5000, offset: '120px' });
+                        }
+                        showList();
+                        refreshAfterChange(name);
+                    });
                 } else {
+                    $saveBtn.prop('disabled', false);
                     layui.layer.msg((res.description || res.msg) || I18n.t('toast.saveFailed'), { icon: 2, time: 3000, offset: '120px' });
                 }
             },
             error: function () {
+                $saveBtn.prop('disabled', false);
                 layui.layer.msg(I18n.t('toast.saveFailed'), { icon: 2, time: 3000, offset: '120px' });
             }
         });
     }
 
-    function syncModelsToLlm(providerData) {
-        // 调用后端接口同步模型
+    // 模型页与对话模型选择器刷新（highlight：模型页高亮该供应商卡片）
+    function refreshAfterChange(highlight) {
+        if (window._settingsLlm) {
+            window._settingsLlm.load(highlight ? { highlight: highlight } : undefined);
+        }
+        if (typeof window.reloadModels === 'function') {
+            window.reloadModels();
+        }
+        if (typeof window.loadModels === 'function') {
+            window.loadModels(null);
+        }
+    }
+
+    function syncModelsToLlm(providerName, opts, done) {
+        // 后端从已落库的 provider.getModels() 重新读取模型（含 selected），此处无需重复传 models
         $.ajax({
             url: '/web/settings/llm/providers/sync-models',
             method: 'POST',
             contentType: 'application/json',
-            // 后端从已落库的 provider.getModels() 重新读取模型（含 selected），此处无需重复传 models
             data: JSON.stringify({
-                providerName: providerData.name
+                providerName: providerName,
+                ctxOverrides: (opts && opts.ctxOverrides) || {},
+                defaultModelId: (opts && opts.defaultModelId) || ''
             }),
             success: function (res) {
-                // res.data 为变更总数（新增/更新 + 取消勾选），＞0 则刷新列表
-                if (res.code === 200 && res.data > 0) {
-                    // 刷新 LLM 模型列表
-                    if (window._settingsLlm) {
-                        window._settingsLlm.load();
-                    }
-                    // 通知聊天组件刷新模型下拉列表
-                    if (typeof window.reloadModels === 'function') {
-                        window.reloadModels();
-                    }
-                }
+                if (res.code === 200) done(true);
+                else done(false, res.description || res.msg);
+            },
+            error: function (xhr) {
+                done(false, (xhr.responseJSON && (xhr.responseJSON.description || xhr.responseJSON.msg)) || ('HTTP ' + xhr.status));
             }
+        });
+    }
+
+    // 删除 / 停用前先取影响范围（关联模型数、是否含默认模型），写进确认文案
+    function loadImpact(name, cb) {
+        $.ajax({
+            url: '/web/settings/llm/providers/impact',
+            method: 'GET',
+            data: { name: name },
+            success: function (res) { cb(res.code === 200 ? res.data : null); },
+            error: function () { cb(null); }
         });
     }
 
     function deleteProvider() {
         if (!currentProvider) return;
+        var name = currentProvider.name;
 
-        layui.layer.confirm(I18n.t('provider.deleteConfirm', {name: currentProvider.name}), {
-            btn: [I18n.t('common.delete'), I18n.t('common.cancel')],
-            icon: 3
-        }, function (index) {
-            layui.layer.close(index);
-            $.ajax({
-                url: '/web/settings/llm/providers/remove',
-                method: 'POST',
-                data: { name: currentProvider.name },
-                success: function (res) {
-                    if (res.code === 200) {
-                        layui.layer.msg(I18n.t('provider.deleted'), { icon: 1, time: 2200, offset: '120px' });
-                        showList();
-                        // 刷新 LLM 模型列表（供应商删除时关联模型也会删除）
-                        if (window._settingsLlm) {
-                            window._settingsLlm.load();
+        loadImpact(name, function (impact) {
+            var text = I18n.t('provider.deleteConfirm', {name: name});
+            if (impact && impact.models > 0) {
+                text += '\n' + I18n.t('provider.deleteImpact', { n: impact.models });
+            }
+            if (impact && impact.defaultModel) {
+                text += '\n' + I18n.t('provider.deleteImpactDefault', { name: impact.defaultModel });
+            }
+            layui.layer.confirm(escapeHtml(text).replace(/\n/g, '<br>'), {
+                btn: [I18n.t('common.delete'), I18n.t('common.cancel')],
+                icon: 3
+            }, function (index) {
+                layui.layer.close(index);
+                $.ajax({
+                    url: '/web/settings/llm/providers/remove',
+                    method: 'POST',
+                    data: { name: name },
+                    success: function (res) {
+                        if (res.code === 200) {
+                            var tip = impact && impact.defaultModel ? I18n.t('provider.deletedNoDefault') : I18n.t('provider.deleted');
+                            layui.layer.msg(tip, { icon: 1, time: impact && impact.defaultModel ? 4000 : 2200, offset: '120px' });
+                            showList();
+                            // 刷新模型页（供应商删除时关联模型也会删除）与对话模型列表
+                            refreshAfterChange();
+                        } else {
+                            layui.layer.msg((res.description || res.msg) || I18n.t('provider.deleteFailed'), { icon: 2, time: 3000, offset: '120px' });
                         }
-                        // 通知聊天组件刷新模型下拉列表
-                        if (typeof window.reloadModels === 'function') {
-                            window.reloadModels();
-                        }
-                    } else {
-                        layui.layer.msg((res.description || res.msg) || I18n.t('provider.deleteFailed'), { icon: 2, time: 3000, offset: '120px' });
+                    },
+                    error: function () {
+                        layui.layer.msg(I18n.t('provider.deleteFailed'), { icon: 2, time: 3000, offset: '120px' });
                     }
-                },
-                error: function () {
-                    layui.layer.msg(I18n.t('provider.deleteFailed'), { icon: 2, time: 3000, offset: '120px' });
-                }
+                });
             });
         });
     }
 
-    function toggleProvider(name, enabled) {
+    /**
+     * 启用 / 停用供应商。停用前确认影响范围（其下已选模型不会再出现在对话的模型选择器里）；
+     * 取消时把开关拨回原位。checkbox 为触发的开关元素（模型页卡片或供应商列表行）。
+     */
+    function toggleProvider(name, enabled, checkbox) {
+        if (enabled) {
+            doToggleProvider(name, true);
+            return;
+        }
+        loadImpact(name, function (impact) {
+            var text = I18n.t('provider.disableConfirm', { name: name, n: impact ? impact.selected : 0 });
+            if (impact && impact.defaultModel) {
+                text += '\n' + I18n.t('provider.disableImpactDefault', { name: impact.defaultModel });
+            }
+            var confirmed = false;
+            layui.layer.confirm(escapeHtml(text).replace(/\n/g, '<br>'), {
+                btn: [I18n.t('provider.toggle.disable'), I18n.t('common.cancel')],
+                icon: 3,
+                end: function () {
+                    if (!confirmed && checkbox) $(checkbox).prop('checked', true);
+                }
+            }, function (index) {
+                confirmed = true;
+                layui.layer.close(index);
+                doToggleProvider(name, false);
+            });
+        });
+    }
+
+    function doToggleProvider(name, enabled) {
         $.ajax({
             url: '/web/settings/llm/providers/toggle',
             method: 'POST',
@@ -879,22 +1099,18 @@
                     layui.layer.msg(I18n.t(enabled ? 'provider.enableOk' : 'provider.disableOk'), { icon: 1, time: 2200, offset: '120px' });
                     // 刷新供应商列表 UI（更新 disabled 样式）
                     loadProvidersList();
-                    // 刷新 LLM 模型列表（供应商禁用时关联模型会禁用）
-                    if (window._settingsLlm) {
-                        window._settingsLlm.load();
-                    }
-                    // 通知聊天组件刷新模型下拉列表
-                    if (typeof window.reloadModels === 'function') {
-                        window.reloadModels();
-                    }
+                    // 刷新模型页（供应商停用时卡片折叠）与对话模型列表
+                    refreshAfterChange();
                 } else {
                     layui.layer.msg((res.description || res.msg) || I18n.t('toast.operateFailed'), { icon: 2, time: 3000, offset: '120px' });
                     loadProvidersList();
+                    refreshAfterChange();
                 }
             },
             error: function () {
                 layui.layer.msg(I18n.t('toast.operateFailed'), { icon: 2, time: 3000, offset: '120px' });
                 loadProvidersList();
+                refreshAfterChange();
             }
         });
     }
@@ -903,7 +1119,11 @@
     window.settingsProviders = {
         init: init,
         loadList: loadProvidersList,
-        showList: showList
+        showList: showList,
+        // 模型页的供应商卡片与「添加」入口共用
+        edit: editProvider,
+        add: function () { showForm(null); },
+        toggle: toggleProvider
     };
 
     // Provider API Key 显示切换

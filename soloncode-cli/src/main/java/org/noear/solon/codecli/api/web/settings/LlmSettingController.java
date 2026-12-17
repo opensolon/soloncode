@@ -62,7 +62,8 @@ public class LlmSettingController extends BaseSettingsController {
                 item.put("model", config.getModel());
                 item.put("standard", config.getStandardOrProvider());
                 item.put("apiUrl", config.getApiUrl());
-                item.put("apiKey", config.getApiKey());
+                // 密钥只写：列表只告诉前端是否已配置，不返回明文
+                item.put("keyConfigured", Assert.isNotEmpty(config.getApiKey()));
                 item.put("contextLength", config.getContextLength());
                 item.put("concurrency", config.getConcurrency());
                 item.put("enabled", config.isEnabled());
@@ -106,11 +107,15 @@ public class LlmSettingController extends BaseSettingsController {
         item.put("apiUrl", config.getApiUrl());
         item.put("model", config.getModel());
         item.put("name", config.getNameOrModel());
-        item.put("apiKey", config.getApiKey());
-        item.put("headers", config.getHeaders());
+        // 密钥只写：只给是否已配置与脱敏预览；编辑时留空即沿用原密钥
+        item.put("keyConfigured", Assert.isNotEmpty(config.getApiKey()));
+        item.put("keyPreview", LlmSettingsSupport.maskSecret(config.getApiKey()));
+        item.put("headers", LlmSettingsSupport.maskHeaders(config.getHeaders()));
         item.put("standard", config.getStandardOrProvider());
         item.put("scope", config.getScope() != null ? config.getScope() : AgentFlags.SCOPE_USER);
         item.put("provider", config.getProvider());  // 所属供应商
+        // 供应商仍存在时，连接字段由供应商管理（编辑页只读，提交也不生效）
+        item.put("providerManaged", config.getProvider() != null && settings().getProviders().containsKey(config.getProvider()));
         if (config.getTimeout() != null) {
             item.put("timeout", config.getTimeout().getSeconds() + "s");
         }
@@ -132,32 +137,76 @@ public class LlmSettingController extends BaseSettingsController {
     }
 
     /**
-     * 测试模型连接 — 通过 ChatModel 发送 hello 提示语，验证连接可用性
+     * 测试模型连接 — 通过 ChatModel 发送一次真实请求，验证连接可用性。
+     *
+     * <p>编辑已有模型时表单不回显密钥：传 originalName 时，密钥留空（或为预览值）与脱敏请求头沿用该模型已存的值。</p>
      */
     @Post
     @Mapping("/web/settings/llm/models/fetch")
-    public Result llmModelsFetch(String apiUrl, String apiKey, String standard, String model, @Param("headers") String headersJson) {
+    public Result llmModelsFetch(String apiUrl, String apiKey, String standard, String model, @Param(value = "headers", required = false) String headersJson,
+                                 @Param(value = "originalName", required = false) String originalName) {
         if (Assert.isEmpty(apiUrl)) {
             return Result.failure("apiUrl is required");
         }
 
+        ModelDo stored = Assert.isEmpty(originalName) ? null : settings().getModels().get(originalName);
+        Map<String, String> headers = Assert.isNotEmpty(headersJson) ? parseHeaders(ONode.ofJson(headersJson)) : new LinkedHashMap<>();
+        if (stored != null) {
+            apiKey = LlmSettingsSupport.keepSecret(apiKey, stored.getApiKey());
+            headers = LlmSettingsSupport.keepHeaders(headers, stored.getHeaders());
+        }
+
         try {
-            ChatModel.Builder builder = ChatModel.of(apiUrl)
-                    .apiKey(apiKey)
-                    .standard(standard)
-                    .model(model)
-                    .userAgent(settings().getGeneral().getUserAgent());
-            if (Assert.isNotEmpty(headersJson)) {
-                builder.headerSet(parseHeaders(ONode.ofJson(headersJson)));
-            }
-            ChatModel chatModel = builder.build();
-
-            chatModel.prompt("hi").call();
-
-            return Result.succeed("连接成功：模型服务可用");
+            long latency = testChat(apiUrl, apiKey, standard, model, headers);
+            return Result.succeed("连接成功：模型服务可用（" + latency + " ms）");
         } catch (Exception e) {
             LOG.warn("[Settings] LLM test connection failed: {}", e.getMessage());
             return Result.failure("连接失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 发一次真实对话请求，返回耗时（毫秒）；失败抛出原异常。
+     */
+    private long testChat(String apiUrl, String apiKey, String standard, String model, Map<String, String> headers) throws Exception {
+        ChatModel.Builder builder = ChatModel.of(apiUrl)
+                .apiKey(apiKey)
+                .standard(standard)
+                .model(model)
+                .userAgent(settings().getGeneral().getUserAgent());
+        if (headers != null && headers.isEmpty() == false) {
+            builder.headerSet(headers);
+        }
+        ChatModel chatModel = builder.build();
+
+        long start = System.currentTimeMillis();
+        chatModel.prompt("hi").call();
+        return System.currentTimeMillis() - start;
+    }
+
+    /**
+     * 模型页总览：按供应商分组的模型、直连模型与默认模型（不含明文密钥）
+     */
+    @Get
+    @Mapping("/web/settings/llm/overview")
+    public Result<Map<String, Object>> llmOverview() {
+        return Result.succeed(LlmSettingsSupport.buildOverview(settings()));
+    }
+
+    /**
+     * 设为默认模型（列表行内操作，不必进入编辑表单）
+     */
+    @Post
+    @Mapping("/web/settings/llm/models/default")
+    public Result llmModelsDefault(@Param("name") String name) {
+        if (Assert.isEmpty(name)) {
+            return Result.failure("name is required");
+        }
+        try {
+            admin().setDefaultModel(name);
+            return Result.succeed();
+        } catch (ConfigAdminException e) {
+            return Result.failure(e.getMessage());
         }
     }
 
@@ -212,11 +261,27 @@ public class LlmSettingController extends BaseSettingsController {
         applyModelContextSuffix(config);
 
         // 编辑时保持 provider 关联（防止前端遗漏 provider 字段）
-        ChatConfig oldConfig = settings().getModels().get(originalName);
+        ModelDo oldConfig = settings().getModels().get(originalName);
         if (config.getProvider() == null) {
             if (oldConfig != null && oldConfig.getProvider() != null) {
                 config.setProvider(oldConfig.getProvider());
             }
+        }
+
+        // 密钥只写：留空或提交预览值时沿用原密钥；脱敏的请求头值还原为原值
+        if (oldConfig != null) {
+            config.setApiKey(LlmSettingsSupport.keepSecret(config.getApiKey(), oldConfig.getApiKey()));
+            config.setHeaders(LlmSettingsSupport.keepHeaders(config.getHeaders(), oldConfig.getHeaders()));
+            // 同步维护的标志不随编辑表单丢失
+            config.setVisibled(oldConfig.isVisibled());
+            config.setSelected(oldConfig.isSelected());
+        }
+
+        // 供应商生成的模型：连接字段由供应商统一管理，编辑表单提交的值不生效，
+        // 否则下次保存供应商时会被静默覆盖
+        ProviderDo ownerProvider = config.getProvider() == null ? null : settings().getProviders().get(config.getProvider());
+        if (ownerProvider != null) {
+            LlmSettingsSupport.inheritConnection(config, ownerProvider);
         }
 
         // 编辑表单未改动「子代理并发数」时（提交恒为 0 = 未设置），继承旧值，
@@ -291,8 +356,9 @@ public class LlmSettingController extends BaseSettingsController {
             item.put("name", name);
             item.put("standard", provider.getStandard());
             item.put("apiUrl", provider.getApiUrl());
-            item.put("apiKey", maskApiKey(provider.getApiKey()));
-            item.put("headers", provider.getHeaders());
+            item.put("keyConfigured", Assert.isNotEmpty(provider.getApiKey()));
+            item.put("keyPreview", LlmSettingsSupport.maskSecret(provider.getApiKey()));
+            item.put("headers", LlmSettingsSupport.maskHeaders(provider.getHeaders()));
             item.put("enabled", provider.isEnabled());
             item.put("scope", provider.getScope() != null ? provider.getScope() : AgentFlags.SCOPE_USER);
             item.put("models", provider.getModels());
@@ -322,8 +388,10 @@ public class LlmSettingController extends BaseSettingsController {
         item.put("name", name);
         item.put("standard", provider.getStandard());
         item.put("apiUrl", provider.getApiUrl());
-        item.put("apiKey", provider.getApiKey());
-        item.put("headers", provider.getHeaders());
+        // 密钥只写：编辑页留空即沿用原密钥
+        item.put("keyConfigured", Assert.isNotEmpty(provider.getApiKey()));
+        item.put("keyPreview", LlmSettingsSupport.maskSecret(provider.getApiKey()));
+        item.put("headers", LlmSettingsSupport.maskHeaders(provider.getHeaders()));
         item.put("enabled", provider.isEnabled());
         item.put("scope", provider.getScope() != null ? provider.getScope() : AgentFlags.SCOPE_USER);
         item.put("models", provider.getModels());
@@ -395,8 +463,9 @@ public class LlmSettingController extends BaseSettingsController {
         provider.setName(name);
         provider.setStandard(root.hasKey("standard") ? root.get("standard").getString() : existing.getStandard());
         provider.setApiUrl(root.hasKey("apiUrl") ? root.get("apiUrl").getString() : existing.getApiUrl());
-        provider.setApiKey(root.hasKey("apiKey") ? root.get("apiKey").getString() : existing.getApiKey());
-        provider.setHeaders(root.hasKey("headers") ? parseHeaders(root) : existing.getHeaders());
+        // 密钥只写：留空或提交预览值时沿用原密钥；脱敏的请求头值还原为原值
+        provider.setApiKey(LlmSettingsSupport.keepSecret(root.get("apiKey").getString(), existing.getApiKey()));
+        provider.setHeaders(root.hasKey("headers") ? LlmSettingsSupport.keepHeaders(parseHeaders(root), existing.getHeaders()) : existing.getHeaders());
         provider.setEnabled(root.hasKey("enabled") ? root.get("enabled").getBoolean(true) : existing.isEnabled());
         provider.setScope(root.hasKey("scope") ? root.get("scope").getString() : (existing.getScope() != null ? existing.getScope() : AgentFlags.SCOPE_USER));
 
@@ -497,15 +566,100 @@ public class LlmSettingController extends BaseSettingsController {
     }
 
     /**
+     * 删除或停用供应商前的影响范围：关联模型数、其中已勾选（会出现在对话里）的数量、是否含默认模型
+     */
+    @Get
+    @Mapping("/web/settings/llm/providers/impact")
+    public Result<Map<String, Object>> providersImpact(@Param("name") String name) {
+        if (Assert.isEmpty(name)) {
+            return Result.failure("name is required");
+        }
+        int linked = 0;
+        int selected = 0;
+        String defaultModel = settings().getDefaultModel();
+        boolean hasDefault = false;
+        for (Map.Entry<String, ModelDo> e : settings().getModels().entrySet()) {
+            if (name.equals(e.getValue().getProvider())) {
+                linked++;
+                if (e.getValue().isSelected()) {
+                    selected++;
+                }
+                if (e.getKey().equals(defaultModel)) {
+                    hasDefault = true;
+                }
+            }
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("models", linked);
+        data.put("selected", selected);
+        data.put("defaultModel", hasDefault ? defaultModel : null);
+        return Result.succeed(data);
+    }
+
+    /**
+     * 测试供应商连接：用当前表单（草稿）的连接信息对指定模型发一次真实对话请求。
+     *
+     * <p>与「拉取模型列表」不同：列表拉得到不代表对话请求一定成功（如余额、模型权限、协议不符）。
+     * 传 name 时密钥留空与脱敏请求头沿用已存值。</p>
+     */
+    @Post
+    @Mapping("/web/settings/llm/providers/test")
+    public Result<Map<String, Object>> providersTest(@Body String json) {
+        ONode root = ONode.ofJson(json);
+        String apiUrl = root.get("apiUrl").getString();
+        String model = stripContextLengthSuffix(root.get("model").getString());
+        if (Assert.isEmpty(apiUrl) || Assert.isEmpty(model)) {
+            return Result.failure("apiUrl and model are required");
+        }
+
+        String apiKey = root.get("apiKey").getString();
+        Map<String, String> headers = parseHeaders(root);
+        String name = root.get("name").getString();
+        ProviderDo stored = Assert.isEmpty(name) ? null : settings().getProviders().get(name);
+        if (stored != null) {
+            apiKey = LlmSettingsSupport.keepSecret(apiKey, stored.getApiKey());
+            headers = LlmSettingsSupport.keepHeaders(headers, stored.getHeaders());
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("model", model);
+        try {
+            data.put("latencyMs", testChat(apiUrl, apiKey, root.get("standard").getString("openai"), model, headers));
+            return Result.succeed(data);
+        } catch (Exception e) {
+            LOG.warn("[Settings] Provider test failed: {}", e.getMessage());
+            data.put("message", e.getMessage());
+            return Result.failure(String.valueOf(e.getMessage()), data);
+        }
+    }
+
+    /**
+     * 常用供应商预设（只用于填充表单初始值，用户仍可修改）
+     */
+    @Get
+    @Mapping("/web/settings/llm/presets")
+    public Result<List<Map<String, Object>>> llmPresets() {
+        return Result.succeed(LlmProviderPresets.load());
+    }
+
+    /**
      * 拉取供应商模型列表
      */
     @Post
     @Mapping("/web/settings/llm/providers/fetch")
-    public Result providersFetch(@Param("apiUrl") String apiUrl, @Param("apiKey") String apiKey,
-                                 @Param("standard") String standard, @Param("headers") String headersJson) {
+    public Result providersFetch(@Param("apiUrl") String apiUrl, @Param(value = "apiKey", required = false) String apiKey,
+                                 @Param(value = "standard", required = false) String standard,
+                                 @Param(value = "headers", required = false) String headersJson,
+                                 @Param(value = "name", required = false) String providerName) {
         if (Assert.isEmpty(apiUrl)) {
             return Result.failure("apiUrl is required",
                     fetchErrorData(ModelsFetchReason.INVALID_URL.name(), 0));
+        }
+
+        // 编辑已有供应商时表单不回显密钥：密钥留空与脱敏请求头沿用已存值
+        ProviderDo stored = Assert.isEmpty(providerName) ? null : settings().getProviders().get(providerName);
+        if (stored != null) {
+            apiKey = LlmSettingsSupport.keepSecret(apiKey, stored.getApiKey());
         }
 
         try {
@@ -521,6 +675,9 @@ public class LlmSettingController extends BaseSettingsController {
             Map<String, String> headers = new HashMap<>();
             if (Assert.isNotEmpty(headersJson)) {
                 headers.putAll(parseHeaders(ONode.ofJson(headersJson)));
+            }
+            if (stored != null) {
+                headers = new HashMap<>(LlmSettingsSupport.keepHeaders(headers, stored.getHeaders()));
             }
 
             // 调用提供商获取模型列表
@@ -609,6 +766,17 @@ public class LlmSettingController extends BaseSettingsController {
             providerModels = new ArrayList<>();
         }
 
+        // 用户本次在供应商表单里显式改过的上下文长度（模型 id -> token 数），只有这些会覆盖已有模型的值
+        Map<String, Long> ctxOverrides = new HashMap<>();
+        if (root.get("ctxOverrides").isObject()) {
+            for (Map.Entry<String, ONode> e : root.get("ctxOverrides").getObject().entrySet()) {
+                long v = e.getValue().getLong(0L);
+                if (v > 0) {
+                    ctxOverrides.put(stripContextLengthSuffix(e.getKey()), v);
+                }
+            }
+        }
+
         int syncCount = 0;
         String prefix = providerName + "-";
 
@@ -691,15 +859,14 @@ public class LlmSettingController extends BaseSettingsController {
                             newContextLength = contextLength;
                         }
                     }
-                    if (newContextLength > 0 && existingModel.getContextLength() != newContextLength) {
-                        existingModel.setContextLength(newContextLength);
+                    // 不覆盖用户在模型编辑页设置的值：只在未设置时补上，或采用本次在供应商表单里显式改的值
+                    long applied = LlmSettingsSupport.syncedContextLength(existingModel.getContextLength(), newContextLength, ctxOverrides.get(modelId));
+                    if (applied > 0) {
+                        existingModel.setContextLength(applied);
                     }
 
-                    existingModel.setStandard(provider.getStandard());
-                    existingModel.setApiUrl(provider.getApiUrl());
-                    existingModel.setApiKey(provider.getApiKey());
-                    existingModel.setHeaders(provider.getHeaders());
-                    existingModel.setScope(provider.getScope());
+                    // 连接字段以供应商为准（模型编辑页对这些字段只读）
+                    LlmSettingsSupport.inheritConnection(existingModel, provider);
                 }
             }
         }
@@ -719,14 +886,27 @@ public class LlmSettingController extends BaseSettingsController {
             }
         }
 
-        if (syncCount > 0 || deselectCount > 0) {
+        // 同时设为默认模型（供应商表单里选的模型 id）：只接受本供应商已勾选的模型
+        boolean defaultChanged = false;
+        String defaultModelId = root.get("defaultModelId").getString();
+        if (Assert.isNotEmpty(defaultModelId)) {
+            String defaultName = prefix + stripContextLengthSuffix(defaultModelId);
+            ModelDo target = settings().getModels().get(defaultName);
+            if (target != null && target.isSelected() && defaultName.equals(settings().getDefaultModel()) == false) {
+                settings().setDefaultModel(defaultName);
+                engine().setDefaultModel(defaultName);
+                defaultChanged = true;
+            }
+        }
+
+        if (syncCount > 0 || deselectCount > 0 || defaultChanged) {
             saveSettings();
             syncModelsToOtherWorkspaces();
         }
 
         LOG.info("[Settings] Synced {} models from provider: {} (deselected {} orphans)", syncCount, providerName, deselectCount);
         // 返回变更总数（新增/更新 + 取消勾选），使前端在纯取消勾选时也能感知并刷新
-        return Result.succeed(syncCount + deselectCount);
+        return Result.succeed(syncCount + deselectCount + (defaultChanged ? 1 : 0));
     }
 
     /**
@@ -833,15 +1013,6 @@ public class LlmSettingController extends BaseSettingsController {
     }
 
 
-    private String maskApiKey(String apiKey) {
-        if (apiKey == null || apiKey.isEmpty()) {
-            return "";
-        }
-        if (apiKey.length() <= 8) {
-            return "****";
-        }
-        return apiKey.substring(0, 4) + "****" + apiKey.substring(apiKey.length() - 4);
-    }
 
     /**
      * 从请求体解析自定义请求头。

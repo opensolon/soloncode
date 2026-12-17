@@ -1,0 +1,11 @@
+[
+  {"id": "deepseek", "label": "DeepSeek", "name": "deepseek", "standard": "openai", "apiUrl": "https://api.deepseek.com/v1", "keyRequired": true},
+  {"id": "openai", "label": "OpenAI", "name": "openai", "standard": "openai", "apiUrl": "https://api.openai.com/v1", "keyRequired": true},
+  {"id": "anthropic", "label": "Anthropic", "name": "anthropic", "standard": "anthropic", "apiUrl": "https://api.anthropic.com", "keyRequired": true},
+  {"id": "google", "label": "Google Gemini", "name": "gemini", "standard": "google", "apiUrl": "https://generativelanguage.googleapis.com/v1beta", "keyRequired": true},
+  {"id": "openrouter", "label": "OpenRouter", "name": "openrouter", "standard": "openai", "apiUrl": "https://openrouter.ai/api/v1", "keyRequired": true},
+  {"id": "moonshot", "label": "Moonshot (Kimi)", "name": "moonshot", "standard": "openai", "apiUrl": "https://api.moonshot.cn/v1", "keyRequired": true},
+  {"id": "zhipu", "label": "Zhipu (GLM)", "name": "zhipu", "standard": "openai", "apiUrl": "https://open.bigmodel.cn/api/paas/v4", "keyRequired": true},
+  {"id": "siliconflow", "label": "SiliconFlow", "name": "siliconflow", "standard": "openai", "apiUrl": "https://api.siliconflow.cn/v1", "keyRequired": true},
+  {"id": "ollama", "label": "Ollama", "name": "ollama", "standard": "openai", "apiUrl": "http://127.0.0.1:11434/v1", "keyRequired": false}
+]

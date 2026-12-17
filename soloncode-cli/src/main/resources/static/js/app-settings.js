@@ -117,7 +117,7 @@
         return view;
     }
 
-    // 「大语言模型」页内的两个子视图：模型 / 供应商（供应商原本是独立 Tab）
+    // 「大模型」页内的两个子视图：模型 / 供应商（供应商原本是独立 Tab）
     var currentLlmView = 'models';
     // 「供应商」深链进来时要落的子视图，只对紧接着的那次打开生效
     var pendingLlmView = null;
@@ -129,7 +129,7 @@
         return view || currentLlmView;
     }
 
-    // ===== 「大语言模型」页：两屏切换（页签 + 列表 ⇄ 编辑表单） =====
+    // ===== 「大模型」页：两屏切换（页签 + 列表 ⇄ 编辑表单） =====
     // 第一屏（#llmPaneMain）= 页签 + 模型/供应商列表，第二屏（#llmPaneForm）= 编辑表单。
     // 动效与「设置 / 挂载」页点条目一致：小位移 + 淡入淡出，页签跟着列表一起退场，不做纵向收起。
     // 这里只切 class（过渡与高度由 CSS 完成），列表/表单自身的显示隐藏仍归各自模块管。
@@ -166,7 +166,7 @@
     window._settingsCore.llmPagerSync = llmPagerSync;
 
     /**
-     * 切换「大语言模型」页内的子视图。
+     * 切换「大模型」页内的子视图。
      * skipLoad=true 只做显示切换（进页面/关闭面板复位时用），避免和随后的 load 重复请求。
      */
     function switchLlmView(view, skipLoad) {
@@ -432,7 +432,7 @@
 
     // 全局打开设置 tab 入口（供 app-filer.js / 选择器「添加」按钮调用）
     // opts.view：技能 tab 的子视图（'market' 直接落到技能市场）
-    // 旧入口兼容：skin → 外观（外观已独立成 tab）、providers → 大语言模型 + 供应商子视图
+    // 旧入口兼容：skin → 外观（外观已独立成 tab）、providers → 大模型 + 供应商子视图
     window.openSettingsTab = function(tab, opts) {
         if (tab === 'skin') {
             tab = 'appearance';
