@@ -22,11 +22,13 @@ public class McpMarketItem {
     private String repositoryUrl;
     /** 项目主页（无仓库地址时的可点击入口） */
     private String homepageUrl;
+    /** 市场自身的详情页（仓库与主页都没有时的兜底入口）；无此页的市场为 null */
+    private String pageUrl;
     /** 是否官方/平台认证 */
     private boolean verified;
     /** 使用量（热度），无此数据的市场为 0 */
     private long useCount;
-    /** 可用传输类型列表（stdio / streamable-http / sse） */
+    /** 可用传输类型列表（stdio / streamable-http / sse）；市场列表无法确定时为 null，不显示 */
     private List<String> transports;
     /** 更新时间（市场原样返回的 ISO 时间串） */
     private String updatedAt;
@@ -49,6 +51,7 @@ public class McpMarketItem {
     public McpMarketItem version(String version) { this.version = version; return this; }
     public McpMarketItem repositoryUrl(String repositoryUrl) { this.repositoryUrl = repositoryUrl; return this; }
     public McpMarketItem homepageUrl(String homepageUrl) { this.homepageUrl = homepageUrl; return this; }
+    public McpMarketItem pageUrl(String pageUrl) { this.pageUrl = pageUrl; return this; }
     public McpMarketItem verified(boolean verified) { this.verified = verified; return this; }
     public McpMarketItem useCount(long useCount) { this.useCount = useCount; return this; }
     public McpMarketItem transports(List<String> transports) { this.transports = transports; return this; }
@@ -66,6 +69,7 @@ public class McpMarketItem {
     public String getVersion() { return version; }
     public String getRepositoryUrl() { return repositoryUrl; }
     public String getHomepageUrl() { return homepageUrl; }
+    public String getPageUrl() { return pageUrl; }
     public boolean isVerified() { return verified; }
     public long getUseCount() { return useCount; }
     public List<String> getTransports() { return transports; }

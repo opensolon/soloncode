@@ -1459,7 +1459,7 @@
   "mcp.marketAdd": "添加",
   "mcp.marketDetailFailed": "获取连接器详情失败",
   "mcp.marketResolveFailed": "生成配置失败，请重试",
-  "mcp.marketNoConfig": "该连接器未提供可用的接入方式",
+  "mcp.marketNoConfigManual": "该连接器没有提供可直接导入的启动配置，请参照项目文档填写启动命令或服务地址。",
   "mcp.marketInstallFailed": "依赖准备失败，未添加连接器配置。",
   "mcp.marketInstalledBadge": "已添加",
   "mcp.marketAllCategories": "全部",

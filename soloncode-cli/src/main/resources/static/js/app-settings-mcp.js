@@ -1004,7 +1004,8 @@
     $(document).on('click', '.mcp-market-hint-link', function (e) {
         e.stopPropagation();
         var url = $(this).attr('data-url');
-        if (url) window.open(url, '_blank');
+        // 链接来自外部市场数据，只打开 http(s)
+        if (url && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener');
     });
     
     // 下拉菜单项点击事件

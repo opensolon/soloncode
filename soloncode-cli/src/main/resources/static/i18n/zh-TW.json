@@ -1459,7 +1459,7 @@
   "mcp.marketAdd": "新增",
   "mcp.marketDetailFailed": "取得連接器詳情失敗",
   "mcp.marketResolveFailed": "產生設定失敗，請重試",
-  "mcp.marketNoConfig": "該連接器未提供可用的接入方式",
+  "mcp.marketNoConfigManual": "此連接器沒有提供可直接匯入的啟動設定，請參照專案文件填寫啟動命令或服務位址。",
   "mcp.marketInstallFailed": "依賴準備失敗，未新增連接器設定。",
   "mcp.marketInstalledBadge": "已新增",
   "mcp.marketAllCategories": "全部",

@@ -464,10 +464,6 @@ public class TencentMcpMarket implements McpMarket {
         String mcpName = str(serverNode, "mcpName");
         String title = str(serverNode, "title");
 
-        List<String> transports = new ArrayList<>();
-        transports.add(McpTypeResolver.TYPE_STDIO);
-        transports.add(McpTypeResolver.TYPE_STREAMABLE);
-
         List<String> matchKeys = new ArrayList<>();
         if (Assert.isNotEmpty(mcpName)) {
             matchKeys.add(mcpName);
@@ -481,18 +477,21 @@ public class TencentMcpMarket implements McpMarket {
                 .description(str(serverNode, "abstract"))
                 .iconUrl(str(serverNode, "iconUrl"))
                 .homepageUrl(str(serverNode, "srcUrl"))
+                .pageUrl(DETAIL_PAGE_URL + id)
                 .verified(bool(serverNode, "isVerified"))
                 .useCount(longOf(serverNode, "readNum"))
                 .updatedAt(str(serverNode, "updatedAt"))
                 .createdAt(str(serverNode, "createdAt"))
-                .transports(transports)
+                // 广场列表只有基本信息，接入方式要解析详情 readme 才知道（不少条目根本没有），
+                // 列表里不填 transports，避免显示一个点进去却用不了的「stdio / HTTP」。
                 .matchKeys(matchKeys);
     }
 
     private McpMarketDetail toDetail(ONode serverNode) {
         McpMarketItem item = toItem(serverNode);
 
-        McpMarketDetail detail = new McpMarketDetail().configs(buildConfigs(serverNode));
+        List<McpMarketConfig> configs = buildConfigs(serverNode);
+        McpMarketDetail detail = new McpMarketDetail().configs(configs);
         if (item != null) {
             detail.id(item.getId());
             detail.name(item.getName());
@@ -501,11 +500,19 @@ public class TencentMcpMarket implements McpMarket {
             detail.description(item.getDescription());
             detail.iconUrl(item.getIconUrl());
             detail.homepageUrl(item.getHomepageUrl());
+            detail.pageUrl(item.getPageUrl());
             detail.verified(item.isVerified());
             detail.useCount(item.getUseCount());
             detail.updatedAt(item.getUpdatedAt());
             detail.createdAt(item.getCreatedAt());
-            detail.transports(item.getTransports());
+            // 详情里按实际解析出的接入方式给出传输类型
+            List<String> transports = new ArrayList<>();
+            for (McpMarketConfig config : configs) {
+                if (!transports.contains(config.getType())) {
+                    transports.add(config.getType());
+                }
+            }
+            detail.transports(transports);
             detail.matchKeys(item.getMatchKeys());
         }
 

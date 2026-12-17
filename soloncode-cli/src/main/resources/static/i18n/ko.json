@@ -1459,7 +1459,7 @@
   "mcp.marketAdd": "추가",
   "mcp.marketDetailFailed": "Failed to load connector details",
   "mcp.marketResolveFailed": "Failed to build configuration, please retry",
-  "mcp.marketNoConfig": "This connector provides no usable transport",
+  "mcp.marketNoConfigManual": "이 커넥터는 바로 가져올 수 있는 시작 구성을 제공하지 않습니다. 프로젝트 문서를 참고하여 시작 명령 또는 서버 URL을 입력하세요.",
   "mcp.marketInstallFailed": "종속성 준비에 실패했습니다. 커넥터 설정은 추가되지 않았습니다.",
   "mcp.marketInstalledBadge": "Added",
   "mcp.marketAllCategories": "전체",

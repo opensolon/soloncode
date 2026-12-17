@@ -1459,7 +1459,7 @@
   "mcp.marketAdd": "যোগ করুন",
   "mcp.marketDetailFailed": "Failed to load connector details",
   "mcp.marketResolveFailed": "Failed to build configuration, please retry",
-  "mcp.marketNoConfig": "This connector provides no usable transport",
+  "mcp.marketNoConfigManual": "এই সংযোগকারী আমদানিযোগ্য কোনো স্টার্টআপ কনফিগারেশন দেয় না। প্রকল্পের ডকুমেন্টেশন অনুযায়ী স্টার্ট কমান্ড বা সার্ভার URL লিখুন।",
   "mcp.marketInstallFailed": "Dependency preparation failed. No connector configuration was added.",
   "mcp.marketInstalledBadge": "Added",
   "mcp.marketAllCategories": "সব",

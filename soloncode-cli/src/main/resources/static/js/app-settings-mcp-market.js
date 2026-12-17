@@ -37,6 +37,21 @@
     // 添加：加号图标（与设置页「添加」按钮的视觉语义一致）
     var SVG_ADD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
     var SVG_SPIN = '<svg class="skill-install-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
+    var SVG_EXTERNAL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+
+    /**
+     * 源地址：优先仓库，其次项目主页，最后是市场自己的详情页。
+     * 地址来自外部市场数据，只接受 http(s)，挡掉 javascript: 之类的伪链接。
+     */
+    function sourceUrlOf(item) {
+        if (!item) return '';
+        var candidates = [item.repositoryUrl, item.homepageUrl, item.pageUrl];
+        for (var i = 0; i < candidates.length; i++) {
+            var url = candidates[i];
+            if (url && /^https?:\/\//i.test(String(url).trim())) return String(url).trim();
+        }
+        return '';
+    }
 
     var PAGE_SIZE = 30;
 
@@ -315,8 +330,7 @@
 
             var version = item.version ? 'v' + String(item.version).replace(/^v/i, '') : '';
             var transport = transportLabel(item.transports);
-            // 外部页面地址：优先仓库地址，其次项目主页（腾讯、Smithery 市场只提供主页）
-            var externalUrl = item.repositoryUrl || item.homepageUrl || '';
+            var externalUrl = sourceUrlOf(item);
 
             html += '<div class="settings-list-item is-static" data-id="' + escapeAttr(id) + '">'
                 + iconHtml(item, iconText, isPlaceholderIcon(item.iconUrl, iconCounts))
@@ -331,9 +345,10 @@
                 + (item.owner ? '<span>' + escapeHtml(item.owner) + '</span>' : '')
                 + (item.verified ? '<span class="mcp-market-verified" title="' + I18n.t('mcp.marketVerified') + '">✓ ' + I18n.t('mcp.marketVerified') + '</span>' : '')
                 + (formatUseCount(item.useCount) ? '<span title="' + I18n.t('mcp.marketUses') + '">' + escapeHtml(formatUseCount(item.useCount)) + '</span>' : '')
-                + (externalUrl ? '<button type="button" class="skill-item-detail-link" data-url="' + escapeAttr(externalUrl) + '" title="' + I18n.t('skills.openExternal') + '">↗</button>' : '')
                 + '</div></div>'
                 + '<div class="settings-list-actions">'
+                + (externalUrl ? '<button type="button" class="skill-install-btn mcp-market-source-btn" data-url="' + escapeAttr(externalUrl)
+                    + '" title="' + escapeAttr(I18n.t('skills.openExternal')) + '" aria-label="' + escapeAttr(I18n.t('skills.openExternal')) + '">' + SVG_EXTERNAL + '</button>' : '')
                 + '<div class="skill-install-wrap">'
                 + '<button type="button" class="skill-install-btn mcp-market-use-btn" data-id="' + escapeAttr(id) + '" title="' + I18n.t('mcp.marketAdd') + '">' + SVG_ADD + '</button>'
                 + '<div class="skill-install-dropdown" data-id="' + escapeAttr(id) + '"></div>'
@@ -528,7 +543,18 @@
 
             var configs = detail.configs || [];
             if (!configs.length) {
-                showToast(I18n.t('mcp.marketNoConfig'), 'error');
+                // 市场没给可直接导入的启动配置（常见于只有介绍、或只有本地构建步骤的条目）：
+                // 不报错，直接打开手动添加表单，预填名称与描述，并给出说明和文档入口。
+                // 不带 configId：保存/检测前的依赖检查走手动表单的白名单规则。
+                if (window._settingsMcp && window._settingsMcp.showDraft) {
+                    window._settingsMcp.showDraft({
+                        name: detail.name || '',
+                        description: detail.description || '',
+                        type: 'stdio',
+                        note: { key: 'mcp.marketNoConfigManual' },
+                        docUrl: sourceUrlOf(detail)
+                    });
+                }
                 return;
             }
 
@@ -559,11 +585,11 @@
         resolveDraft(id, configId);
     });
 
-    // 打开外部仓库页面
-    $mcpMarketList.on('click', '.skill-item-detail-link', function (e) {
+    // 打开源地址（仓库 / 主页 / 市场详情页）
+    $mcpMarketList.on('click', '.mcp-market-source-btn', function (e) {
         e.stopPropagation();
         var url = $(this).attr('data-url');
-        if (url) window.open(url, '_blank');
+        if (url && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener');
     });
 
     $(document).on('click', function () {

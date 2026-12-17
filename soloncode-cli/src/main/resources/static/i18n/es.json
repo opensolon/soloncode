@@ -1459,7 +1459,7 @@
   "mcp.marketAdd": "Añadir",
   "mcp.marketDetailFailed": "Failed to load connector details",
   "mcp.marketResolveFailed": "Failed to build configuration, please retry",
-  "mcp.marketNoConfig": "This connector provides no usable transport",
+  "mcp.marketNoConfigManual": "Este conector no ofrece una configuración de inicio importable. Indica el comando de inicio o la URL del servidor según la documentación del proyecto.",
   "mcp.marketInstallFailed": "Dependency preparation failed. No connector configuration was added.",
   "mcp.marketInstalledBadge": "Added",
   "mcp.marketAllCategories": "Todos",
