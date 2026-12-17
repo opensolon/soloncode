@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "version": "2026-12-18",
+  "snapshotAt": "2026-12-18",
+  "source": "https://modelscope.cn/openapi/v1/skills",
+  "note": "ModelScope 技能分类快照。分类 id 对应技能列表响应中的 category 字段，名称取 locales.zh.category。",
+  "categories": [
+    {"id": "developer-tools", "name": "开发工具"},
+    {"id": "skill-management", "name": "Skills管理"},
+    {"id": "cloud-devops", "name": "云效工具"},
+    {"id": "ai-media", "name": "媒体处理"},
+    {"id": "code-quality-testing", "name": "代码质检"},
+    {"id": "ai-automation", "name": "AI 自动化"},
+    {"id": "frontend-development", "name": "前端开发"},
+    {"id": "marketing-seo", "name": "市场推广"},
+    {"id": "other", "name": "其他"},
+    {"id": "scientific-tool", "name": "科研工具"},
+    {"id": "mobile-development", "name": "移动开发"},
+    {"id": "doc-processing", "name": "文档处理 (PDF/PPTX/DOCX)"},
+    {"id": "general-tools", "name": "通用工具"}
+  ]
+}

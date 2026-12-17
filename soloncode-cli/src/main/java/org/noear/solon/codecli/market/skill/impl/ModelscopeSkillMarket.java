@@ -2,7 +2,10 @@ package org.noear.solon.codecli.market.skill.impl;
 
 import org.noear.snack4.ONode;
 import org.noear.solon.codecli.config.ProxyConfig;
+import org.noear.solon.codecli.market.MarketCategoryResource;
 import org.noear.solon.codecli.market.skill.SkillMarket;
+import org.noear.solon.codecli.market.skill.SkillMarketCategory;
+import org.noear.solon.codecli.market.skill.SkillMarketPage;
 import org.noear.solon.codecli.market.skill.SkillMarketDetail;
 import org.noear.solon.codecli.market.skill.SkillMarketItem;
 import org.noear.solon.core.handle.Result;
@@ -47,6 +50,93 @@ public class ModelscopeSkillMarket implements SkillMarket {
     }
 
     // ==================== 列表与搜索 ====================
+
+    private static final String CATEGORIES_RESOURCE = "modelscope-categories.json";
+    private static final int API_PAGE_SIZE = 100;
+    private static final int MAX_CATEGORY_SCAN_PAGES = 20;
+
+    @Override
+    public List<SkillMarketCategory> categories() {
+        List<MarketCategoryResource.Entry> entries =
+                MarketCategoryResource.load(ModelscopeSkillMarket.class, CATEGORIES_RESOURCE);
+        List<SkillMarketCategory> result = new ArrayList<>(entries.size());
+        for (MarketCategoryResource.Entry entry : entries) {
+            result.add(new SkillMarketCategory().id(entry.getId()).name(entry.getName()));
+        }
+        return result;
+    }
+
+    @Override
+    public Result<SkillMarketPage> page(String query, String category, int page, int pageSize) {
+        int currentPage = Math.max(page, 1);
+        int size = Math.max(pageSize, 1);
+        if (Assert.isEmpty(category)) {
+            return pageFromApi(query, currentPage, size);
+        }
+
+        // ModelScope 的技能列表 API 不支持 category 参数；按响应中的 category 字段过滤，
+        // 顺序扫描直到收集到目标页（单次最多 20 个上游页，避免一次请求耗时过长）。
+        try {
+            List<SkillMarketItem> matches = new ArrayList<>(currentPage * size);
+            int total = -1;
+            boolean exhausted = false;
+            boolean stoppedAtTarget = false;
+            for (int apiPage = 1; apiPage <= MAX_CATEGORY_SCAN_PAGES; apiPage++) {
+                ONode root = ONode.ofJson(httpGet(buildListUrl(query, API_PAGE_SIZE, apiPage)));
+                if (!root.get("success").getBoolean()) return Result.failure("获取技能列表失败");
+                ONode data = root.get("data");
+                if (data == null || data.isNull()) { exhausted = true; break; }
+                total = getIntValue(data, "total");
+                ONode nodes = data.get("skills");
+                if (nodes == null || !nodes.isArray() || nodes.getArray().isEmpty()) { exhausted = true; break; }
+                for (ONode node : nodes.getArray()) {
+                    if (category.equals(getStringValue(node, "category"))) matches.add(parseSkill(node));
+                }
+                if (matches.size() >= currentPage * size) { stoppedAtTarget = true; break; }
+                if (nodes.getArray().size() < API_PAGE_SIZE
+                        || (total >= 0 && apiPage * API_PAGE_SIZE >= total)) { exhausted = true; break; }
+            }
+            int from = (currentPage - 1) * size;
+            int to = Math.min(from + size, matches.size());
+            List<SkillMarketItem> items = from < matches.size()
+                    ? new ArrayList<>(matches.subList(from, to)) : Collections.<SkillMarketItem>emptyList();
+            return Result.succeed(new SkillMarketPage().page(currentPage).items(items)
+                    .total(-1).hasMore(stoppedAtTarget || !exhausted || matches.size() > currentPage * size));
+        } catch (Exception e) {
+            LOG.warn("ModelscopeMarket.page category filter error: {}", e.getMessage());
+            return Result.failure("获取技能列表失败: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public Result<List<SkillMarketItem>> search(String query, int limit, String category) {
+        Result<SkillMarketPage> result = page(query, category, 1, limit);
+        return result.getCode() == 200
+                ? Result.succeed(result.getData().getItems())
+                : Result.<List<SkillMarketItem>>failure(result.getDescription());
+    }
+
+    private Result<SkillMarketPage> pageFromApi(String query, int page, int pageSize) {
+        try {
+            ONode root = ONode.ofJson(httpGet(buildListUrl(query, pageSize, page)));
+            if (!root.get("success").getBoolean()) return Result.failure("获取技能列表失败");
+            ONode data = root.get("data");
+            List<SkillMarketItem> items = parseSkills(root);
+            int total = data == null || data.isNull() ? -1 : getIntValue(data, "total");
+            return Result.succeed(new SkillMarketPage().page(page).items(items).total(total)
+                    .hasMore(total >= 0 ? page * pageSize < total : items.size() >= pageSize));
+        } catch (Exception e) {
+            LOG.warn("ModelscopeMarket.page error: {}", e.getMessage());
+            return Result.failure("获取技能列表失败: " + e.getMessage());
+        }
+    }
+
+    private String buildListUrl(String query, int pageSize, int page) throws Exception {
+        StringBuilder url = new StringBuilder(BASE_URL).append("/skills?page_size=").append(pageSize)
+                .append("&page_number=").append(page).append("&sort=downloads");
+        if (!Assert.isEmpty(query)) url.append("&search=").append(URLEncoder.encode(query, "UTF-8"));
+        return url.toString();
+    }
 
     @Override
     public Result<List<SkillMarketItem>> trending(int limit) {
@@ -290,6 +380,29 @@ public class ModelscopeSkillMarket implements SkillMarket {
             result.add(item);
         }
         return result;
+    }
+
+    private SkillMarketItem parseSkill(ONode node) {
+        String skillId = getStringValue(node, "id");
+        String displayName = getStringValue(node, "display_name");
+        String description = getStringValue(node, "description");
+        String developer = getStringValue(node, "developer");
+        long downloads = getLongValue(node, "downloads");
+        long viewCount = getLongValue(node, "view_count");
+        ONode locales = node.get("locales");
+        if (locales != null && !locales.isNull()) {
+            ONode zh = locales.get("zh");
+            String zhDesc = zh == null || zh.isNull() ? null : getStringValue(zh, "description");
+            if (zhDesc != null && !zhDesc.isEmpty()) description = zhDesc;
+        }
+        return new SkillMarketItem().slug(skillId).name(skillId).displayName(displayName)
+                .summary(description).description(description).ownerHandle(developer)
+                .url(SKILLS_PAGE_URL + "/" + skillId).installs(downloads).stars(viewCount);
+    }
+
+    private int getIntValue(ONode node, String key) {
+        ONode child = node.get(key);
+        return child == null || child.isNull() ? -1 : child.getInt();
     }
 
     private String getStringValue(ONode node, String key) {
