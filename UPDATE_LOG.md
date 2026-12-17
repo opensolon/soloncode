@@ -4,6 +4,8 @@
 * 在 soloncode web 技能市场中启用魔搭 ModelScope（modelscope.cn）技能中心，与 SkillHub、ClawHub 并列；支持浏览、搜索、详情预览与安装
 * 添加 soloncode web 连接器市场「魔搭 ModelScope MCP 广场」并设为默认源：中文、万余条，详情带结构化启动配置（命令、参数、环境变量、请求头、是否必填），不再依赖解析 readme；内置 14 个分类。受魔搭匿名接口配额限制，每个搜索词或分类最多浏览前 100 条
 * 添加 soloncode web 连接器市场启用「MCP 官方 Registry」（境外源），市场下拉依次为：魔搭、腾讯云、Smithery、官方 Registry
+* 添加 soloncode web 连接器保存/检测前支持预装 uvx（Python）依赖：用与真实启动一致的参数建好 uv 环境，只运行绝对路径的系统空命令，不启动 MCP 服务；是否已预装用 `uvx --offline` 判断，不联网。解决首次检测 uvx 连接器时下载依赖超过 90 秒超时。另识别 `uv tool run`、Windows 的 `cmd /c npx|uvx` 写法；只接受包名与版本，自定义索引、git 源、本地路径等一律跳过预装
+* 修复 soloncode web 连接器 docker 预拉镜像只取最后一个参数当镜像名：改为只认 `docker run`，按选项规则取镜像，`docker exec` 等不再误拉镜像
 * 调整 soloncode web 连接器保存/检测前的依赖准备：缺少本地依赖时直接安装（不再弹确认框），安装完成或已安装则自动继续保存/检测；npm 包是否已缓存改用 `npm pack --offline --dry-run` 判断，修复带作用域的包装完仍提示未安装；同一表单装过的配置再保存不重复检查
 * 调整 soloncode web 连接器市场：每条都有「打开外部页面」按钮（仓库 → 项目主页 → 市场详情页）；没有可导入启动配置的条目改为直接打开手动添加表单并给出文档入口；腾讯云广场列表不再显示不实的「stdio / HTTP」
 * 修复 soloncode web 连接器市场依赖准备接口未挂上，保存/检测前不弹安装提示；修复连接器编辑表单打开时残留上次的检测结果

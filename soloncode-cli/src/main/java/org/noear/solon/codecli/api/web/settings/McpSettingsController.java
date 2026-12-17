@@ -33,6 +33,7 @@ import org.noear.solon.core.util.IoUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.time.Duration;
@@ -197,7 +198,10 @@ public class McpSettingsController extends BaseSettingsController{
             }
         }
 
-        command = command == null ? "" : command.toLowerCase(Locale.ROOT);
+        // 归一化：去掉目录与后缀、拆掉 Windows 的 cmd /c 包装、uv tool run 视同 uvx（只用于识别，不执行它们）
+        McpMarketPreparation.Invocation invocation = McpMarketPreparation.normalize(command, args);
+        command = invocation.command;
+        args = invocation.args;
         if ("npx".equals(command)) {
             String browserInstall = McpMarketPreparation.puppeteerBrowserInstallTarget(args);
             if (browserInstall != null) {
@@ -213,7 +217,64 @@ public class McpSettingsController extends BaseSettingsController{
             if (image == null) return Result.succeed(Collections.singletonMap("skipped", true));
             return "prepare".equalsIgnoreCase(mode) ? prepareDockerImage(image) : checkDockerImage(image);
         }
+        if ("uvx".equals(command)) {
+            List<String> prewarm = McpMarketPreparation.uvxPrewarmArgs(args);
+            List<String> noop = noopCommand();
+            if (prewarm == null || noop == null) return Result.succeed(Collections.singletonMap("skipped", true));
+            return "prepare".equalsIgnoreCase(mode) ? prepareUvx(prewarm, noop) : checkUvx(prewarm, noop);
+        }
         return Result.succeed(Collections.singletonMap("skipped", true));
+    }
+
+    /**
+     * uvx 是否已备好环境：{@code uvx --offline <预热参数> <系统空命令>}。
+     *
+     * <p>只读本地缓存、不联网：缓存齐全时秒级成功，缺任何东西立即失败。</p>
+     */
+    private boolean isUvxReady(List<String> prewarm, List<String> noop) {
+        List<String> check = new ArrayList<>();
+        check.add("uvx"); check.add("--offline"); check.addAll(prewarm); check.addAll(noop);
+        CommandResult result = runPreparationCommand(check, 15000);
+        return result != null && result.isSuccess();
+    }
+
+    private Result checkUvx(List<String> prewarm, List<String> noop) {
+        return Result.succeed(Collections.singletonMap("alreadyPresent", isUvxReady(prewarm, noop)));
+    }
+
+    /**
+     * 预热 uvx 环境：用和真实启动一致的参数解析、下载并建好环境，但运行的是系统空命令，
+     * 不启动 MCP 服务、不加载包里的 Python 代码。
+     *
+     * <p>不用 {@code uv tool install}：实测 uvx 不复用它装好的环境；也不加 {@code --no-build}：
+     * 构建设置不同会落到另一份缓存，预热就白做了（仅有源码包的依赖，真实启动时本来就会构建）。</p>
+     */
+    private Result prepareUvx(List<String> prewarm, List<String> noop) {
+        if (isUvxReady(prewarm, noop)) {
+            return Result.succeed(Collections.singletonMap("alreadyPresent", true));
+        }
+        List<String> install = new ArrayList<>();
+        install.add("uvx"); install.addAll(prewarm); install.addAll(noop);
+        // Python 依赖动辄上百 MB（mcp-server-fetch 约 320MB），实测下载 19~200 秒不等，给足 10 分钟
+        return finishPreparation("uv", install, 600000);
+    }
+
+    /**
+     * 绝对路径的系统空命令（立即正常退出）。必须是绝对路径：否则 uvx 会先在包的环境里找同名可执行文件。
+     * 找不到时返回 null（跳过准备）。
+     */
+    private List<String> noopCommand() {
+        if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+            String root = System.getenv("SystemRoot");
+            File hostname = new File(Assert.isEmpty(root) ? "C:\\Windows" : root, "System32\\hostname.exe");
+            return hostname.isFile() ? Collections.singletonList(hostname.getAbsolutePath()) : null;
+        }
+        for (String path : new String[]{"/usr/bin/true", "/bin/true"}) {
+            if (new File(path).canExecute()) {
+                return Collections.singletonList(path);
+            }
+        }
+        return null;
     }
 
     private Result checkPuppeteerBrowser(String target) {

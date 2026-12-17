@@ -58,8 +58,12 @@ class McpMarketNpmPreparationTest {
         assertNull(McpMarketPreparation.packageArgumentOf(Collections.singletonList("../../evil;touch")));
         assertNull(McpMarketPreparation.packageArgumentOf(Arrays.asList("--package", "https://evil.test/pkg")));
         assertNull(McpMarketPreparation.packageArgumentOf(Collections.<String>emptyList()));
-        assertNull(McpMarketPreparation.dockerImageOf(Arrays.asList("run", "evil/image", "--privileged")));
+        // docker run 镜像之后的参数属于容器：这里镜像就是 evil/image（拉取不运行容器，真实启动也会拉同一个），
+        // 而不是旧规则里「最后一个参数」--privileged
+        assertEquals("evil/image", McpMarketPreparation.dockerImageOf(Arrays.asList("run", "evil/image", "--privileged")));
         assertNull(McpMarketPreparation.dockerImageOf(Collections.singletonList("https://evil.test/image")));
+        assertNull(McpMarketPreparation.dockerImageOf(Arrays.asList("run", "-i", "--rm", "https://evil.test/image")));
+        assertNull(McpMarketPreparation.dockerImageOf(Arrays.asList("run", "-i", "../evil")));
     }
 
     @Test
@@ -84,7 +88,14 @@ class McpMarketNpmPreparationTest {
         assertFalse(formJs.contains("if (mcpMarketOrigin && window._settingsMcpMarket"), "手动表单不能因缺少市场来源而跳过依赖检测");
         assertTrue(marketJs.contains("command: config && config.command || ''"), "手动/编辑表单也能检测固定支持的运行时");
         assertTrue(marketJs.contains("marketName: origin && origin.source || ''"), "市场来源优先采用服务端元数据解析");
-        assertFalse(marketJs.contains("['npx', 'uvx', 'docker']"), "uvx 安装可能执行构建脚本，不自动准备");
+        assertFalse(marketJs.contains("['npx', 'uvx', 'docker']"), "前端不自己判断运行时，由后端严格识别");
+        assertTrue(controller.contains("check.add(\"uvx\"); check.add(\"--offline\"); check.addAll(prewarm); check.addAll(noop);"),
+                "uvx 是否已备好用离线预热判断，不联网");
+        assertTrue(controller.contains("install.add(\"uvx\"); install.addAll(prewarm); install.addAll(noop);"),
+                "uvx 预热只跑系统空命令，不启动 MCP 服务");
+        assertFalse(controller.contains("\"--no-build\""), "预热参数必须与真实启动一致，带 --no-build 会落到另一份缓存");
+        assertTrue(controller.contains("\"/usr/bin/true\", \"/bin/true\"") && controller.contains("System32\\\\hostname.exe"),
+                "空命令必须是绝对路径，避免被包里的同名可执行文件劫持");
     }
 
     @Test

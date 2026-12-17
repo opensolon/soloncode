@@ -409,7 +409,8 @@
                 type: config && config.type || '', command: config && config.command || '', args: config && config.args || []
             }),
             contentType: 'application/json',
-            timeout: mode === 'prepare' ? 310000 : 20000,
+            // 准备超时要大于后端最长的一种（uvx 预热 600 秒）
+            timeout: mode === 'prepare' ? 610000 : 20000,
             dataType: 'json'
         }).done(function (resp) {
             _installBusy = false;
