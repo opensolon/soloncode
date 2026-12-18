@@ -104,12 +104,12 @@
         '    <div class="settings-section-header">' +
         '      <div>' +
         '        <span class="settings-section-title" data-i18n="users.auth.title">认证配置</span>' +
-        '        <div class="settings-section-desc" data-i18n="users.auth.panelDesc">配置用户认证方式与会话策略，实现用户会话隔离</div>' +
+        '        <div class="settings-section-desc" data-i18n="users.auth.panelDesc">配置工作台用户认证方式与会话策略，实现用户会话隔离</div>' +
         '      </div>' +
         '    </div>' +
         '    <div class="admin-flat-form admin-auth-form">' +
         '      <div class="admin-setting-row admin-auth-enabled-row">' +
-        '        <div class="general-toggle-info"><span class="admin-setting-label" id="userAuthEnabledLabel" data-i18n="users.auth.enabled">启用用户认证</span><span class="general-toggle-desc" data-i18n="users.auth.enabledDesc">启用用户认证后，用户需要登录才能使用系统</span></div>' +
+        '        <div class="general-toggle-info"><span class="admin-setting-label" id="userAuthEnabledLabel" data-i18n="users.auth.enabled">启用工作台用户认证</span><span class="general-toggle-desc" data-i18n="users.auth.enabledDesc">仅控制工作台登录要求；管理后台始终要求管理员登录</span></div>' +
         '        <label class="toggle-switch"><input type="checkbox" id="userAuthEnabled" aria-labelledby="userAuthEnabledLabel"/><span class="toggle-slider"></span></label>' +
         '      </div>' +
         '      <div class="admin-setting-row admin-auth-isolation-row">' +

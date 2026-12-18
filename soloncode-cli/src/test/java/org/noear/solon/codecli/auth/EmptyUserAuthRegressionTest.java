@@ -38,6 +38,31 @@ class EmptyUserAuthRegressionTest {
     }
 
     @Test
+    void disablingWorkspaceAuthenticationDoesNotMakeAdminPageAnonymous() throws Throwable {
+        UserAuthConfig config = new UserAuthConfig();
+        config.setEnabled(false);
+        UserStore store = mock(UserStore.class);
+        when(store.supportsLocalUserManagement()).thenReturn(true);
+        when(store.listUsers()).thenReturn(Collections.singletonList(new UserEntity("1", "admin", "admin")));
+        UserAuthFilter filter = filter(config, store);
+
+        Context adminPage = mock(Context.class);
+        FilterChain adminChain = mock(FilterChain.class);
+        when(adminPage.path()).thenReturn("/web/admin");
+        when(adminPage.remoteIp()).thenReturn("127.0.0.1");
+        filter.doFilter(adminPage, adminChain);
+        verify(adminPage).redirect("/login?scope=admin&returnUrl=%2Fweb%2Fadmin");
+        verify(adminChain, never()).doFilter(adminPage);
+
+        Context workspace = mock(Context.class);
+        FilterChain workspaceChain = mock(FilterChain.class);
+        when(workspace.path()).thenReturn("/");
+        when(workspace.remoteIp()).thenReturn("127.0.0.1");
+        filter.doFilter(workspace, workspaceChain);
+        verify(workspaceChain).doFilter(workspace);
+    }
+
+    @Test
     void existingUsersAndStoreErrorsAreNotTreatedAsEmpty() throws Throwable {
         UserAuthConfig config = new UserAuthConfig();
         config.setEnabled(true);

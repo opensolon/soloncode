@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/layui/css/layui.css"/>
     <link rel="stylesheet" href="/css/theme.css"/>
     <link rel="stylesheet" href="/css/login.css"/>
-    <script>window._i18nVer = '20260802';</script>
+    <script>window._i18nVer = '20261217';</script>
     <!-- 界面状态（后端记忆）：必须先于 i18n.js 加载，localStorage 只做首屏镜像 -->
     <script src="/js/ui-state.js"></script>
     <script src="/js/i18n.js"></script>
@@ -43,8 +43,9 @@
                     return parsed.pathname + parsed.search + parsed.hash;
                 } catch (e) { return null; }
             }
-            // 只有调用方明确传入合法 returnUrl 时才回到指定页面；直接访问管理登录页默认进入工作台。
+            // 只有调用方明确传入合法 returnUrl 时才回到指定页面；直接访问登录页默认进入工作台。
             var safeTarget = safeReturnUrl(returnUrl) || '/';
+            var adminLogin = query.get('scope') === 'admin' && safeTarget.indexOf('/web/admin') === 0;
             var loginEndpoint = '/web/login';
             var loginBtn = document.getElementById('loginBtn');
             var usernameInput = document.getElementById('loginUsername');
@@ -75,6 +76,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: 'username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password)
+                        + (adminLogin ? '&scope=admin' : '')
                 })
                 .then(function(r) { return r.json(); })
                 .then(function(resp) {

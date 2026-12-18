@@ -34,27 +34,28 @@ public class UserLoginController {
     private static final String TOKEN_COOKIE = "user_token";
     private static final AdminLoginLimiter LOGIN_LIMITER = new AdminLoginLimiter();
 
-    /** 统一登录入口：工作台和管理台共享同一套用户会话。 */
+    /** 统一登录入口：工作台登录受工作台用户认证开关控制，管理台登录始终只接受管理员。 */
     @Post
     @Mapping("/web/login")
     public Result<Map<String, Object>> login(Context ctx, String username, String password) {
-        if (!config.isEnabled()) return Result.failure("用户认证未启用");
+        boolean adminLogin = ctx != null && "admin".equals(ctx.param("scope"));
+        if (!adminLogin && !config.isEnabled()) return Result.failure("工作台用户认证未启用");
         if (hasNoUsers()) return Result.failure("当前没有用户记录，无需登录");
-        return authenticate(username, password, ctx);
+        return authenticate(username, password, ctx, adminLogin);
     }
 
     // 保留无 Context 的调用入口，供非 HTTP 单测和内部调用使用。
     public Result<Map<String, Object>> login(String username, String password) {
-        if (!config.isEnabled()) return Result.failure("用户认证未启用");
+        if (!config.isEnabled()) return Result.failure("工作台用户认证未启用");
         if (hasNoUsers()) return Result.failure("当前没有用户记录，无需登录");
-        return authenticate(username, password, null);
+        return authenticate(username, password, null, false);
     }
 
     private boolean hasNoUsers() {
         return AuthRuntimeState.hasNoLocalUsers(config, userStore);
     }
 
-    private Result<Map<String, Object>> authenticate(String username, String password, Context ctx) {
+    private Result<Map<String, Object>> authenticate(String username, String password, Context ctx, boolean adminLogin) {
         String ip = ctx == null ? "unknown" : ctx.remoteIp();
         if (!LOGIN_LIMITER.allow(username, ip)) return Result.failure("登录尝试过于频繁，请稍后重试");
         if (username == null || username.isEmpty()) {
@@ -68,9 +69,9 @@ public class UserLoginController {
         }
 
         UserEntity user = userStore.authenticate(username, password);
-        if (user == null || !user.isEnabled()) {
+        if (user == null || !user.isEnabled() || (adminLogin && !"admin".equals(user.getRole()))) {
             recordFailure(username, ctx);
-            return Result.failure("用户名或密码错误");
+            return Result.failure(adminLogin ? "管理员用户名或密码错误" : "用户名或密码错误");
         }
 
         LOGIN_LIMITER.success(username, ip);

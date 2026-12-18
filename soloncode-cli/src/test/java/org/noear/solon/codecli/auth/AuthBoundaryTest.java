@@ -1,8 +1,14 @@
 package org.noear.solon.codecli.auth;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.noear.solon.core.handle.Context;
 import org.noear.solon.core.handle.Result;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,9 +17,13 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** 管理台登录与认证配置失败保护的边界测试。 */
 class AuthBoundaryTest {
+    @TempDir
+    Path tempDir;
 
     @Test
     void unifiedLoginAcceptsUsersAndLeavesAdminAuthorizationToTheAdminPage() {
@@ -34,6 +44,33 @@ class AuthBoundaryTest {
         assertEquals(200, ordinaryResult.getCode(), "普通用户应能通过统一登录入口建立会话");
         assertTrue(ordinaryResult.getData().get("token") != null,
                 "统一登录成功后应返回会话凭证，管理台权限由页面门禁校验");
+    }
+
+    @Test
+    void adminLoginWorksWhenWorkspaceAuthenticationIsDisabledAndRejectsOrdinaryUsers() {
+        UserAuthConfig config = new UserAuthConfig();
+        config.setEnabled(false);
+        MutableStore store = new MutableStore();
+        store.users.put("a1", user("a1", "admin", "admin"));
+        store.users.put("u1", user("u1", "user", "user"));
+        UserSessionManager sessions = new UserSessionManager(tempDir);
+        sessions.init(config);
+        UserLoginController controller = new UserLoginController(store, sessions, config);
+
+        Context adminRequest = mock(Context.class);
+        when(adminRequest.param("scope")).thenReturn("admin");
+        when(adminRequest.remoteIp()).thenReturn("127.0.0.1");
+        Result<Map<String, Object>> adminResult = controller.login(adminRequest, "admin", "password");
+        assertEquals(200, adminResult.getCode(), "工作台认证关闭时，管理员仍应能登录管理后台: " + adminResult.getDescription());
+        assertEquals("admin", adminResult.getData().get("role"));
+
+        Context ordinaryRequest = mock(Context.class);
+        when(ordinaryRequest.param("scope")).thenReturn("admin");
+        when(ordinaryRequest.remoteIp()).thenReturn("127.0.0.1");
+        Result<Map<String, Object>> ordinaryResult = controller.login(ordinaryRequest, "user", "password");
+        assertFalse(ordinaryResult.getCode() == 200, "普通用户不能通过管理后台登录入口");
+        assertFalse(controller.login("admin", "password").getCode() == 200,
+                "工作台认证关闭时，普通工作台登录仍应关闭");
     }
 
     @Test
@@ -74,6 +111,14 @@ class AuthBoundaryTest {
         assertFalse(result.getCode() == 200, "非法认证模式必须保存失败");
         assertTrue(config.isEnabled(), "保存失败不能改变认证开关");
         assertEquals("file", config.getMode(), "保存失败不能改变认证模式");
+    }
+
+    @Test
+    void adminLoginPagePassesAdminScopeOnlyForAnAdminReturnTarget() throws Exception {
+        Path pagePath = Paths.get("src", "main", "resources", "static", "login-page.html");
+        String page = new String(Files.readAllBytes(pagePath), StandardCharsets.UTF_8);
+        assertTrue(page.contains("query.get('scope') === 'admin' && safeTarget.indexOf('/web/admin') === 0"));
+        assertTrue(page.contains("(adminLogin ? '&scope=admin' : '')"));
     }
 
     private static UserEntity user(String id, String username, String role) {

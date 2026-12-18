@@ -228,7 +228,7 @@
     function saveConfig() {
         var willDisable = authEnabledInitial && !$('#userAuthEnabled').prop('checked');
         if (willDisable) {
-            var msg = '关闭用户认证后，工作台将不再要求登录；实际可访问范围仍受“访问控制”中的工作台策略限制。确定要关闭吗？';
+    var msg = '关闭工作台用户认证后，工作台将不再要求登录；管理后台仍要求管理员登录。实际可访问范围仍受“访问控制”中的工作台策略限制。确定要关闭吗？';
             if (typeof layer !== 'undefined' && layer.confirm) {
                 layer.confirm(msg, { title: '确认关闭认证', btn: ['关闭认证', '取消'], icon: 3, offset: '120px' }, function (index) {
                     layer.close(index);
