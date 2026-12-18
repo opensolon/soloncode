@@ -6,7 +6,7 @@
 
 set -e
 
-VERSION="v2026.12.17"
+VERSION="v2026.12.18"
 PACKAGE_URL="https://gitee.com/opensolon/soloncode/releases/download/${VERSION}/soloncode-cli-bin-${VERSION}.tar.gz"
 TEMP_DIR=""
 
