@@ -1514,10 +1514,7 @@
                                                     <option value="text,image">
                                                 </datalist>
                                             </div>
-                                            <!-- 高级设置：默认收起；已有值时由脚本自动展开 -->
-                                            <details class="settings-advanced" id="llmAdvanced">
-                                            <summary data-i18n="llm.advanced">高级设置</summary>
-                                            <div class="settings-advanced-body">
+                                            <!-- 这些模型设置直接展示，避免隐藏已配置的请求头等内容 -->
                                             <div class="form-group">
                                                 <label data-i18n="llm.headers">自定义请求头</label>
                                                 <textarea id="llmHeaders" rows="3" placeholder="x-opencode-session=sessionID&#10;X-Custom-Header=value"></textarea>
@@ -1545,8 +1542,6 @@
                                                 <textarea id="llmDefaultOptions" rows="4" placeholder='{"temperature":0.2,"top_p":0.5,"thinking":{"type":"enabled"},"reasoning_effort":"high"}'></textarea>
                                                 <div class="form-hint" data-i18n="llm.defaultOptionsHint">会话模型选择器中的「推理强度」会覆盖此处；选 auto 则使用本配置或供应商默认。</div>
                                             </div>
-                                            </div>
-                                            </details>
                                             <!-- 设为默认在「大模型」列表行上操作，表单里不重复 -->
                                             <div class="form-actions form-actions-end">
                                                 <div class="settings-inline-actions">
@@ -1614,15 +1609,10 @@
                                                     </button>
                                                 </div>
                                             </div>
-                                            <details class="settings-advanced" id="providerAdvanced">
-                                            <summary data-i18n="llm.advanced">高级设置</summary>
-                                            <div class="settings-advanced-body">
                                             <div class="form-group">
                                                 <label data-i18n="provider.headers">自定义请求头</label>
                                                 <textarea id="providerHeaders" rows="3" placeholder="x-opencode-session=sessionID&#10;X-Custom-Header=value"></textarea>
                                             </div>
-                                            </div>
-                                            </details>
                                             <div class="form-group" id="providerModelsSection">
                                                 <div class="form-group-header">
                                                     <label data-i18n="provider.models.title">模型管理</label>
@@ -1647,13 +1637,6 @@
                                                 <div class="provider-models-empty" id="providerModelsEmpty" ><span data-i18n="provider.modelsEmpty.prefix">点击右侧</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span data-i18n="provider.modelsEmpty.middle">添加模型，或</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> <span data-i18n="provider.modelsEmpty.suffix">从 API 拉取</span></div>
                                             </div>
 
-                                            <!-- 默认模型：保存时同时设为默认；当前没有默认模型时自动预选第一个已勾选模型 -->
-                                            <div class="form-group">
-                                                <label data-i18n="llm.setDefault">设为默认模型</label>
-                                                <select id="providerDefaultModel" class="form-select-custom">
-                                                    <option value="" data-i18n="provider.defaultModelKeep">不更改</option>
-                                                </select>
-                                            </div>
                                             <div class="provider-test-result" id="providerTestResult" style="display:none"></div>
                                             <div class="form-actions form-actions-end">
                                                 <button type="button" class="btn-secondary settings-icon-btn" id="providerTestBtn" title="用当前填写的连接对选中模型发一次真实对话请求" data-i18n-title="provider.testTitle">

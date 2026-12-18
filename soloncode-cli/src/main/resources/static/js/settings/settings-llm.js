@@ -422,7 +422,6 @@
         $('#llmStandard, #llmApiUrl, #llmApiKey, #llmHeaders, #llmModel, #llmName, #llmTimeout, #llmContextLength, #llmConcurrency, #llmDefaultOptions, #llmInputModalities').val('');
         $('#llmProvider').val('');
         $('#llmApiKey').attr('placeholder', 'sk-...');
-        $('#llmAdvanced').prop('open', false);
         setInherited(null);
         $llmCheckResult.hide();
     }
@@ -441,16 +440,11 @@
         if (item.defaultOptions) $('#llmDefaultOptions').val(JSON.stringify(item.defaultOptions, null, 2));
         // 子代理并发数（0/未设置则不回显，保住“留空 = 跟随通用设置”的语义）
         $('#llmConcurrency').val(item.concurrency > 0 ? String(item.concurrency) : '');
-        // 回显“设为默认模型”勾选状态
         // 回显 provider（隐藏表单，编辑时保持关联）
         $('#llmProvider').val(item.provider || '');
         // 多模态：输入类型（逗号分隔）
         $('#llmInputModalities').val($.isArray(item.inputModalities) ? item.inputModalities.join(',') : '');
         setInherited(item.providerManaged ? item.provider : null);
-        // 高级设置里已有值时展开，避免已配置的请求头等被藏起来（120s 是框架缺省超时，不算用户设置）
-        var customTimeout = item.timeout && item.timeout !== '120s';
-        var hasAdvanced = (item.headers && Object.keys(item.headers).length) || customTimeout || item.concurrency > 0 || item.defaultOptions;
-        $('#llmAdvanced').prop('open', !!hasAdvanced);
     }
 
     // 自定义请求头：每行一个 "名称=值"，与供应商编辑页一致
@@ -560,12 +554,8 @@
         var bodyObj = buildLlmBodyObj();
         if (!bodyObj) return;
         var isEdit = !!llmEditName;
-        // 设为默认在列表行上操作；只有新增且当前还没有默认模型时，顺手把它设为默认（与供应商保存时一致）
-        var isDefaultModel = !isEdit && !!lastOverview && !lastOverview.defaultModel;
+        // 默认模型统一在「大模型」列表中设置
         var url = isEdit ? '/web/settings/llm/models/update' : '/web/settings/llm/models/add';
-        if (isDefaultModel) {
-            url += (url.indexOf('?') === -1 ? '?' : '&') + 'isDefaultModel=true';
-        }
         if (isEdit) bodyObj.originalName = llmEditName;
 
         $llmSaveBtn.prop('disabled', true);
@@ -688,8 +678,6 @@
         refresh: refreshLlmList,
         reset: resetLlmForm,
         showList: showLlmListView,
-        editModel: llmEditNameFunc,
-        // 供应商表单据此预选「设为默认模型」（当前无默认模型时）
-        defaultModel: function () { return lastOverview ? (lastOverview.defaultModel || '') : null; }
+        editModel: llmEditNameFunc
     };
 })();

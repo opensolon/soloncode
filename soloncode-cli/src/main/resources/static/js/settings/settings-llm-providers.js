@@ -125,7 +125,6 @@
             var selected = $(this).prop('checked');
             setModelSelected(modelId, selected);
             $(this).closest('.provider-model-item').toggleClass('unselected', !selected);
-            refreshDefaultModelOptions(false);
         });
 
         // 模型列表搜索（模型多时显示）
@@ -174,8 +173,7 @@
         $('#providerApiKey').val('').attr('placeholder', provider && provider.keyConfigured
             ? I18n.t('llm.apiKeyKept', { preview: provider.keyPreview || '' }) : 'sk-xxx');
         $('#providerHeaders').val(headersToText(provider ? provider.headers : null));
-        // 高级设置里已有值时展开
-        $('#providerAdvanced').prop('open', !!(provider && provider.headers && Object.keys(provider.headers).length));
+        $('#providerAdvanced').prop('open', false);
         $('#providerModelsSearch').val('');
         $('#providerTestResult').hide().text('');
         ctxEdited = {};
@@ -188,7 +186,6 @@
 
         // 渲染模型列表（同步状态基于 currentProvider.models，无需额外拉取）
         renderModelsList();
-        refreshDefaultModelOptions(true);
     }
 
     // ==================== 预设 ====================
@@ -221,42 +218,10 @@
         $('#providerApiKey').trigger('focus');
     }
 
-    // ==================== 默认模型 ====================
     function selectedModelIds() {
         return fetchedModels.filter(function (m) { return m.selected !== false; }).map(function (m) { return m.id; });
     }
 
-    /**
-     * 刷新「设为默认模型」下拉：选项为已勾选模型。
-     * initial=true（打开表单）时：当前默认模型属于本供应商就预选它；当前没有默认模型就预选第一个已勾选模型。
-     */
-    function refreshDefaultModelOptions(initial) {
-        var $sel = $('#providerDefaultModel');
-        var prev = $sel.val();
-        var ids = selectedModelIds();
-        $sel.find('option[data-model]').remove();
-        ids.forEach(function (id) {
-            $sel.append('<option data-model="1" value="' + escapeAttr(id) + '">' + escapeHtml(id) + '</option>');
-        });
-
-        var want = prev;
-        if (initial) {
-            want = '';
-            var llm = window._settingsLlm;
-            var cur = llm && typeof llm.defaultModel === 'function' ? llm.defaultModel() : null;
-            var prefix = currentProvider ? currentProvider.name + '-' : null;
-            if (cur && prefix && cur.indexOf(prefix) === 0 && ids.indexOf(cur.substring(prefix.length)) >= 0) {
-                want = cur.substring(prefix.length);
-            } else if (cur === '' && ids.length) {
-                want = ids[0];
-            }
-            $sel.data('autoPick', cur === '');
-        } else if ((!want || ids.indexOf(want) < 0) && $sel.data('autoPick') && ids.length) {
-            // 没有默认模型时，跟着勾选结果保持「第一个已勾选模型」
-            want = ids[0];
-        }
-        $sel.val(ids.indexOf(want) >= 0 ? want : '');
-    }
 
     // ==================== 测试 ====================
     function testProvider() {
@@ -265,7 +230,7 @@
             layui.layer.msg(I18n.t('provider.apiUrlRequired'), { icon: 0, time: 2200, offset: '120px' });
             return;
         }
-        var model = $('#providerDefaultModel').val() || selectedModelIds()[0];
+        var model = selectedModelIds()[0];
         if (!model) {
             layui.layer.msg(I18n.t('provider.testNeedModel'), { icon: 0, time: 3000, offset: '120px' });
             return;
@@ -614,7 +579,6 @@
 
     function renderModelsList() {
         $('#providerModelsSearchWrap').toggle(fetchedModels.length > SEARCH_FROM);
-        refreshDefaultModelOptions(false);
         if (fetchedModels.length === 0) {
             $modelsEmpty.show();
             $modelsList.hide();
@@ -857,7 +821,7 @@
 
         var isEdit = !!currentProvider;
         var url = isEdit ? '/web/settings/llm/providers/update' : '/web/settings/llm/providers/add';
-        var syncOpts = { ctxOverrides: $.extend({}, ctxEdited), defaultModelId: $('#providerDefaultModel').val() || '' };
+        var syncOpts = { ctxOverrides: $.extend({}, ctxEdited) };
         var $saveBtn = $('#providerSaveBtn').prop('disabled', true);
 
         $.ajax({
@@ -911,8 +875,7 @@
             contentType: 'application/json',
             data: JSON.stringify({
                 providerName: providerName,
-                ctxOverrides: (opts && opts.ctxOverrides) || {},
-                defaultModelId: (opts && opts.defaultModelId) || ''
+                ctxOverrides: (opts && opts.ctxOverrides) || {}
             }),
             success: function (res) {
                 if (res.code === 200) done(true);
