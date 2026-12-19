@@ -324,6 +324,7 @@
   "centerViewer.clearMemory": "Clear Memory",
   "centerViewer.previewMd": "Preview Markdown",
   "centerViewer.edit": "Edit",
+  "centerViewer.openFile": "Open File",
   "centerViewer.save": "Save",
   "centerViewer.saving": "Saving...",
   "centerViewer.saved": "Saved: {path}",

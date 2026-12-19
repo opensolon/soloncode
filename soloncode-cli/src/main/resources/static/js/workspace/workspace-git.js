@@ -544,6 +544,7 @@
         document.body.classList.remove('other-active');
         viewerMode = 'file';
         var requestSerial = ++fileViewRequestSerial;
+        fileViewerCtx = null;
 
         // 隐藏欢迎页和聊天视图
         if (newChatView) newChatView.style.display = 'none';
@@ -638,7 +639,14 @@
     // ---- 文件类型检测（根据扩展名）----
     var MEDIA_IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.bmp'];
     var MEDIA_VIDEO_EXTS = ['.mp4', '.webm', '.ogg', '.mov', '.avi', '.mkv'];
-    var BINARY_EXTS = ['.pdf', '.zip', '.rar', '.7z', '.tar', '.gz', '.exe', '.dll', '.bin', '.o', '.so', '.dylib'];
+    var BINARY_EXTS = [
+        '.pdf', '.zip', '.rar', '.7z', '.tar', '.gz', '.tgz', '.bz2', '.tbz', '.tbz2', '.xz', '.txz', '.cab', '.arj', '.z',
+        '.doc', '.docx', '.docm', '.dot', '.dotx', '.dotm',
+        '.xls', '.xlsx', '.xlsm', '.xlsb', '.xlt', '.xltx', '.xltm',
+        '.ppt', '.pptx', '.pptm', '.pot', '.potx', '.potm', '.pps', '.ppsx', '.ppsm',
+        '.odt', '.ods', '.odp', '.wps', '.et', '.dps',
+        '.exe', '.dll', '.bin', '.o', '.so', '.dylib'
+    ];
 
     /**
      * 检测文件是否为图片类型。
@@ -1558,6 +1566,22 @@
             editBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg> ' + I18n.t('centerViewer.edit');
             editBtn.addEventListener('click', enterFileEditMode);
             actionBar.appendChild(editBtn);
+            hasAction = true;
+        }
+
+        // Office/PDF/压缩包等文件：放在操作栏最右侧，显式交给系统默认程序打开。
+        // 普通源码、配置文件不显示，避免把 SolonCode 内置查看器中的文件误切到外部程序。
+        if (viewerMode === 'file' && fileViewerCtx
+                && typeof window.isSystemOpenableFile === 'function'
+                && window.isSystemOpenableFile(fileViewerCtx.name || fileViewerCtx.path)
+                && typeof window.openFileWithSystem === 'function') {
+            var systemOpenBtn = document.createElement('button');
+            systemOpenBtn.className = 'git-action-btn git-action-open-system';
+            systemOpenBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg> ' + I18n.t('centerViewer.openFile', '打开文件');
+            systemOpenBtn.addEventListener('click', function() {
+                window.openFileWithSystem(fileViewerCtx.apiPath, fileViewerCtx.name, fileViewerCtx.workspace);
+            });
+            actionBar.appendChild(systemOpenBtn);
             hasAction = true;
         }
 

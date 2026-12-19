@@ -324,6 +324,7 @@
   "centerViewer.clearMemory": "清空记忆",
   "centerViewer.previewMd": "预览 Markdown",
   "centerViewer.edit": "编辑",
+  "centerViewer.openFile": "打开文件",
   "centerViewer.save": "保存",
   "centerViewer.saving": "保存中...",
   "centerViewer.saved": "已保存：{path}",

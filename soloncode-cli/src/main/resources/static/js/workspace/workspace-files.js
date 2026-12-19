@@ -94,7 +94,21 @@
         try { targetInput.setSelectionRange(newPos, newPos); } catch (e) {}
     }
 
-    // 外部打开只通过文件节点右键菜单显式触发；系统根据扩展名自动选择关联程序。
+    // 外部打开只通过文件节点右键菜单或文件详情按钮显式触发；系统根据扩展名自动选择关联程序。
+    var SYSTEM_OPEN_EXTENSIONS = [
+        'doc', 'docx', 'docm', 'dot', 'dotx', 'dotm',
+        'xls', 'xlsx', 'xlsm', 'xlsb', 'xlt', 'xltx', 'xltm',
+        'ppt', 'pptx', 'pptm', 'pot', 'potx', 'potm', 'pps', 'ppsx', 'ppsm',
+        'odt', 'ods', 'odp', 'wps', 'et', 'dps',
+        'pdf',
+        'zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'tbz', 'tbz2', 'xz', 'txz', 'cab', 'arj', 'z'
+    ];
+
+    function isSystemOpenableFile(path) {
+        var value = String(path || '').toLowerCase();
+        var dot = value.lastIndexOf('.');
+        return dot >= 0 && dot < value.length - 1 && SYSTEM_OPEN_EXTENSIONS.indexOf(value.substring(dot + 1)) >= 0;
+    }
 
     /**
      * 在 SolonCode 内置查看器中打开文件。
@@ -174,7 +188,7 @@
         });
 
         // 2. 打开文件：仅文件节点显示，交给操作系统按文件关联自动选择程序
-        if (!info.isDirectory) {
+        if (!info.isDirectory && isSystemOpenableFile(info.name || info.relPath)) {
             addItem('filer.ctxOpenFile', '打开文件', function() {
                 openFileWithSystem(info.relPath, info.name, info.wsId);
             });
@@ -1577,6 +1591,8 @@
     window.reconcileFilerTree = reconcileFilerTree;
     window.onFilerChange = onFilerChange;
     window.expandFilerPanel = expandFilerPanel;
+    window.isSystemOpenableFile = isSystemOpenableFile;
+    window.openFileWithSystem = openFileWithSystem;
 
     // ---- 搜索（后端全量搜索） ----
     var $searchInput = $('#fileSearchInput');
