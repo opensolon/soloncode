@@ -17,6 +17,7 @@ package org.noear.solon.codecli.api.web.controller;
 
 import org.noear.solon.annotation.Get;
 import org.noear.solon.annotation.Mapping;
+import org.noear.solon.annotation.Param;
 import org.noear.solon.annotation.Post;
 import org.noear.solon.codecli.api.web.AbstractWebController;
 import org.noear.solon.codecli.workspace.WorkspaceContext;
@@ -189,6 +190,33 @@ public class WorkspaceWebController extends AbstractWebController {
 
             OsOpenUtil.openDirectory(realTarget.toFile());
             return Result.succeed("已打开");
+        } catch (Exception e) {
+            return Result.failure("打开失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 使用宿主机的默认关联程序打开工作区或文件挂载中的文件。
+     *
+     * <p>例如 Office、PDF、压缩包等文件会交给操作系统关联的 Office/PDF/压缩软件处理。
+     * 文件必须先通过 FileService 的工作区路径围栏校验，不能借此接口打开任意本地路径。</p>
+     */
+    @Get
+    @Mapping("/web/workspace/open-file")
+    public Result openFile(@Param(value = "mount", required = false) String mount,
+                           @Param("path") String path) {
+        if (path == null || path.trim().isEmpty()) {
+            return Result.failure("Path is required");
+        }
+
+        try {
+            Path target = fileService().resolveFilePathForOpen(mount, path);
+            OsOpenUtil.openFile(target.toFile());
+            return Result.succeed("已打开");
+        } catch (SecurityException e) {
+            return Result.failure("无权打开文件: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return Result.failure("文件不存在或路径无效: " + e.getMessage());
         } catch (Exception e) {
             return Result.failure("打开失败: " + e.getMessage());
         }

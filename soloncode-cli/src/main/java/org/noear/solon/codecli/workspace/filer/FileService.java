@@ -668,6 +668,20 @@ public class FileService {
      * @throws SecurityException       路径越权时抛出
      */
     public Path resolveFilePath(String workspaceId, String path) {
+        return resolveExistingFilePath(workspaceId, path, 10 * 1024 * 1024L);
+    }
+
+    /**
+     * 验证并解析用于系统默认程序打开的文件路径。
+     *
+     * <p>与原始二进制读取共用同一套工作区、挂载点、符号链接和路径越权校验，
+     * 但不限制文件大小，因为 Office 文档和压缩包通常可能超过 10MB。</p>
+     */
+    public Path resolveFilePathForOpen(String workspaceId, String path) {
+        return resolveExistingFilePath(workspaceId, path, -1);
+    }
+
+    private Path resolveExistingFilePath(String workspaceId, String path, long maxBytes) {
         if (path == null || path.trim().isEmpty()) {
             throw new IllegalArgumentException("Path is required");
         }
@@ -695,8 +709,7 @@ public class FileService {
         if (!file.exists() || file.isDirectory()) {
             throw new IllegalArgumentException("File not found");
         }
-        // 原始读取放宽至 10MB（图片/视频可能较大）
-        if (file.length() > 10 * 1024 * 1024) {
+        if (maxBytes >= 0 && file.length() > maxBytes) {
             throw new IllegalArgumentException("File too large (max 10MB)");
         }
 

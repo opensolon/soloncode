@@ -94,6 +94,58 @@
         try { targetInput.setSelectionRange(newPos, newPos); } catch (e) {}
     }
 
+    // 这些文件交给宿主机的默认关联程序打开：Office/WPS、PDF 阅读器和压缩软件。
+    // 其它文件仍使用 SolonCode 内置查看器，避免把源码、配置等文件交给外部程序。
+    var SYSTEM_OPEN_EXTENSIONS = {
+        office: [
+            'doc', 'docx', 'docm', 'dot', 'dotx', 'dotm',
+            'xls', 'xlsx', 'xlsm', 'xlsb', 'xlt', 'xltx', 'xltm',
+            'ppt', 'pptx', 'pptm', 'pot', 'potx', 'potm', 'pps', 'ppsx', 'ppsm',
+            'odt', 'ods', 'odp', 'wps', 'et', 'dps'
+        ],
+        pdf: ['pdf'],
+        archive: ['zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'tbz', 'tbz2', 'xz', 'txz', 'cab', 'arj', 'z']
+    };
+
+    function getSystemOpenKind(path) {
+        var value = String(path || '').toLowerCase();
+        var dot = value.lastIndexOf('.');
+        if (dot < 0 || dot === value.length - 1) return '';
+        var ext = value.substring(dot + 1);
+        for (var kind in SYSTEM_OPEN_EXTENSIONS) {
+            if (SYSTEM_OPEN_EXTENSIONS[kind].indexOf(ext) >= 0) return kind;
+        }
+        return '';
+    }
+
+    /**
+     * 文件单击入口：Office/PDF/压缩包由宿主机默认程序打开，其它文件在 SolonCode 内预览。
+     * @param path 工作区内的相对路径
+     * @param name 文件名
+     * @param wsId 所属工作区或挂载别名
+     */
+    function openFileOrViewer(path, name, wsId) {
+        var kind = getSystemOpenKind(name || path);
+        if (kind) {
+            var params = { path: path };
+            if (wsId && wsId !== 'workspace') params.mount = wsId;
+            filerGet('/web/workspace/open-file?' + $.param(params), function(res) {
+                if (!res || res.code !== 200) {
+                    showToast((res && (res.description || res.message)) || I18n.t('filer.ctxOpenFailed', '打开失败'), 'error');
+                }
+            }).fail(function() {
+                showToast(I18n.t('filer.ctxOpenFailed', '打开失败'), 'error');
+            });
+            return;
+        }
+
+        var viewPath = (wsId && wsId !== 'workspace' && wsId.indexOf('@') === 0) ? wsId + '/' + path : path;
+        if (typeof window.openFileViewer === 'function') {
+            // 显式指定所属工作区，不依赖 activeFilerWorkspace（最近展开的根可能是别的挂载）。
+            window.openFileViewer(viewPath, name, undefined, { mount: wsId || 'workspace' });
+        }
+    }
+
     /** 获取文件或目录所在的父目录路径（兼容 Windows 与 Unix 路径） */
     function getParentPath(path) {
         if (!path) return '';
@@ -250,7 +302,7 @@
         });
     }
 
-    /** 调用 /web/chat/filer/create；成功后展开并刷新所在目录，新文件直接打开查看器（可编辑） */
+    /** 调用 /web/chat/filer/create；成功后展开并刷新所在目录，新文件按类型打开 */
     function createEntry(info, name, type) {
         var url = '/web/chat/filer/create';
         if (info.wsId && info.wsId !== 'workspace') {
@@ -273,11 +325,10 @@
             var data = res.data || {};
             var newPath = data.path || (info.relPath ? info.relPath + '/' + name : name);
             revealCreatedEntry(info);
-            if (type === 'file' && typeof window.openFileViewer === 'function') {
-                var viewPath = (info.wsId !== 'workspace' && info.wsId.indexOf('@') === 0) ? info.wsId + '/' + newPath : newPath;
+            if (type === 'file') {
                 // 显式指定所属工作区：不带 @ 前缀的路径否则会按 activeFilerWorkspace（最近展开的根）解析，
-                // 在默认工作区新建时若刚展开过挂载，会去挂载里读写同名文件
-                window.openFileViewer(viewPath, data.name || name, undefined, { mount: info.wsId || 'workspace' });
+                // 在默认工作区新建时若刚展开过挂载，会去挂载里读写同名文件。
+                openFileOrViewer(newPath, data.name || name, info.wsId || 'workspace');
             }
         })
         .catch(function() {
@@ -854,11 +905,7 @@
             bindClickDblClick($row,
                 function() {
                     var wsId = getNodeWorkspaceId($nodeEl);
-                    var viewPath = (wsId !== 'workspace' && wsId.indexOf('@') === 0) ? wsId + '/' + node.path : node.path;
-                    if (typeof window.openFileViewer === 'function') {
-                        // 显式指定所属工作区，不依赖 activeFilerWorkspace（最近展开的根，可能是别的挂载）
-                        window.openFileViewer(viewPath, node.name, undefined, { mount: wsId });
-                    }
+                    openFileOrViewer(node.path, node.name, wsId);
                 },
                 function() {
                     var wsId = getNodeWorkspaceId($nodeEl);
@@ -1610,15 +1657,12 @@
                 if (item.type === 'file') {
                     (function(it, $r) {
                         var wsId = window.activeFilerWorkspace || 'workspace';
-                        var viewPath = (wsId !== 'workspace' && wsId.indexOf('@') === 0) ? wsId + '/' + it.path : it.path;
                         var clickTimer = null;
                         $r.on('click', function(e) {
                             e.stopPropagation();
                             if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
                             clickTimer = setTimeout(function() {
-                                if (typeof window.openFileViewer === 'function') {
-                                    window.openFileViewer(viewPath, it.name);
-                                }
+                                openFileOrViewer(it.path, it.name, wsId);
                             }, 250);
                         });
                         $r.on('dblclick', function(e) {
