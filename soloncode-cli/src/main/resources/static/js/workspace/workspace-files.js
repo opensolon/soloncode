@@ -94,56 +94,33 @@
         try { targetInput.setSelectionRange(newPos, newPos); } catch (e) {}
     }
 
-    // 这些文件交给宿主机的默认关联程序打开：Office/WPS、PDF 阅读器和压缩软件。
-    // 其它文件仍使用 SolonCode 内置查看器，避免把源码、配置等文件交给外部程序。
-    var SYSTEM_OPEN_EXTENSIONS = {
-        office: [
-            'doc', 'docx', 'docm', 'dot', 'dotx', 'dotm',
-            'xls', 'xlsx', 'xlsm', 'xlsb', 'xlt', 'xltx', 'xltm',
-            'ppt', 'pptx', 'pptm', 'pot', 'potx', 'potm', 'pps', 'ppsx', 'ppsm',
-            'odt', 'ods', 'odp', 'wps', 'et', 'dps'
-        ],
-        pdf: ['pdf'],
-        archive: ['zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'tbz', 'tbz2', 'xz', 'txz', 'cab', 'arj', 'z']
-    };
-
-    function getSystemOpenKind(path) {
-        var value = String(path || '').toLowerCase();
-        var dot = value.lastIndexOf('.');
-        if (dot < 0 || dot === value.length - 1) return '';
-        var ext = value.substring(dot + 1);
-        for (var kind in SYSTEM_OPEN_EXTENSIONS) {
-            if (SYSTEM_OPEN_EXTENSIONS[kind].indexOf(ext) >= 0) return kind;
-        }
-        return '';
-    }
+    // 外部打开只通过文件节点右键菜单显式触发；系统根据扩展名自动选择关联程序。
 
     /**
-     * 文件单击入口：Office/PDF/压缩包由宿主机默认程序打开，其它文件在 SolonCode 内预览。
+     * 在 SolonCode 内置查看器中打开文件。
      * @param path 工作区内的相对路径
      * @param name 文件名
      * @param wsId 所属工作区或挂载别名
      */
-    function openFileOrViewer(path, name, wsId) {
-        var kind = getSystemOpenKind(name || path);
-        if (kind) {
-            var params = { path: path };
-            if (wsId && wsId !== 'workspace') params.mount = wsId;
-            filerGet('/web/workspace/open-file?' + $.param(params), function(res) {
-                if (!res || res.code !== 200) {
-                    showToast((res && (res.description || res.message)) || I18n.t('filer.ctxOpenFailed', '打开失败'), 'error');
-                }
-            }).fail(function() {
-                showToast(I18n.t('filer.ctxOpenFailed', '打开失败'), 'error');
-            });
-            return;
-        }
-
+    function openFileInViewer(path, name, wsId) {
         var viewPath = (wsId && wsId !== 'workspace' && wsId.indexOf('@') === 0) ? wsId + '/' + path : path;
         if (typeof window.openFileViewer === 'function') {
             // 显式指定所属工作区，不依赖 activeFilerWorkspace（最近展开的根可能是别的挂载）。
             window.openFileViewer(viewPath, name, undefined, { mount: wsId || 'workspace' });
         }
+    }
+
+    /** 使用宿主机默认关联程序打开文件，由操作系统自动选择关联程序。 */
+    function openFileWithSystem(path, name, wsId) {
+        var params = { path: path };
+        if (wsId && wsId !== 'workspace') params.mount = wsId;
+        filerGet('/web/workspace/open-file?' + $.param(params), function(res) {
+            if (!res || res.code !== 200) {
+                showToast((res && (res.description || res.message)) || I18n.t('filer.ctxOpenFailed', '打开失败'), 'error');
+            }
+        }).fail(function() {
+            showToast(I18n.t('filer.ctxOpenFailed', '打开失败'), 'error');
+        });
     }
 
     /** 获取文件或目录所在的父目录路径（兼容 Windows 与 Unix 路径） */
@@ -196,7 +173,14 @@
             }
         });
 
-        // 2. 打开所在文件夹：目录打开自身，文件打开其父目录
+        // 2. 打开文件：仅文件节点显示，交给操作系统按文件关联自动选择程序
+        if (!info.isDirectory) {
+            addItem('filer.ctxOpenFile', '打开文件', function() {
+                openFileWithSystem(info.relPath, info.name, info.wsId);
+            });
+        }
+
+        // 3. 打开所在文件夹：目录打开自身，文件打开其父目录
         if (info.realPath) {
             var folderPath = info.isDirectory ? info.realPath : getParentPath(info.realPath);
             if (folderPath) {
@@ -212,12 +196,12 @@
             }
         }
 
-        // 3. 加入对话（与双击行为一致，不替代双击）
+        // 4. 加入对话（与双击行为一致，不替代双击）
         addItem('msg.addToChat', '加入对话', function() {
             insertToChat(info.quoteText);
         });
 
-        // 4. 作为工作区打开（仅目录且路径可解析时显示）
+        // 5. 作为工作区打开（仅目录且路径可解析时显示）
         if (info.isDirectory && info.openPath) {
             addItem('filer.ctxOpenAsWorkspace', '作为工作区打开', function() {
                 fetch('/web/workspace/open', { method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'path=' + encodeURIComponent(info.openPath) })
@@ -328,7 +312,7 @@
             if (type === 'file') {
                 // 显式指定所属工作区：不带 @ 前缀的路径否则会按 activeFilerWorkspace（最近展开的根）解析，
                 // 在默认工作区新建时若刚展开过挂载，会去挂载里读写同名文件。
-                openFileOrViewer(newPath, data.name || name, info.wsId || 'workspace');
+                openFileInViewer(newPath, data.name || name, info.wsId || 'workspace');
             }
         })
         .catch(function() {
@@ -380,6 +364,7 @@
                     writable: writable,
                     wsId: wsId,
                     relPath: relPath,
+                    name: $nodeEl.attr('data-name') || (relPath ? relPath.substring(relPath.lastIndexOf('/') + 1) : ''),
                     $node: $nodeEl,
                     realPath: resolveRealPath(wsId, relPath),
                     displayPath: isWsRoot ? (wsId === 'workspace' ? (wsPathCache.launchPath || wsId) : wsId) : (wsId !== 'workspace' ? wsId + '/' + relPath : relPath),
@@ -650,6 +635,7 @@
             .attr('data-indent', indent)
             .attr('data-workspace-id', wsId)
             .attr('data-path', ws.name)
+            .attr('data-name', ws.name)
             .attr('data-type', 'directory');
 
         var wsDisplayName = ws.name === '__current_workspace__' ? I18n.t('gitdiff.currentWorkspace') : ws.name;
@@ -811,6 +797,7 @@
             .toggleClass('is-dotfile', isDotName(node.name))
             .attr('data-indent', indent)
             .attr('data-path', node.path)
+            .attr('data-name', node.name)
             .attr('data-type', node.type);
 
         var $row = applyIndent($('<div>').addClass('file-node-row'), indent)
@@ -905,7 +892,7 @@
             bindClickDblClick($row,
                 function() {
                     var wsId = getNodeWorkspaceId($nodeEl);
-                    openFileOrViewer(node.path, node.name, wsId);
+                    openFileInViewer(node.path, node.name, wsId);
                 },
                 function() {
                     var wsId = getNodeWorkspaceId($nodeEl);
@@ -1662,7 +1649,7 @@
                             e.stopPropagation();
                             if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
                             clickTimer = setTimeout(function() {
-                                openFileOrViewer(it.path, it.name, wsId);
+                                openFileInViewer(it.path, it.name, wsId);
                             }, 250);
                         });
                         $r.on('dblclick', function(e) {

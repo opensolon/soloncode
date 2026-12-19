@@ -131,6 +131,7 @@
   "filer.dirTip": "Nhấp để mở rộng/thu gọn, nhấp đúp để thêm đường dẫn vào trò chuyện: {path}",
   "filer.ctxCopyPath": "Copy Path",
   "filer.ctxOpenFolder": "Open Folder",
+  "filer.ctxOpenFile": "Open File",
   "filer.ctxOpenFolderFailed": "Failed to open folder",
   "filer.ctxOpenAsWorkspace": "Open as Workspace",
   "filer.ctxOpenFailed": "Open failed",

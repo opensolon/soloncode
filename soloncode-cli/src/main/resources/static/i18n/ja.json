@@ -129,6 +129,7 @@
   "filer.dirTip": "クリックで展開/折りたたみ、ダブルクリックでチャットにパスを追加：{path}",
   "filer.ctxCopyPath": "パスをコピー",
   "filer.ctxOpenFolder": "Open Folder",
+  "filer.ctxOpenFile": "Open File",
   "filer.ctxOpenFolderFailed": "Failed to open folder",
   "filer.ctxOpenAsWorkspace": "ワークスペースとして開く",
   "filer.ctxOpenFailed": "開けませんでした",

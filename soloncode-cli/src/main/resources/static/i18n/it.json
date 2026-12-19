@@ -129,6 +129,7 @@
   "filer.dirTip": "Fai clic per espandere/comprimere, doppio clic per aggiungere il percorso alla chat: {path}",
   "filer.ctxCopyPath": "Copia percorso",
   "filer.ctxOpenFolder": "Open Folder",
+  "filer.ctxOpenFile": "Open File",
   "filer.ctxOpenFolderFailed": "Failed to open folder",
   "filer.ctxOpenAsWorkspace": "Apri come spazio di lavoro",
   "filer.ctxOpenFailed": "Apertura non riuscita",
