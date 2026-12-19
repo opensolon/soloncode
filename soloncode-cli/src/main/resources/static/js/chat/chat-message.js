@@ -873,6 +873,8 @@ function createTaskGroupElement(sess, segment) {
     rail.setAttribute('title', I18n.t('msg.expand'));
     function toggle() {
         var expanded = !$(group).hasClass('expanded');
+        // 这是用户显式查看操作；避免展开造成的 ResizeObserver/Markdown 回流把视口拉到底部。
+        if (typeof suppressScrollForManualDisclosure === 'function') suppressScrollForManualDisclosure();
         segment.userToggled = true;
         $(group).toggleClass('expanded', expanded);
         header.setAttribute('aria-expanded', String(expanded));

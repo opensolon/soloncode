@@ -228,6 +228,12 @@ var SCROLL_STREAM_STICK_MS = 280;
 /* 图片 onload / mermaid / hljs / ResizeObserver 等异步增高：单次信号也要跟够一会儿 */
 var SCROLL_ASYNC_STICK_MS = 600;
 var SCROLL_PROGRAMMATIC_MS = 160;
+// 用户主动展开/收起消息详情时，短暂阻止布局回流触发的自动贴底。
+var _manualDisclosureScrollUntil = 0;
+
+function suppressScrollForManualDisclosure() {
+    _manualDisclosureScrollUntil = Date.now() + 300;
+}
 var STREAM_SCROLL_SUPPRESS_MS = 360;
 
 function isSessionContainerVisible(sess) {
@@ -266,6 +272,7 @@ function scrollForStreamEvent(sess, chunk, sourceEl, force) {
 }
 
 function shouldScheduleSessionScroll(sess) {
+    if (Date.now() < _manualDisclosureScrollUntil) return false;
     if (!sess || sess.sessionId !== activeSessionId || !isSessionContainerVisible(sess)) return false;
     if (sess._streamScrollSuppressedUntil && Date.now() < sess._streamScrollSuppressedUntil) return false;
     return true;
@@ -404,7 +411,7 @@ if (msgWrap) observeMessagesHeight(msgWrap);
  * - 粘底窗口内会在高度继续变化时再补滚（多 tool-call / 思考收起 / 节流 MD 增高）
  */
 function scrollToBottom(force) {
-    if (!force && (userScrolledUp || _scrollActive)) return;
+    if (!force && (userScrolledUp || _scrollActive || Date.now() < _manualDisclosureScrollUntil)) return;
     if (force) {
         userScrolledUp = false;
         // force：同步立即贴底，避免 RAF 前被残留惯性 wheel / 回流 scroll 重新标成上滑
