@@ -155,17 +155,86 @@
         $(document).off('mousedown.filerCtx keydown.filerCtx');
     }
 
-    /** 在事件坐标处弹出文件树右键菜单 */
-    function showFilerContextMenu(e, info) {
+    /** 用宿主机文件管理器打开目录（绝对路径，后端校验须在工作区或文件挂载内） */
+    function openFolderWithSystem(folderPath) {
+        $.get('/web/workspace/open-directory', { path: folderPath }, function(res) {
+            if (res && res.code !== 200) {
+                showToast(res.message || res.description || I18n.t('filer.ctxOpenFolderFailed', '打开文件夹失败'), 'error');
+            }
+        }).fail(function() {
+            showToast(I18n.t('filer.ctxOpenFolderFailed', '打开文件夹失败'), 'error');
+        });
+    }
+
+    /** 创建右键菜单容器，返回 { $menu, addItem } */
+    function createFilerContextMenu() {
         closeFilerContextMenu();
         var $menu = $('<div>').addClass('filer-context-menu');
+        return {
+            $menu: $menu,
+            addItem: function(labelKey, fallback, handler) {
+                var $item = $('<div>').addClass('filer-context-menu-item')
+                    .text(I18n.t(labelKey, fallback));
+                $item.on('click', function() { closeFilerContextMenu(); handler(); });
+                $menu.append($item);
+            }
+        };
+    }
 
-        function addItem(labelKey, fallback, handler) {
-            var $item = $('<div>').addClass('filer-context-menu-item')
-                .text(I18n.t(labelKey, fallback))
-            $item.on('click', function() { closeFilerContextMenu(); handler(); });
-            $menu.append($item);
-        }
+    /** 在事件坐标处展示右键菜单，并绑定点击其它区域 / ESC 关闭 */
+    function presentFilerContextMenu(e, $menu) {
+        $(document.body).append($menu);
+        var menuW = $menu.outerWidth(), menuH = $menu.outerHeight();
+        var x = Math.min(e.clientX, window.innerWidth - menuW - 8);
+        var y = Math.min(e.clientY, window.innerHeight - menuH - 8);
+        $menu.css({ left: Math.max(8, x) + 'px', top: Math.max(8, y) + 'px', display: 'block' });
+
+        setTimeout(function() {
+            $(document).on('mousedown.filerCtx', function(ev) {
+                if (!$(ev.target).closest('.filer-context-menu').length) closeFilerContextMenu();
+            });
+            $(document).on('keydown.filerCtx', function(ev) {
+                if (ev.key === 'Escape') closeFilerContextMenu();
+            });
+        }, 0);
+    }
+
+    /**
+     * 审查列表右键菜单：打开文件 / 打开文件夹。
+     * @param e    contextmenu 事件
+     * @param info { wsId, relPath, name, isDirectory }
+     */
+    function showReviewFileContextMenu(e, info) {
+        if (e && e.preventDefault) e.preventDefault();
+        if (e && e.stopPropagation) e.stopPropagation();
+        var relPath = String(info.relPath || '').replace(/\/+$/, '');
+        var wsId = info.wsId || 'workspace';
+        if (!relPath) return;
+
+        loadWsPathCache(function() {
+            var ctx = createFilerContextMenu();
+            if (!info.isDirectory) {
+                ctx.addItem('filer.ctxOpenFile', '打开文件', function() {
+                    openFileWithSystem(relPath, info.name, wsId);
+                });
+            }
+            var realPath = resolveRealPath(wsId, relPath);
+            var folderPath = realPath ? (info.isDirectory ? realPath : getParentPath(realPath)) : '';
+            if (folderPath) {
+                ctx.addItem('filer.ctxOpenFolder', '打开文件夹', function() {
+                    openFolderWithSystem(folderPath);
+                });
+            }
+            if (!ctx.$menu.children().length) return;
+            presentFilerContextMenu(e, ctx.$menu);
+        });
+    }
+
+    /** 在事件坐标处弹出文件树右键菜单 */
+    function showFilerContextMenu(e, info) {
+        var ctx = createFilerContextMenu();
+        var $menu = ctx.$menu;
+        var addItem = ctx.addItem;
 
         // 0. 添加文件 / 添加文件夹（仅可写工作区或挂载中的目录）
         if (info.isDirectory && info.writable) {
@@ -188,7 +257,7 @@
         });
 
         // 2. 打开文件：仅文件节点显示，交给操作系统按文件关联自动选择程序
-        if (!info.isDirectory && isSystemOpenableFile(info.name || info.relPath)) {
+        if (!info.isDirectory) {
             addItem('filer.ctxOpenFile', '打开文件', function() {
                 openFileWithSystem(info.relPath, info.name, info.wsId);
             });
@@ -199,13 +268,7 @@
             var folderPath = info.isDirectory ? info.realPath : getParentPath(info.realPath);
             if (folderPath) {
                 addItem('filer.ctxOpenFolder', '打开文件夹', function() {
-                    $.get('/web/workspace/open-directory', { path: folderPath }, function(res) {
-                        if (res && res.code !== 200) {
-                            showToast(res.message || res.description || I18n.t('filer.ctxOpenFolderFailed', '打开文件夹失败'), 'error');
-                        }
-                    }).fail(function() {
-                        showToast(I18n.t('filer.ctxOpenFolderFailed', '打开文件夹失败'), 'error');
-                    });
+                    openFolderWithSystem(folderPath);
                 });
             }
         }
@@ -231,21 +294,7 @@
             });
         }
 
-        $(document.body).append($menu);
-        var menuW = $menu.outerWidth(), menuH = $menu.outerHeight();
-        var x = Math.min(e.clientX, window.innerWidth - menuW - 8);
-        var y = Math.min(e.clientY, window.innerHeight - menuH - 8);
-        $menu.css({ left: Math.max(8, x) + 'px', top: Math.max(8, y) + 'px', display: 'block' });
-
-        // 点击其他区域 / ESC 关闭
-        setTimeout(function() {
-            $(document).on('mousedown.filerCtx', function(ev) {
-                if (!$(ev.target).closest('.filer-context-menu').length) closeFilerContextMenu();
-            });
-            $(document).on('keydown.filerCtx', function(ev) {
-                if (ev.key === 'Escape') closeFilerContextMenu();
-            });
-        }, 0);
+        presentFilerContextMenu(e, $menu);
     }
 
     /* ---- 新建文件 / 文件夹 ----
@@ -1593,6 +1642,7 @@
     window.expandFilerPanel = expandFilerPanel;
     window.isSystemOpenableFile = isSystemOpenableFile;
     window.openFileWithSystem = openFileWithSystem;
+    window.showReviewFileContextMenu = showReviewFileContextMenu;
 
     // ---- 搜索（后端全量搜索） ----
     var $searchInput = $('#fileSearchInput');

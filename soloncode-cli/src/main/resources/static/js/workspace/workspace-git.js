@@ -212,6 +212,19 @@
         if (typeof autoResize === 'function') autoResize(targetInput);
     }
 
+    /** 审查列表右键菜单（打开文件 / 打开文件夹），实现在 workspace-files.js */
+    function bindGitContextMenu(el, rawPath, name, isDir) {
+        el.addEventListener('contextmenu', function(e) {
+            if (typeof window.showReviewFileContextMenu !== 'function') return;
+            window.showReviewFileContextMenu(e, {
+                wsId: gitWorkspace,
+                relPath: rawPath,
+                name: name || String(rawPath || '').replace(/\/+$/, '').replace(/.*\//, ''),
+                isDirectory: !!isDir
+            });
+        });
+    }
+
     /** 绑定单击/双击：延迟单击以规避双击时的两次 click 冲突 */
     function bindGitClickDblClick(el, onClick, onDblClick) {
         var timer = null;
@@ -334,6 +347,7 @@
                     insertGitPathToInput(file.path);
                 }
             );
+            bindGitContextMenu(item, file.path, null, isDir);
 
             gitDiffFileList.appendChild(item);
         });
@@ -421,6 +435,7 @@
                                 insertGitPathToInput(childNode.path);
                             }
                         );
+                        bindGitContextMenu(childEl, childNode.path, childNode.name, childNode.type === 'directory');
                     })(child, childItem);
 
                     subListEl.appendChild(childItem);
@@ -1570,16 +1585,22 @@
         }
 
         // Office/PDF/压缩包等文件：放在操作栏最右侧，显式交给系统默认程序打开。
-        // 普通源码、配置文件不显示，避免把 SolonCode 内置查看器中的文件误切到外部程序。
-        if (viewerMode === 'file' && fileViewerCtx
+        // 文件详情与变更详情共用；普通源码、配置文件和目录不显示。
+        var openTarget = null;
+        if (viewerMode === 'file' && fileViewerCtx) {
+            openTarget = { path: fileViewerCtx.apiPath, name: fileViewerCtx.name, ws: fileViewerCtx.workspace };
+        } else if (viewerMode === 'diff' && path && !/\/$/.test(path)) {
+            openTarget = { path: path, name: path.replace(/.*\//, ''), ws: gitWorkspace };
+        }
+        if (openTarget
                 && typeof window.isSystemOpenableFile === 'function'
-                && window.isSystemOpenableFile(fileViewerCtx.name || fileViewerCtx.path)
+                && window.isSystemOpenableFile(openTarget.name || openTarget.path)
                 && typeof window.openFileWithSystem === 'function') {
             var systemOpenBtn = document.createElement('button');
             systemOpenBtn.className = 'git-action-btn git-action-open-system';
             systemOpenBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg> ' + I18n.t('centerViewer.openFile', '打开文件');
             systemOpenBtn.addEventListener('click', function() {
-                window.openFileWithSystem(fileViewerCtx.apiPath, fileViewerCtx.name, fileViewerCtx.workspace);
+                window.openFileWithSystem(openTarget.path, openTarget.name, openTarget.ws);
             });
             actionBar.appendChild(systemOpenBtn);
             hasAction = true;
