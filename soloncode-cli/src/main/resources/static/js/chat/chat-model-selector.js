@@ -518,8 +518,8 @@ function renderModelUI() {
     }
     $chatName.text(label).removeAttr('data-i18n');
     $newChatName.text(label).removeAttr('data-i18n');
-    $('#chatModelCurrent').attr('title', title);
-    $('#newChatModelCurrent').attr('title', title);
+    // 基础 title 单独记下：智能体模型的说明由 renderAgentModelMarks 在它后面追加，重绘时不会叠加
+    $('#chatModelCurrent, #newChatModelCurrent').attr('title', title).attr('data-base-title', title);
 
     var html = '';
     var isEmpty = modelList.length === 0;
@@ -555,6 +555,7 @@ function renderModelUI() {
 
     renderModelOptionRows($chatDropdown, meta, userEffort);
     renderModelOptionRows($newChatDropdown, meta, userEffort);
+    renderAgentModelMarks();
     updateModelOnboarding();
     }
 
@@ -779,11 +780,115 @@ function renderAgentUI() {
     $('#chatAgentDropdown, #newChatAgentDropdown').html(html);
     // 技能 / 连接器选择器把当前智能体的声明累加显示：切换智能体或列表刷新后跟着重绘
     if (window.Capabilities && typeof window.Capabilities.refresh === 'function') window.Capabilities.refresh();
+    // 模型选择器上的「智能体」标识也跟着当前智能体变
+    renderAgentModelMarks();
+}
+
+/* ===== 智能体指定的模型 =====
+ * Web 每次发送都带工具栏的模型，引擎里本轮选择优先于智能体配置：不把工具栏切过去，智能体配的模型就永远用不上。
+ * 所以选中配了模型的智能体时自动切换并加标识；不锁定，用户可以再换（比如配置的模型被限流）。
+ * 切回没配模型的智能体时，用户没手动换过就恢复切换前的模型。恢复点只在内存里，刷新页面后不再恢复。
+ * 模型已删除或停用时不切换，只提示。委派（task）不走这里：仍由引擎按智能体配置优先。
+ */
+var agentModelRestoreMap = {}; // { sessionKey: { restore: 切换前的模型, applied: 自动切到的模型 } }
+
+function agentHintOf(agentName) {
+    if (!agentName || typeof commandList === 'undefined' || !commandList) return null;
+    for (var i = 0; i < commandList.length; i++) {
+        var item = commandList[i];
+        if (item && item.type === 'subagent' && item.name === agentName) return item;
+    }
+    return null;
+}
+
+function modelInList(modelName) {
+    for (var i = 0; i < modelList.length; i++) {
+        if (modelList[i].name === modelName) return true;
+    }
+    return false;
+}
+
+/** 智能体指定的模型；没配时返回 null。available=false 表示已删除或停用 */
+function agentModelInfo(agentName) {
+    var hint = agentHintOf(agentName);
+    if (!hint || !hint.model) return null;
+    return { agent: agentName, model: hint.model, available: hint.modelAvailable !== false && modelInList(hint.model) };
+}
+
+function applyAgentModel(sid, agentName) {
+    var info = agentModelInfo(agentName);
+    var pending = agentModelRestoreMap[sid];
+    var current = getSelectedModel();
+    if (info && info.available) {
+        if (current !== info.model) {
+            // 连续切换多个配了模型的智能体时，保留最初那个模型作为恢复点
+            var restore = (pending && current === pending.applied) ? pending.restore : current;
+            agentModelRestoreMap[sid] = { restore: restore, applied: info.model };
+            selectModel(info.model);
+        }
+        return;
+    }
+    // 切到没配模型或模型不可用的智能体：用户没手动换过才恢复，手动选的以用户为准
+    if (pending) {
+        delete agentModelRestoreMap[sid];
+        if (pending.restore && current === pending.applied && modelInList(pending.restore)) {
+            selectModel(pending.restore);
+        }
+    }
+}
+
+/**
+ * 模型选择器上与智能体模型相关的提示：触发器悬停说明 + 下拉里标出智能体的模型。
+ * 触发器上不加「智能体」徽标（用户 2026-12-20 要求去掉），只在模型已删除或停用时显示告警徽标。
+ */
+function renderAgentModelMarks() {
+    if (typeof modelList === 'undefined') return;
+    var info = agentModelInfo(getSelectedAgent());
+    var current = getSelectedModel();
+    var badge = '';
+    var warn = false;
+    var tip = '';
+    if (info && modelList.length) {
+        var vars = { agent: info.agent, model: modelDisplayOf(info.model) };
+        if (!info.available) {
+            badge = I18n.t('toolbar.agentModelUnavailable');
+            warn = true;
+            tip = I18n.t('toolbar.agentModelUnavailableTitle', vars);
+        } else if (info.model === current) {
+            tip = I18n.t('toolbar.agentModelTitle', vars);
+        } else {
+            tip = I18n.t('toolbar.agentModelReplaced', vars);
+        }
+    }
+    $('#chatModelCurrent, #newChatModelCurrent').each(function () {
+        var $current = $(this);
+        var $badge = $current.find('.model-agent-badge');
+        if (badge) {
+            if (!$badge.length) {
+                $badge = $('<span class="model-agent-badge"></span>');
+                $current.find('.model-name').after($badge);
+            }
+            $badge.text(badge).toggleClass('is-warn', warn);
+        } else {
+            $badge.remove();
+        }
+        var base = $current.attr('data-base-title') || '';
+        $current.attr('title', tip ? (base ? base + '\n' : '') + tip : base);
+    });
+    var $items = $('#chatModelDropdown, #newChatModelDropdown').find('.model-dropdown-item');
+    $items.find('.model-agent-mark').remove();
+    if (info && info.available) {
+        $items.filter(function () { return $(this).attr('data-model') === info.model; })
+            .find('.model-item-desc')
+            .append('<span class="cap-item-badge cap-item-agent model-agent-mark">' + escapeHtml(I18n.t('chatcap.fromAgent')) + '</span>');
+    }
 }
 
 function selectAgent(agentName) {
     var sid = getSessionKey();
     sessionAgentMap[sid] = agentName || '';
+    // 先切模型再重绘：配了模型的智能体把工具栏切过去，切回来时恢复
+    applyAgentModel(sid, agentName || '');
     renderAgentUI();
     // 选择时调后端记住（与模型选择器保持一致）
     postAgentSelect({ sessionId: sid, agentName: agentName || '' });

@@ -17,6 +17,7 @@ package org.noear.solon.codecli.api.web.controller;
 
 import org.noear.snack4.ONode;
 import org.noear.solon.ai.agent.AgentSession;
+import org.noear.solon.ai.chat.ChatConfig;
 import org.noear.solon.ai.harness.HarnessResult;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.agent.AgentDefinition;
@@ -462,6 +463,14 @@ public class ChatWebController extends AbstractWebController {
             }
             if (mcps != null) {
                 item.put("mcpServers", mcps);
+            }
+            // 智能体指定的模型：工具栏选中该智能体时自动切到它并加标识（用户仍可再换）。
+            // modelAvailable=false 表示该模型已删除或停用（工具栏不切换，只提示）
+            String agentModel = definition.getModel();
+            if (Assert.isNotEmpty(agentModel)) {
+                ChatConfig agentModelConfig = currentEngine.getModelOrNull(agentModel);
+                item.put("model", agentModelConfig == null ? agentModel : agentModelConfig.getNameOrModel());
+                item.put("modelAvailable", agentModelConfig != null);
             }
             data.add(item);
         }
