@@ -1,6 +1,11 @@
 
 ### vNEXT
 
+* 添加 soloncode web 文件查看器下载文件
+* 修复 soloncode web 任务完成通知基本不弹出，并区分完成与失败、点击跳到对应对话
+* 修复 soloncode web 超过 2MB 的图片无法预览
+* 修复 soloncode web 刷新页面后侧边栏不显示仍在运行的对话
+
 ### v2026.12.20
 
 * 添加 soloncode web 右键用系统程序打开文件

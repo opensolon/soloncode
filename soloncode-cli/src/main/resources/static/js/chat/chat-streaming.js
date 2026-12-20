@@ -82,6 +82,9 @@ function sendMessage() {
         return;
     }
 
+    // 完成通知需要浏览器授权，而授权框只能在用户手势里弹：首次发送时请求一次
+    if (typeof window._requestNotifyPerm === 'function') window._requestNotifyPerm();
+
     /* 空闲 + 有排队：允许空 Enter 续发队头；有内容则入队尾再 drain */
     if (streamSess && !streamSess.isStreaming
         && !streamSess.stopRequested && !streamSess._stoppedTurn
@@ -285,6 +288,7 @@ function sendWithFormDataGrouped(sess, text, filesToSend, options) {
         // toast 负责即时反馈，系统通知保留在消息流中，避免用户错过短暂提示。
         if (typeof showToast === 'function') showToast(errorText, 'error', 3500);
         if (typeof appendSystemNotice === 'function') appendSystemNotice(sess, errorText);
+        sess._turnFailed = true;
         finishStream(sess);
     });
 }
@@ -652,6 +656,8 @@ function processWebEventNow(sess, webEvt) {
                 break;
 
             case 'system.error':
+                // 主智能体本轮出错（子任务的错误带 taskId，不算本轮失败）：供结束通知区分完成/失败
+                if (!taskId) sess._turnFailed = true;
                 finishThinkingBlock(sess);
                 sourceEl = appendErrorChunk(sess, p.message || '未知错误', taskId, taskDescription || p.title, agentName, p.code);
                 break;
@@ -759,6 +765,8 @@ function finishStream(sess) {
     var wasStreaming = sess.isStreaming;
     // 必须在复位 stopRequested 前读取：Stop 窗口期入队/结束后误 drain 的防护
     var wasStopped = !!sess.stopRequested || !!sess._stoppedTurn;
+    var wasFailed = !!sess._turnFailed;
+    sess._turnFailed = false;
     sess.isStreaming = false;
     sess.stopRequested = false;
     // 关闭流接收：done 之后的迟到 chunk 不得再把 UI 拉起
@@ -971,8 +979,11 @@ function finishStream(sess) {
     // 刷新任务面板
     if (window.loadTodos) window.loadTodos();
 
-    // 任务完成通知（页面在后台时弹通知 + 播放提示音）
-    setTimeout(window._notifyTaskComplete, 500);
+    // 任务结束通知（仅桌面通知，不播放声音）：只对真正在跑的一轮发，用户主动停止的不发
+    if (wasStreaming && typeof window._notifyTaskComplete === 'function') {
+        var _notifyInfo = { sessionId: sess.sessionId, failed: wasFailed, stopped: wasStopped };
+        setTimeout(function() { window._notifyTaskComplete(_notifyInfo); }, 500);
+    }
 
     // 当前轮结束后按 FIFO 自动发送排队消息（仅 active 会话）
     // setTimeout(0) 让本轮 UI 先收尾，避免与 setBtnSendMode 竞态
@@ -1479,6 +1490,7 @@ function handleWebGateChunk(raw) {
         if (!sid) return;
         // 一轮结束：通知其它面板（Git 面板据此刷新；文件监听是按需的，收起目录里的改动不会推送）
         $(document).trigger('soloncode:run-done', [sid]);
+        if (typeof clearServerRunning === 'function') clearServerRunning(sid);
         var sess = sessionMap[sid] || getOrCreateSession(sid);
         if (p.createdAt) sess._lastCreatedAt = p.createdAt;
         // 已知当前任务后，迟到的旧 run done 只能被忽略，不能结束新任务。

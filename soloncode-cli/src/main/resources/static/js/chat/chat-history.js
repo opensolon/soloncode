@@ -401,13 +401,26 @@ UiState.ready(function () {
     try { restoreActiveSession(); } catch (e) {}
 });
 
+/* 会话列表接口报告为运行中的会话（sessionId -> true），只用于侧边栏「进行中」标识 */
+var serverRunningSessions = {};
+function clearServerRunning(sessionId) {
+    if (sessionId && serverRunningSessions[sessionId]) {
+        delete serverRunningSessions[sessionId];
+        updateHistoryUI();
+    }
+}
+window.clearServerRunning = clearServerRunning;
+
 function loadSessionHistory() {
     $.get('/web/chat/sessions', function(resp) {
         try {
             var list = resp.data;
             chatHistory = [];
+            // 服务端仍在运行的会话：刷新页面后本页还没收到它们的流，先据此显示「进行中」，收到 system.done 时清除
+            serverRunningSessions = {};
             for (var i = 0; i < list.length; i++) {
                 chatHistory.push({ label: list[i].label, sessionId: list[i].sessionId, isPinned: list[i].isPinned === true });
+                if (list[i].running === true) serverRunningSessions[list[i].sessionId] = true;
             }
             historyLoaded = true;
             updateHistoryUI();
@@ -534,7 +547,9 @@ function updateHistoryUI() {
         for (var si = 0; si < sortedIndices.length; si++) {
             var i = sortedIndices[si];
             var sess = sessionMap[chatHistory[i].sessionId];
-            var streaming = sess && sess.isStreaming;
+            var sid = chatHistory[i].sessionId;
+            // 本页正在接收的流为准；本页还没接到流时，用会话列表接口报告的运行状态兜底
+            var streaming = (sess && sess.isStreaming) || (!(sess && sess._streamClosed) && serverRunningSessions[sid] === true);
             var isPinned = chatHistory[i].isPinned === true;
             var cls = 'sidebar-item'
                 + (i === currentChatIndex ? ' active' : '')

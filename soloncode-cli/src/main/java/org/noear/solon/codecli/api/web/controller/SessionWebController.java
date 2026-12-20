@@ -86,7 +86,7 @@ public class SessionWebController extends AbstractWebController {
      * 读取每个会话的标签（优先使用 meta.json 自定义标签，否则取首条用户消息），
      * 按置顶 + 创建时间（createdAt）倒序排列返回。同时恢复每个会话关联的循环任务。</p>
      *
-     * @return 会话列表，每项包含 sessionId、label、time、isPinned
+     * @return 会话列表，每项包含 sessionId、label、time、isPinned、running（是否正在运行）
      * @throws Exception 文件读取异常
      */
     @Get
@@ -94,6 +94,8 @@ public class SessionWebController extends AbstractWebController {
     public Result<List<Map>> sessions() throws Exception {
         // 获取当前用户 ID（仅在认证和对话隔离同时开启时用于过滤会话，否则返回 null）
         String userId = getCurrentUserId();
+        SessionManager sessions = sessionManager();
+        HarnessEngine engine = engine();
         Path sessionsPath = currentContext().getSessionsRoot();
         File sessionsDir = sessionsPath.toFile();
         List<Map> data = new ArrayList<>();
@@ -141,6 +143,10 @@ public class SessionWebController extends AbstractWebController {
                     item.put("label", label.length() > 30 ? label.substring(0, 30) + "..." : label);
                     item.put("time", createdAt);
                     item.put("isPinned", meta.isPinned());
+                    // 运行中状态：刷新页面后侧边栏据此恢复「进行中」标识。
+                    // 在跑的会话必然已在内存里，先查内存再判忙，避免为了列表把每个会话都从磁盘加载一遍
+                    item.put("running", sessions.getLoadedSession(sid) != null
+                            && runtimePort().isSessionBusy(engine, sid));
                     data.add(item);
 
                     // 定时任务已在 loop 插件挂接时全量恢复，列表页不再逐会话触发

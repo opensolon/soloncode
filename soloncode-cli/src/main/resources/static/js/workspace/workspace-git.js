@@ -601,6 +601,33 @@
 
         if (centerViewerContent) centerViewerContent.innerHTML = '<div class="center-viewer-scroll" style="padding:20px;color:var(--text-secondary)">' + I18n.t('common.loading') + '...</div>';
 
+        // 构造原始二进制读取 URL（用于图片/视频/下载）
+        var rawUrl = '/web/chat/filer/read-raw?path=' + encodeURIComponent(apiPath);
+        if (fileWorkspace !== 'workspace') {
+            rawUrl += '&mount=' + encodeURIComponent(fileWorkspace);
+        }
+        // 多工作区隔离：<img>/<video> 的 src 由浏览器直发，绕过了 fetch/XHR 劫持层，
+        // 必须显式在 URL 携带 workspaceId（统一入口 window.wsAndSuffix）
+        rawUrl += window.wsAndSuffix();
+
+        // 图片/视频/已知二进制不走文本读取：/read 有 2MB 上限且按 UTF-8 解码，
+        // 先读会让超过 2MB 的图片、PDF 直接报错，连「打开文件/下载」都用不了
+        if (isImageFile(path) || isVideoFile(path) || isBinaryFile(path)) {
+            fileViewerCtx = {
+                workspace: fileWorkspace,
+                apiPath: apiPath,
+                path: path,
+                displayPath: displayPath,
+                name: name,
+                status: status || lookupGitStatus(path),
+                content: '',
+                isText: false
+            };
+            renderFileContent('', name, undefined, path, rawUrl);
+            renderViewerActions(path, status || lookupGitStatus(path) || null);
+            return;
+        }
+
         var readUrl = '/web/chat/filer/read?path=' + encodeURIComponent(apiPath);
         if (fileWorkspace !== 'workspace') {
             readUrl += '&mount=' + encodeURIComponent(fileWorkspace);
@@ -617,16 +644,8 @@
                         + '</div>';
                     return;
                 }
-                // 构造原始二进制读取 URL（用于图片/视频）
-                var rawUrl = '/web/chat/filer/read-raw?path=' + encodeURIComponent(apiPath);
-                if (fileWorkspace !== 'workspace') {
-                    rawUrl += '&mount=' + encodeURIComponent(fileWorkspace);
-                }
-                // 多工作区隔离：<img>/<video> 的 src 由浏览器直发，绕过了 fetch/XHR 劫持层，
-                // 必须显式在 URL 携带 workspaceId（统一入口 window.wsAndSuffix）
-                rawUrl += window.wsAndSuffix();
                 // 保存查看上下文（编辑功能需要：工作区、相对路径、内容、文本判定）
-                var isTextFile = !(rawUrl && (isImageFile(path) || isVideoFile(path))) && !isBinaryFile(path);
+                var isTextFile = true;
                 fileViewerCtx = {
                     workspace: fileWorkspace,
                     apiPath: apiPath,
@@ -714,6 +733,16 @@
         }
         html += '</div></div>';
         centerViewerContent.innerHTML = html;
+        // 原始读取失败（文件不存在、超过 read-raw 上限、无权访问）时给出文字说明，不留一张破图
+        var mediaEl = centerViewerContent.querySelector('.file-view-media-img, .file-view-media-video');
+        if (mediaEl) {
+            mediaEl.addEventListener('error', function() {
+                var box = centerViewerContent.querySelector('.file-view-media-preview');
+                if (box && box.contains(mediaEl)) {
+                    box.innerHTML = '<div style="padding:20px;color:var(--color-danger)">' + escapeHtml(I18n.t('gitdiff.cannotReadFile')) + '</div>';
+                }
+            });
+        }
     }
 
     /**
@@ -1603,6 +1632,29 @@
                 window.openFileWithSystem(openTarget.path, openTarget.name, openTarget.ws);
             });
             actionBar.appendChild(systemOpenBtn);
+            hasAction = true;
+        }
+
+        // 下载：「打开文件」发生在服务端所在的机器上，远程访问或团队模式下只能靠下载拿到文件。
+        // 所有文件都提供；变更详情里已删除的文件不提供。
+        if (openTarget && openTarget.path && status !== 'D') {
+            var downloadBtn = document.createElement('button');
+            downloadBtn.className = 'git-action-btn git-action-download';
+            downloadBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ' + I18n.t('centerViewer.download');
+            downloadBtn.addEventListener('click', function() {
+                var url = '/web/chat/filer/download?path=' + encodeURIComponent(openTarget.path);
+                if (openTarget.ws && openTarget.ws !== 'workspace') url += '&mount=' + encodeURIComponent(openTarget.ws);
+                // 浏览器直发的 URL 不经过 fetch/XHR 劫持层，必须显式带上 workspaceId
+                url += window.wsAndSuffix();
+                var a = document.createElement('a');
+                a.href = url;
+                a.setAttribute('download', openTarget.name || '');
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function() { a.remove(); }, 0);
+            });
+            actionBar.appendChild(downloadBtn);
             hasAction = true;
         }
 

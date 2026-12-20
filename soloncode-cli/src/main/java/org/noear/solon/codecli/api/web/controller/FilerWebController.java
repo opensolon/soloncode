@@ -26,6 +26,9 @@ import org.noear.solon.codecli.workspace.WorkspaceManager;
 import org.noear.solon.core.handle.Context;
 import org.noear.solon.core.handle.Result;
 
+import java.io.InputStream;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -192,6 +195,66 @@ public class FilerWebController extends AbstractWebController {
             ctx.status(500);
             ctx.output("Failed to read file: " + e.getMessage());
         }
+    }
+
+    /**
+     * 下载工作区或文件挂载中的文件（文件查看器「下载」按钮）。
+     *
+     * <p>与「用系统程序打开」共用同一套路径围栏、挂载与符号链接校验，不限大小；按流输出，不整体读入内存。
+     * 系统打开发生在服务端所在的机器上，远程访问或团队模式下用户只能靠下载拿到文件。
+     * 一律以附件和 {@code application/octet-stream} 输出，浏览器不会在本站渲染其内容（HTML、SVG 等不会执行）。</p>
+     */
+    @Get
+    @Mapping("/web/chat/filer/download")
+    public void fileDownload(Context ctx,
+                             @Param(value = "mount", required = false) String mount,
+                             @Param("path") String path) throws Exception {
+        if (path == null || path.trim().isEmpty()) {
+            ctx.status(400);
+            ctx.output("Path is required");
+            return;
+        }
+        Path targetPath;
+        try {
+            targetPath = fileService().resolveFilePathForOpen(mount, path);
+        } catch (IllegalArgumentException e) {
+            ctx.status(404);
+            ctx.output(e.getMessage());
+            return;
+        } catch (SecurityException e) {
+            ctx.status(403);
+            ctx.output(e.getMessage());
+            return;
+        }
+
+        Path fileName = targetPath.getFileName();
+        ctx.contentType("application/octet-stream");
+        ctx.headerSet("Content-Disposition", contentDisposition(fileName == null ? "download" : fileName.toString()));
+        ctx.headerSet("X-Content-Type-Options", "nosniff");
+        ctx.headerSet("Cache-Control", "no-store");
+        ctx.contentLength(Files.size(targetPath));
+        try (InputStream in = Files.newInputStream(targetPath)) {
+            ctx.output(in);
+        }
+    }
+
+    /**
+     * 附件头：{@code filename} 给只认 ASCII 的客户端做兜底，{@code filename*}（RFC 5987）携带原始文件名，
+     * 中文与空格都能原样还原（URLEncoder 会把空格编成 +，这里改回 %20）。
+     */
+    static String contentDisposition(String name) {
+        StringBuilder ascii = new StringBuilder(name.length());
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            ascii.append(c >= 0x20 && c < 0x7f && c != '"' && c != '\\' ? c : '_');
+        }
+        String encoded;
+        try {
+            encoded = URLEncoder.encode(name, "UTF-8").replace("+", "%20");
+        } catch (UnsupportedEncodingException e) {
+            encoded = ascii.toString();
+        }
+        return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + encoded;
     }
 
     /**

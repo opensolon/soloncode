@@ -371,7 +371,9 @@
             };
         }
 
+        // 桌面宿主走自己的生命周期事件：网页通知与授权请求都关掉
         window._notifyTaskComplete = function () {};
+        window._requestNotifyPerm = function () {};
         studioLog("task lifecycle bridge installed");
     }
 
