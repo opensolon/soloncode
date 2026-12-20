@@ -1,6 +1,12 @@
 
 ### vNEXT
 
+### v2026.12.20
+
+* 添加 soloncode web 右键用系统程序打开文件
+* 添加 soloncode web 文件树右键删除（需确认）
+* 添加 soloncode web 智能体可配置技能和连接器
+
 ### v2026.12.18
 
 * 优化 soloncode web 大模型设置：高级项直接展示，默认模型统一在列表设置
