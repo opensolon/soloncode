@@ -837,6 +837,35 @@ function applyAgentModel(sid, agentName) {
     }
 }
 
+/* ===== 智能体指定的推理强度（定义里的 effort）=====
+ * 与模型同一套做法：Web 发送带上工具栏选的档位，本轮显式选择优先于智能体定义；所以选中该智能体时把工具栏切过去，
+ * 不锁定；切回没配档位的智能体且用户没手动换过时恢复。须在 applyAgentModel 之后调用：档位按切换后的模型收敛。
+ */
+var agentEffortRestoreMap = {}; // { sessionKey: { restore: 切换前的档位（'' = auto）, applied: 自动切到的档位 } }
+
+function applyAgentEffort(sid, agentName) {
+    var hint = agentHintOf(agentName);
+    var effort = hint && hint.effort ? hint.effort : '';
+    var pending = agentEffortRestoreMap[sid];
+    var current = getSelectedReasoning();
+    var meta = getCurrentModelMeta();
+    if (effort && window.ModelOptions.supports(meta)) {
+        var target = clampEffortForModel(effort, meta);
+        if (target && current !== target) {
+            var restore = (pending && current === pending.applied) ? pending.restore : current;
+            selectReasoning(target);
+            agentEffortRestoreMap[sid] = { restore: restore, applied: getSelectedReasoning() };
+        }
+        return;
+    }
+    if (pending) {
+        delete agentEffortRestoreMap[sid];
+        if (current === pending.applied) {
+            selectReasoning(pending.restore || 'auto');
+        }
+    }
+}
+
 /**
  * 模型选择器上与智能体模型相关的提示：触发器悬停说明 + 下拉里标出智能体的模型。
  * 触发器上不加「智能体」徽标（用户 2026-12-20 要求去掉），只在模型已删除或停用时显示告警徽标。
@@ -859,6 +888,17 @@ function renderAgentModelMarks() {
         } else {
             tip = I18n.t('toolbar.agentModelReplaced', vars);
         }
+    }
+    // 智能体定义的推理强度：当前模型支持推理时才提示（不支持时档位不生效）
+    var agentName = getSelectedAgent();
+    var hint = agentHintOf(agentName);
+    var meta = getCurrentModelMeta();
+    if (hint && hint.effort && modelList.length && window.ModelOptions.supports(meta)) {
+        var effortVars = { agent: agentName, effort: clampEffortForModel(hint.effort, meta) || hint.effort };
+        var effortTip = getSelectedReasoning() === effortVars.effort
+            ? I18n.t('toolbar.agentEffortTitle', effortVars)
+            : I18n.t('toolbar.agentEffortReplaced', effortVars);
+        tip = tip ? tip + '\n' + effortTip : effortTip;
     }
     $('#chatModelCurrent, #newChatModelCurrent').each(function () {
         var $current = $(this);
@@ -887,8 +927,9 @@ function renderAgentModelMarks() {
 function selectAgent(agentName) {
     var sid = getSessionKey();
     sessionAgentMap[sid] = agentName || '';
-    // 先切模型再重绘：配了模型的智能体把工具栏切过去，切回来时恢复
+    // 先切模型再重绘：配了模型的智能体把工具栏切过去，切回来时恢复；推理强度按切换后的模型收敛
     applyAgentModel(sid, agentName || '');
+    applyAgentEffort(sid, agentName || '');
     renderAgentUI();
     // 选择时调后端记住（与模型选择器保持一致）
     postAgentSelect({ sessionId: sid, agentName: agentName || '' });

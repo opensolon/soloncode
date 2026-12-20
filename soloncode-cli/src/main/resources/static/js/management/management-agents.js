@@ -295,10 +295,52 @@
         }).fail(function () { render([]); });
     }
 
+    // ---- 推理强度（front matter effort）----
+    // 空串 = auto（不写）。effortKnown=false：详情没带回该字段（如配置无法解析），保存时不接管，由后端保留原值
+    var effortKnown = true;
+
+    /** 所选模型的能力（来自输入面板已加载的模型列表）；跟随对话或未知模型时为 null（不限制档位） */
+    function selectedModelMeta() {
+        if (!currentModelValue || !Array.isArray(window.modelList)) return null;
+        for (var i = 0; i < window.modelList.length; i++) {
+            if (window.modelList[i].name === currentModelValue) return window.modelList[i];
+        }
+        return null;
+    }
+
+    function setEffortValue(value, known) {
+        effortKnown = known !== false;
+        $('#agentsEffort').val(value || '');
+        renderEffortPills();
+    }
+
+    // 按所选模型的能力显示档位：不支持推理的模型只留 auto；不在模型档位列表里的隐藏并就近收敛
+    function renderEffortPills() {
+        var meta = selectedModelMeta();
+        var value = $('#agentsEffort').val() || '';
+        var unsupported = !!meta && !window.ModelOptions.supports(meta);
+        var allowed = meta && !unsupported ? window.ModelOptions.allowedEfforts(meta) : null;
+        if (value && meta) {
+            var clamped = unsupported ? '' : window.ModelOptions.clampEffort(value, meta);
+            if (clamped !== value) {
+                value = clamped || '';
+                $('#agentsEffort').val(value);
+            }
+        }
+        $('#agentsEffortPills button[data-effort]').each(function () {
+            var effort = $(this).attr('data-effort') || '';
+            var visible = !effort || (!unsupported && (!allowed || allowed.indexOf(effort) >= 0));
+            $(this).toggle(visible).toggleClass('active', effort === value);
+        });
+        var hintKey = unsupported ? 'agents.effortUnsupported' : 'agents.effortHint';
+        $('#agentsEffortHint').attr('data-i18n', hintKey).text(I18n.t(hintKey));
+    }
+
     function selectModelValue(name) {
         currentModelValue = name || '';
         $('#agentsModel').val(currentModelValue);
         renderModelTrigger();
+        renderEffortPills();
         // 重置 active 样式
         var $items = $('#agentsModelDropdown').find('.model-dropdown-item');
         $items.removeClass('active');
@@ -476,6 +518,7 @@
         $('#agentsToolsSelector').hide().removeClass('is-open');
         setSelectedTools([]);
         populateModelOptions('');
+        setEffortValue('', true);
         $('.agents-cap-selector').removeClass('open');
         setCapValues('skills', [], true);
         setCapValues('mcps', [], true);
@@ -506,6 +549,7 @@
             $('#agentsToolsSelector').hide().removeClass('is-open');
             setSelectedTools(data.tools || []);
             populateModelOptions(data.model || '');
+            setEffortValue(data.effort || '', typeof data.effort === 'string');
             // 详情没带回 skills / mcpServers（如配置无法解析）：标记未知，保存时不接管，由后端保留原值
             setCapValues('skills', data.skills || [], Array.isArray(data.skills));
             setCapValues('mcps', data.mcpServers || [], Array.isArray(data.mcpServers));
@@ -648,6 +692,7 @@
         Object.keys(CAP_FIELDS).forEach(function (field) {
             if (capState[field].known) body[CAP_FIELDS[field].bodyKey] = capState[field].values.slice();
         });
+        if (effortKnown) body.effort = $('#agentsEffort').val() || '';
         if (sourceName && sourceScope) { body.sourceName = sourceName; body.sourceScope = sourceScope; body.sourceBuiltin = builtinSource; }
         var isEdit = !!editName && !builtinSource;
         if (isEdit) { body.originalName = editName; body.originalScope = editScope; }
@@ -665,6 +710,11 @@
 
     initModelSelector();
     initCapSelectors();
+    $('#agentsEffortPills').on('click', 'button[data-effort]', function () {
+        $('#agentsEffort').val($(this).attr('data-effort') || '');
+        effortKnown = true;
+        renderEffortPills();
+    });
 
     window._settingsAgents = { load: loadList, reset: resetForm, showList: showListView };
 })();

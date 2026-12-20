@@ -613,6 +613,49 @@ class AgentSettingsControllerTest {
         assertNotEquals(200, controller.agentsAdd(ONode.ofBean(body).toJson()).getCode());
     }
 
+    @Test
+    void effortRoundTripsAndFollowsTakeoverRules() throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("name", "deep");
+        body.put("scope", "workspace");
+        body.put("description", "d");
+        body.put("tools", Arrays.asList("read"));
+        body.put("effort", "high");
+        body.put("systemPrompt", "p");
+        assertEquals(200, controller.agentsAdd(ONode.ofBean(body).toJson()).getCode());
+
+        Path file = java.nio.file.Paths.get(engine.getWorkspace(), ".soloncode/agents/deep.md").toAbsolutePath().normalize();
+        String markdown = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(markdown.contains("effort: \"high\""), markdown);
+        String detailJson = ONode.ofBean(controller.agentsGet("deep", "workspace").getData()).toJson();
+        assertTrue(detailJson.contains("\"effort\":\"high\""), detailJson);
+
+        // 不带 effort：保留原值
+        body.remove("effort");
+        body.put("originalName", "deep");
+        body.put("originalScope", "workspace");
+        assertEquals(200, controller.agentsUpdate(ONode.ofBean(body).toJson()).getCode());
+        markdown = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertEquals(1, countOf(markdown, "effort:"), markdown);
+
+        // 替换
+        body.put("effort", "low");
+        assertEquals(200, controller.agentsUpdate(ONode.ofBean(body).toJson()).getCode());
+        markdown = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(markdown.contains("effort: \"low\""), markdown);
+        assertEquals(1, countOf(markdown, "effort:"), markdown);
+
+        // auto / 空串：清除
+        body.put("effort", "auto");
+        assertEquals(200, controller.agentsUpdate(ONode.ofBean(body).toJson()).getCode());
+        markdown = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertFalse(markdown.contains("effort"), markdown);
+
+        // 非法值拒绝
+        body.put("effort", "ultra");
+        assertNotEquals(200, controller.agentsUpdate(ONode.ofBean(body).toJson()).getCode());
+    }
+
     private static int countOf(String text, String token) {
         int count = 0;
         for (int i = text.indexOf(token); i >= 0; i = text.indexOf(token, i + token.length())) count++;

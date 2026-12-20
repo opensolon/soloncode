@@ -472,6 +472,10 @@ public class ChatWebController extends AbstractWebController {
                 item.put("model", agentModelConfig == null ? agentModel : agentModelConfig.getNameOrModel());
                 item.put("modelAvailable", agentModelConfig != null);
             }
+            // 智能体定义的推理强度：工具栏选中该智能体时自动切到它（可再换）
+            if (definition.getEffort() != null) {
+                item.put("effort", definition.getEffort());
+            }
             data.add(item);
         }
 

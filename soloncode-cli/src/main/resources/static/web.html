@@ -1421,6 +1421,18 @@
                                     <div class="form-hint" data-i18n="agents.modelHint">留空时该智能体跟随对话选择的模型运行。</div>
                                 </div>
                                 <div class="form-group">
+                                    <label data-i18n="toolbar.reasoningStrength">推理强度</label>
+                                    <input type="hidden" id="agentsEffort" value=""/>
+                                    <div class="model-option-pills agents-effort-pills" id="agentsEffortPills">
+                                        <button type="button" data-effort="" title="跟随模型或供应商默认，通常最省心" data-i18n-title="toolbar.effort.auto">auto</button>
+                                        <button type="button" data-effort="low" title="更快更省，适合简单问答" data-i18n-title="toolbar.effort.low">low</button>
+                                        <button type="button" data-effort="medium" title="均衡表现，日常任务推荐" data-i18n-title="toolbar.effort.medium">medium</button>
+                                        <button type="button" data-effort="high" title="更仔细分析，适合难问题" data-i18n-title="toolbar.effort.high">high</button>
+                                        <button type="button" data-effort="max" title="最强思考，通常最慢也更费额度" data-i18n-title="toolbar.effort.max">max</button>
+                                    </div>
+                                    <div class="form-hint" id="agentsEffortHint" data-i18n="agents.effortHint">选 auto 时：直接对话按输入框选择的推理强度；被委派时与发起方同一模型才沿用它的档位，否则用模型默认。</div>
+                                </div>
+                                <div class="form-group">
                                     <label data-i18n="agents.systemPrompt">系统提示词 <span class="required">*</span></label>
                                      <textarea id="agentsSystemPrompt" class="agents-prompt-editor" rows="5" spellcheck="false" placeholder="你是一位专项智能体。请说明职责、工作方式和输出要求。" data-i18n-placeholder="agents.promptPlaceholder"></textarea>
                                      <div class="form-hint" data-i18n="agents.formHint">这里只填写智能体的角色、职责与工作要求，配置头由系统自动生成。内置智能体可复制到用户或工作区进行覆盖。</div>
