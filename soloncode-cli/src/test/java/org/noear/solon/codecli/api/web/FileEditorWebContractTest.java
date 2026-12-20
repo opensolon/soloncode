@@ -115,8 +115,12 @@ public class FileEditorWebContractTest {
         String create = js.substring(js.indexOf("function createEntry(info, name, type)"), js.indexOf("function revealCreatedEntry(info)"));
         assertTrue(create.contains("'/web/chat/filer/create'"));
         assertTrue(create.contains("res.description || res.message"), "失败提示必须读后端 description");
-        assertTrue(create.contains("window.openFileViewer(viewPath"), "新建文件后直接打开查看器");
-        assertTrue(create.contains("{ mount: info.wsId || 'workspace' }"),
+        // 打开查看器收口到 openFileInViewer（文件树单击、搜索结果、新建文件共用）
+        assertTrue(create.contains("openFileInViewer(newPath, data.name || name, info.wsId || 'workspace')"),
+                "新建文件后直接打开查看器，且必须显式传所属工作区");
+        String viewer = js.substring(js.indexOf("function openFileInViewer(path, name, wsId)"), js.indexOf("function openFileWithSystem(path, name, wsId)"));
+        assertTrue(viewer.contains("window.openFileViewer(viewPath"), "新建文件后直接打开查看器");
+        assertTrue(viewer.contains("{ mount: wsId || 'workspace' }"),
                 "必须显式传所属工作区，否则按最近展开的根解析，会读写到别的挂载里的同名文件");
 
         String prompt = js.substring(js.indexOf("function promptCreateEntry(info, type)"), js.indexOf("function createEntry(info, name, type)"));
@@ -124,8 +128,8 @@ public class FileEditorWebContractTest {
                 "回车提交必须避开输入法组合态（jQuery 事件不带 isComposing）");
 
         String fileClick = js.substring(js.indexOf("// 文件：单击打开查看器，双击加入对话"));
-        assertTrue(fileClick.contains("window.openFileViewer(viewPath, node.name, undefined, { mount: wsId })"),
-                "文件树点文件也必须显式传所属工作区");
+        assertTrue(fileClick.contains("var wsId = getNodeWorkspaceId($nodeEl);\n                    openFileInViewer(node.path, node.name, wsId);"),
+                "文件树点文件也必须显式传所属工作区（单击只用内置查看器，不调系统程序）");
 
         String reveal = js.substring(js.indexOf("function revealCreatedEntry(info)"), js.indexOf("function initFilerContextMenu()"));
         int open = reveal.indexOf("$children.addClass('open')");

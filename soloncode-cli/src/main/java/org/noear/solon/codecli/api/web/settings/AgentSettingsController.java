@@ -47,6 +47,9 @@ public class AgentSettingsController extends BaseSettingsController {
     static final String WORKSPACE_ALIAS = "@workspace-agents";
     private static final Pattern NAME_PATTERN = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$");
     private static final int MAX_DESCRIPTION_LENGTH = 1000;
+    /** 声明的技能 / 连接器：只记名字，数量与单项长度做个兜底上限，防止异常输入撑大文件头 */
+    private static final int MAX_SELECTION_COUNT = 64;
+    private static final int MAX_SELECTION_NAME_LENGTH = 256;
     private static final int MAX_PROMPT_LENGTH = 256 * 1024;
     private static final int MAX_FILE_SIZE = 512 * 1024;
     private static final Pattern TOP_LEVEL_KEY_PATTERN = Pattern.compile("^[A-Za-z_][A-Za-z0-9_-]*\\s*:.*$");
@@ -288,6 +291,9 @@ public class AgentSettingsController extends BaseSettingsController {
             String model = root.get("model").getString();
             if (model != null) model = model.trim();
             List<String> tools = readStringList(root.get("tools"));
+            // skills / mcpServers：字段缺省 = 不接管（保留原文件里的值）；传数组 = 接管（空数组即清除）
+            List<String> skills = root.hasKey("skills") ? readTrimmedList(root.get("skills")) : null;
+            List<String> mcpServers = root.hasKey("mcpServers") ? readTrimmedList(root.get("mcpServers")) : null;
             String originalName = root.get("originalName").getString();
             String originalScopeValue = root.get("originalScope").getString();
             String originalScope = Assert.isEmpty(originalScopeValue) ? scope : normalizeScope(originalScopeValue);
@@ -298,6 +304,10 @@ public class AgentSettingsController extends BaseSettingsController {
             if (Assert.isEmpty(systemPrompt)) return Result.failure("系统提示词不能为空");
             if (description.length() > MAX_DESCRIPTION_LENGTH) return Result.failure("描述最长 1000 个字符");
             if (systemPrompt.length() > MAX_PROMPT_LENGTH) return Result.failure("系统提示词最大允许 256 KB");
+            invalid = validateSelection("技能", skills);
+            if (invalid != null) return Result.failure(invalid);
+            invalid = validateSelection("连接器", mcpServers);
+            if (invalid != null) return Result.failure(invalid);
 
             String originalMarkdown = null;
             if (update) {
@@ -328,7 +338,7 @@ public class AgentSettingsController extends BaseSettingsController {
                 }
             }
 
-            String markdown = buildMarkdown(name, description, tools, model, systemPrompt, originalMarkdown);
+            String markdown = buildMarkdown(name, description, tools, model, skills, mcpServers, systemPrompt, originalMarkdown);
             if (markdown.getBytes(StandardCharsets.UTF_8).length > MAX_FILE_SIZE) return Result.failure("智能体文件最大允许 512 KB");
             parseAndValidate(markdown, name);
 
@@ -426,6 +436,10 @@ public class AgentSettingsController extends BaseSettingsController {
         item.put("model", definition.getModel());
         item.put("tools", definition.getMetadata().getTools());
         item.put("disallowedTools", definition.getMetadata().getDisallowedTools());
+        item.put("skills", definition.getMetadata().getSkills() == null
+                ? Collections.emptyList() : definition.getMetadata().getSkills());
+        item.put("mcpServers", definition.getMetadata().getMcpServers() == null
+                ? Collections.emptyList() : definition.getMetadata().getMcpServers());
         item.put("enabled", definition.getMetadata().isEnabled());
         item.put("hidden", definition.getMetadata().isHidden());
         item.put("scope", scope);
@@ -492,6 +506,18 @@ public class AgentSettingsController extends BaseSettingsController {
         return result;
     }
 
+    /** trim + 丢空 + 去重保序（与引擎 AgentSelections 的归一同口径） */
+    private List<String> readTrimmedList(ONode node) {
+        List<String> values = new ArrayList<>();
+        for (String value : readStringList(node)) {
+            String trimmed = value.trim();
+            if (!trimmed.isEmpty() && !values.contains(trimmed)) {
+                values.add(trimmed);
+            }
+        }
+        return values;
+    }
+
     private List<String> readStringList(ONode node) {
         List<String> values = new ArrayList<>();
         if (node != null && node.isArray()) {
@@ -505,11 +531,25 @@ public class AgentSettingsController extends BaseSettingsController {
         return values;
     }
 
+    /** 只做格式校验：不要求所选项当前存在（用户级定义可能引用只在某个工作区才有的技能），失效项由引擎运行时剔除 */
+    private String validateSelection(String label, List<String> names) {
+        if (names == null) return null;
+        if (names.size() > MAX_SELECTION_COUNT) return label + "最多选择 " + MAX_SELECTION_COUNT + " 个";
+        for (String item : names) {
+            if (item.length() > MAX_SELECTION_NAME_LENGTH) return label + "名称过长: " + item;
+            if (item.indexOf('\n') >= 0 || item.indexOf('\r') >= 0) return label + "名称不能包含换行";
+        }
+        return null;
+    }
+
     private String buildMarkdown(String name, String description, List<String> tools,
-                                 String model, String systemPrompt, String originalMarkdown) {
+                                 String model, List<String> skills, List<String> mcpServers,
+                                 String systemPrompt, String originalMarkdown) {
         // model != null 表示前端明确接管模型设置（含清空）；null 表示保留旧 front matter 中的 model
+        // skills / mcpServers 同理：null 保留原值，非 null 接管（空列表即清除）
         boolean takeoverModel = model != null;
-        List<String> preservedLines = extractPreservedFrontMatter(originalMarkdown, takeoverModel);
+        List<String> preservedLines = extractPreservedFrontMatter(originalMarkdown, takeoverModel,
+                skills != null, mcpServers != null);
         StringBuilder markdown = new StringBuilder();
         markdown.append("---\n");
         markdown.append("name: ").append(ONode.ofBean(name).toJson()).append('\n');
@@ -517,6 +557,12 @@ public class AgentSettingsController extends BaseSettingsController {
         markdown.append("tools: ").append(ONode.ofBean(tools).toJson()).append('\n');
         if (!Assert.isEmpty(model)) {
             markdown.append("model: ").append(ONode.ofBean(model).toJson()).append('\n');
+        }
+        if (skills != null && !skills.isEmpty()) {
+            markdown.append("skills: ").append(ONode.ofBean(skills).toJson()).append('\n');
+        }
+        if (mcpServers != null && !mcpServers.isEmpty()) {
+            markdown.append("mcpServers: ").append(ONode.ofBean(mcpServers).toJson()).append('\n');
         }
         for (String line : preservedLines) {
             markdown.append(line).append('\n');
@@ -562,11 +608,8 @@ public class AgentSettingsController extends BaseSettingsController {
         return result.toString();
     }
 
-    private List<String> extractPreservedFrontMatter(String markdown) {
-        return extractPreservedFrontMatter(markdown, true);
-    }
-
-    private List<String> extractPreservedFrontMatter(String markdown, boolean takeoverModel) {
+    private List<String> extractPreservedFrontMatter(String markdown, boolean takeoverModel,
+                                                     boolean takeoverSkills, boolean takeoverMcps) {
         List<String> result = new ArrayList<>();
         if (Assert.isEmpty(markdown)) return result;
         String normalized = markdown.replace("\r\n", "\n").replace('\r', '\n');
@@ -581,7 +624,10 @@ public class AgentSettingsController extends BaseSettingsController {
             if (topLevel) {
                 String key = line.substring(0, line.indexOf(':')).trim();
                 skip = "name".equals(key) || "description".equals(key)
-                        || "tools".equals(key) || (takeoverModel && "model".equals(key));
+                        || "tools".equals(key)
+                        || (takeoverModel && "model".equals(key))
+                        || (takeoverSkills && "skills".equals(key))
+                        || (takeoverMcps && "mcpServers".equals(key));
             }
             if (!skip) result.add(line);
         }

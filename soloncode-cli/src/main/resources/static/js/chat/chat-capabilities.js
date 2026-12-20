@@ -121,8 +121,9 @@
      * 「清空」按钮文案：技能在关闭自动发现时，未选择 = 不提供技能，不能再叫「不限制」
      * （window.skillDiscoveryEnabled 由通用设置写入，未知时按开启处理）
      */
-    function clearText(field) {
-        return field === 'skills' && window.skillDiscoveryEnabled === false
+    function clearText(field, hasDeclared) {
+        // 当前智能体有声明时，清掉的只是会话选择、声明仍生效，也不能叫「不限制」
+        return hasDeclared || field === 'skills' && window.skillDiscoveryEnabled === false
             ? t('chatcap.clearSelection')
             : t('chatcap.unrestricted');
     }
@@ -131,19 +132,25 @@
         return t(field === 'skills' ? 'chatcap.searchSkills' : 'chatcap.searchMcp');
     }
 
-    function itemHtml(item, selected) {
-        var active = selected.indexOf(item.value) >= 0;
-        var tip = item.value + (item.desc ? '\n' + item.desc : '');
+    /**
+     * @param locked 当前智能体声明的项（值列表）：与会话选择累加、不能在这里取消，显示为选中并带「智能体」徽标
+     */
+    function itemHtml(item, selected, locked) {
+        var isLocked = !!locked && locked.indexOf(item.value) >= 0;
+        var active = isLocked || selected.indexOf(item.value) >= 0;
+        var tip = item.value + (item.desc ? '\n' + item.desc : '') + (isLocked ? '\n' + t('chatcap.fromAgentTitle') : '');
 
         return ''
-            + '<div class="cap-item' + (active ? ' active' : '') + '"'
+            + '<div class="cap-item' + (active ? ' active' : '') + (isLocked ? ' locked' : '') + '"'
             + ' data-value="' + esc(item.value) + '"'
+            + (isLocked ? ' data-locked="1"' : '')
             + ' title="' + esc(tip) + '">'
             + '  <span class="cap-check">' + (active ? '✓' : '') + '</span>'
             + '  <span class="cap-item-main">'
             + '    <span class="cap-item-name">'
             + '      <span class="cap-item-text">' + esc(item.label) + '</span>'
             + (item.badge ? '<span class="cap-item-badge">' + esc(item.badge) + '</span>' : '')
+            + (isLocked ? '<span class="cap-item-badge cap-item-agent">' + esc(t('chatcap.fromAgent')) + '</span>' : '')
             + '    </span>'
             + (item.desc ? '<span class="cap-item-desc">' + esc(item.desc) + '</span>' : '')
             + '  </span>'
@@ -151,17 +158,52 @@
     }
 
     /** 列表 HTML（含空态 / 无匹配），两处选择器共用 */
-    function itemsHtml(items, selected, query) {
+    function itemsHtml(items, selected, query, locked) {
         var sel = selected || [];
         var q = String(query || '').toLowerCase().trim();
         var html = '';
         items.forEach(function (item) {
             if (q && (item.value + ' ' + item.label + ' ' + item.desc).toLowerCase().indexOf(q) < 0) return;
-            html += itemHtml(item, sel);
+            html += itemHtml(item, sel, locked);
         });
         if (html) return html;
         return '<div class="model-empty-state"><div class="model-empty-desc">'
             + esc(q ? t('chatcap.noMatch') : t('chatcap.empty')) + '</div></div>';
+    }
+
+    /**
+     * 当前选中的智能体声明的技能 / 连接器（后端 /web/chat/hints 给出的实际生效声明）。
+     * 引擎按「智能体声明 + 会话选择」累加生效，所以工具栏要把它们一起显示，不然看着像没生效。
+     */
+    function agentDeclared(field) {
+        var name = typeof window.getSelectedAgent === 'function' ? window.getSelectedAgent() : '';
+        if (!name || typeof commandList === 'undefined' || !commandList) return [];
+        for (var i = 0; i < commandList.length; i++) {
+            var item = commandList[i];
+            if (item && item.type === 'subagent' && item.name === name) {
+                return (field === 'skills' ? item.skills : item.mcpServers) || [];
+            }
+        }
+        return [];
+    }
+
+    /** 声明名 → 列表项的值：技能声明可写完整标识、省略 @ 的路径或唯一短名 */
+    function lockedValues(field, items) {
+        var declared = agentDeclared(field);
+        if (!declared.length) return [];
+        var values = [];
+        declared.forEach(function (name) {
+            var bare = String(name).replace(/^@/, '');
+            for (var i = 0; i < items.length; i++) {
+                var v = items[i].value;
+                if (v === name || String(v).replace(/^@/, '') === bare
+                        || (field === 'skills' && bare.indexOf('/') < 0 && shortName(v) === bare)) {
+                    if (values.indexOf(v) < 0) values.push(v);
+                    return;
+                }
+            }
+        });
+        return values;
     }
 
     function selectedCount(field) {
@@ -244,18 +286,29 @@
         var field = widget.dim.field;
         // 计数与勾选只看当前可用项：已禁用 / 未启用的不显示，也就不该算进标签
         var selected = filterAvailable(field, current()[field]);
+        var items = itemsOf(field);
+        // 当前智能体的声明与会话选择累加生效：一起计数、一起列出
+        var locked = lockedValues(field, items);
+        var effective = locked.slice();
+        selected.forEach(function (v) { if (effective.indexOf(v) < 0) effective.push(v); });
 
-        widget.$items.html(itemsHtml(itemsOf(field), selected, widget.$search.val()));
+        widget.$items.html(itemsHtml(items, selected, widget.$search.val(), locked));
 
         // 标题只显示「技能」或「技能 3」，与模型选择器的短标签口径一致
-        widget.$name.text(label(field, selected.length));
-        if (selected.length) widget.$name.attr('title', selected.join('\n'));
-        else widget.$name.removeAttr('title');
-        widget.$root.toggleClass('has-selection', selected.length > 0);
+        widget.$name.text(label(field, effective.length));
+        if (effective.length) {
+            var tip = effective.map(function (v) {
+                return locked.indexOf(v) >= 0 ? v + ' (' + t('chatcap.fromAgent') + ')' : v;
+            });
+            widget.$name.attr('title', tip.join('\n'));
+        } else {
+            widget.$name.removeAttr('title');
+        }
+        widget.$root.toggleClass('has-selection', effective.length > 0);
 
         // 文案每次重绘时同步：语言包是异步加载的，不能在构建期就把 t() 结果烧进 DOM
         widget.$search.attr('placeholder', searchPlaceholder(field));
-        widget.$dd.find('.cap-clear').text(clearText(field)).prop('disabled', selected.length === 0);
+        widget.$dd.find('.cap-clear').text(clearText(field, locked.length > 0)).prop('disabled', selected.length === 0);
         widget.$dd.find('.cap-add').text(t('chatcap.add'));
     }
 
@@ -400,7 +453,8 @@
         });
 
         $root.on('click', '.cap-item', function () {
-            if ($(this).attr('data-disabled')) return;
+            // 智能体声明的项不能在这里取消（改智能体定义才行）
+            if ($(this).attr('data-disabled') || $(this).attr('data-locked')) return;
             toggle(widget, $(this).attr('data-value'));
         });
 
@@ -491,7 +545,9 @@
         filterAvailable: filterAvailable,
         itemsHtml: itemsHtml,
         // 切会话后由宿主同步：本文件的勾选与标签随会话走，不跨对话残留
-        syncSession: syncSession
+        syncSession: syncSession,
+        // 切换智能体或智能体列表刷新后重绘：声明的项随当前智能体变化
+        refresh: renderAll
     };
 
     window.reloadCapabilities = function () {

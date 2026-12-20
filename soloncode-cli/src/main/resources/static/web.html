@@ -1372,6 +1372,38 @@
                                     </div>
                                 </div>
                                 <div class="form-group">
+                                    <label data-i18n="agents.skills">技能</label>
+                                    <div class="model-selector agents-model-selector agents-cap-selector" id="agentsSkillsSelector" data-field="skills">
+                                        <div class="model-selector-current" tabindex="0" role="button">
+                                            <span class="model-name" data-i18n="agents.selectionNone">不限制</span>
+                                            <i class="layui-icon layui-icon-down model-arrow"></i>
+                                        </div>
+                                        <div class="model-dropdown cap-dropdown">
+                                            <div class="model-search-wrap"><input type="text" class="model-search-input"/></div>
+                                            <div class="model-dropdown-items"></div>
+                                            <div class="model-dropdown-footer cap-footer agents-cap-footer"><button type="button" class="cap-clear" data-i18n="agents.selectionNone">不限制</button></div>
+                                        </div>
+                                    </div>
+                                    <div class="agents-cap-chips" id="agentsSkillsChips"></div>
+                                    <div class="form-hint" data-i18n="agents.skillsHint">选择后，使用该智能体时技能清单会包含这些技能，并与会话中选择的技能累加。</div>
+                                </div>
+                                <div class="form-group">
+                                    <label data-i18n="agents.mcpServers">连接器</label>
+                                    <div class="model-selector agents-model-selector agents-cap-selector" id="agentsMcpsSelector" data-field="mcps">
+                                        <div class="model-selector-current" tabindex="0" role="button">
+                                            <span class="model-name" data-i18n="agents.selectionNone">不限制</span>
+                                            <i class="layui-icon layui-icon-down model-arrow"></i>
+                                        </div>
+                                        <div class="model-dropdown cap-dropdown">
+                                            <div class="model-search-wrap"><input type="text" class="model-search-input"/></div>
+                                            <div class="model-dropdown-items"></div>
+                                            <div class="model-dropdown-footer cap-footer agents-cap-footer"><button type="button" class="cap-clear" data-i18n="agents.selectionNone">不限制</button></div>
+                                        </div>
+                                    </div>
+                                    <div class="agents-cap-chips" id="agentsMcpsChips"></div>
+                                    <div class="form-hint" data-i18n="agents.mcpHint">选择后，使用该智能体时会提供这些连接器，并与会话中选择的连接器累加。</div>
+                                </div>
+                                <div class="form-group">
                                     <label data-i18n="agents.model">运行模型</label>
                                     <input type="hidden" id="agentsModel" value=""/>
                                     <div class="model-selector agents-model-selector" id="agentsModelSelector">

@@ -777,6 +777,8 @@ function renderAgentUI() {
         html += '<button type="button" class="agent-dropdown-item' + (item.name === selected ? ' active' : '') + '" data-agent="' + escapeHtml(item.name) + '"><span class="agent-item-name">' + escapeHtml(item.name) + '</span><span class="agent-item-desc">' + escapeHtml(item.description || '') + '</span></button>';
     }
     $('#chatAgentDropdown, #newChatAgentDropdown').html(html);
+    // 技能 / 连接器选择器把当前智能体的声明累加显示：切换智能体或列表刷新后跟着重绘
+    if (window.Capabilities && typeof window.Capabilities.refresh === 'function') window.Capabilities.refresh();
 }
 
 function selectAgent(agentName) {

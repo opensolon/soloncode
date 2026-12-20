@@ -20,6 +20,7 @@ import org.noear.solon.ai.agent.AgentSession;
 import org.noear.solon.ai.harness.HarnessResult;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.agent.AgentDefinition;
+import org.noear.solon.ai.harness.agent.AgentSelections;
 import org.noear.solon.ai.harness.command.Command;
 import org.noear.solon.ai.i18n.AiI18n;
 import org.noear.solon.ai.mount.catalog.SkillDescriptor;
@@ -448,11 +449,20 @@ public class ChatWebController extends AbstractWebController {
         }
 
         for (AgentDefinition definition : currentEngine.getAgentManager().getAgents()) {
-            Map<String, String> item = new LinkedHashMap<>();
+            Map<String, Object> item = new LinkedHashMap<>();
             item.put("name", definition.getName());
             // 内置子代理有语言版本，与命令描述同一语言
             item.put("description", currentEngine.getAgentDescription(definition, hintLocale));
             item.put("type", "subagent");
+            // 实际生效的声明（已按工具权限与失效项过滤）：选中该智能体时与会话选择累加，工具栏据此展示
+            List<String> skills = AgentSelections.skillsOf(currentEngine, definition);
+            List<String> mcps = AgentSelections.mcpsOf(currentEngine, definition);
+            if (skills != null) {
+                item.put("skills", skills);
+            }
+            if (mcps != null) {
+                item.put("mcpServers", mcps);
+            }
             data.add(item);
         }
 

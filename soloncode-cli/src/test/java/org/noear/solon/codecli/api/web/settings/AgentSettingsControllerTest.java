@@ -524,6 +524,102 @@ class AgentSettingsControllerTest {
     }
 
     @Test
+    void addAgentWithSkillsAndMcpServersWritesFrontMatterAndEchoesBack() throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("name", "office");
+        body.put("scope", "workspace");
+        body.put("description", "office work");
+        body.put("tools", Arrays.asList("read", "skill", "mcp"));
+        body.put("skills", Arrays.asList("@agent-skills/office", " @agent-skills/office ", "markitdown"));
+        body.put("mcpServers", Arrays.asList("wps"));
+        body.put("systemPrompt", "Do office work.");
+
+        assertEquals(200, controller.agentsAdd(ONode.ofBean(body).toJson()).getCode());
+        Path file = java.nio.file.Paths.get(engine.getWorkspace(), ".soloncode/agents/office.md").toAbsolutePath().normalize();
+        String markdown = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(markdown.contains("skills: [\"@agent-skills/office\",\"markitdown\"]"), markdown);
+        assertTrue(markdown.contains("mcpServers: [\"wps\"]"), markdown);
+
+        // 引擎能解析出同样的声明
+        String detailJson = ONode.ofBean(controller.agentsGet("office", "workspace").getData()).toJson();
+        assertTrue(detailJson.contains("\"skills\":[\"@agent-skills/office\",\"markitdown\"]"), detailJson);
+        assertTrue(detailJson.contains("\"mcpServers\":[\"wps\"]"), detailJson);
+        String listJson = ONode.ofBean(controller.agentsList(false, null).getData()).toJson();
+        assertTrue(listJson.contains("\"mcpServers\":[\"wps\"]"), listJson);
+    }
+
+    @Test
+    void updateWithoutSelectionFieldsPreservesThem() throws Exception {
+        Path root = java.nio.file.Paths.get(engine.getWorkspace(), ".soloncode/agents").toAbsolutePath().normalize();
+        Files.createDirectories(root);
+        Path file = root.resolve("keep-sel.md");
+        Files.write(file, ("---\nname: \"keep-sel\"\ndescription: \"old\"\ntools: [\"skill\",\"mcp\"]\n"
+                + "skills: [\"docx\"]\nmcpServers: [\"wps\"]\n---\n\nOld.\n").getBytes(StandardCharsets.UTF_8));
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("name", "keep-sel");
+        body.put("scope", "workspace");
+        body.put("originalName", "keep-sel");
+        body.put("originalScope", "workspace");
+        body.put("description", "new");
+        body.put("tools", Arrays.asList("skill", "mcp"));
+        body.put("systemPrompt", "New.");
+
+        assertEquals(200, controller.agentsUpdate(ONode.ofBean(body).toJson()).getCode());
+        String markdown = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(markdown.contains("skills: [\"docx\"]"), markdown);
+        assertTrue(markdown.contains("mcpServers: [\"wps\"]"), markdown);
+        assertEquals(1, countOf(markdown, "skills:"));
+        assertEquals(1, countOf(markdown, "mcpServers:"));
+    }
+
+    @Test
+    void updateWithSelectionFieldsReplacesOrClearsThem() throws Exception {
+        Path root = java.nio.file.Paths.get(engine.getWorkspace(), ".soloncode/agents").toAbsolutePath().normalize();
+        Files.createDirectories(root);
+        Path file = root.resolve("take-sel.md");
+        Files.write(file, ("---\nname: \"take-sel\"\ndescription: \"old\"\ntools: [\"skill\",\"mcp\"]\n"
+                + "skills:\n  - \"docx\"\nmcpServers: [\"wps\"]\n---\n\nOld.\n").getBytes(StandardCharsets.UTF_8));
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("name", "take-sel");
+        body.put("scope", "workspace");
+        body.put("originalName", "take-sel");
+        body.put("originalScope", "workspace");
+        body.put("description", "new");
+        body.put("tools", Arrays.asList("skill", "mcp"));
+        body.put("skills", Arrays.asList("xlsx"));
+        body.put("mcpServers", java.util.Collections.emptyList());
+        body.put("systemPrompt", "New.");
+
+        assertEquals(200, controller.agentsUpdate(ONode.ofBean(body).toJson()).getCode());
+        String markdown = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(markdown.contains("skills: [\"xlsx\"]"), markdown);
+        assertFalse(markdown.contains("docx"), markdown);
+        assertFalse(markdown.contains("mcpServers"), markdown);
+    }
+
+    @Test
+    void rejectTooManySelections() {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("name", "too-many");
+        body.put("scope", "workspace");
+        body.put("description", "d");
+        body.put("tools", Arrays.asList("skill"));
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 65; i++) many.add("s" + i);
+        body.put("skills", many);
+        body.put("systemPrompt", "p");
+        assertNotEquals(200, controller.agentsAdd(ONode.ofBean(body).toJson()).getCode());
+    }
+
+    private static int countOf(String text, String token) {
+        int count = 0;
+        for (int i = text.indexOf(token); i >= 0; i = text.indexOf(token, i + token.length())) count++;
+        return count;
+    }
+
+    @Test
     void extensionMountAgentsAreListedReadableAndCopyable() throws Exception {
         // 模拟扩展方通过 engine.addMount 注册的 ClasspathMountSource 型 AGENTS 挂载
         org.noear.solon.ai.mount.source.ClasspathMountSource extensionSource =

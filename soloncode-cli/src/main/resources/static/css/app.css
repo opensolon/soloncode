@@ -1025,6 +1025,19 @@ body {
 .agents-model-selector .model-selector-current .model-name { max-width: none; flex: 1; }
 .agents-model-selector .model-dropdown { top: 100%; bottom: auto; left: 0; right: 0; margin-top: 6px; margin-bottom: 0; min-width: 0; width: 100%; max-width: 100%; animation: none; }
 .agents-model-selector.open .model-dropdown { display: flex; flex-direction: column; }
+/* Agents form skill / connector multi-select: same items as the toolbar capability selectors */
+.agents-cap-selector .model-dropdown { max-height: min(420px, 56vh); }
+.agents-cap-selector .model-dropdown-items { overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.agents-cap-selector.has-selection .model-selector-current .model-name { color: var(--accent); }
+.agents-cap-footer { justify-content: flex-end; }
+.agents-cap-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.agents-cap-chips:empty { display: none; }
+.agents-cap-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 4px 2px 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-secondary); color: var(--text-primary); font-size: var(--fs-xs); line-height: 1.6; }
+.agents-cap-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-cap-chip.invalid .agents-cap-chip-text { text-decoration: line-through; color: var(--text-secondary); }
+.agents-cap-chip-flag { flex: 0 0 auto; font-size: var(--fs-3xs); color: var(--color-danger); }
+.agents-cap-chip-remove { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); cursor: pointer; padding: 0; }
+.agents-cap-chip-remove:hover { background: var(--bg-hover); color: var(--text-primary); }
 
 /* Attachments Preview */
 .attachments-wrap { padding: 8px 14px 0; display: none; }
@@ -4363,4 +4376,7 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .cap-item-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cap-item-badge { flex: 0 0 auto; font-size: var(--fs-3xs); color: var(--text-secondary); background: var(--bg-hover); border-radius: 4px; padding: 0 4px; line-height: 1.6; }
 .cap-item.active .cap-item-badge { color: var(--accent); background: transparent; }
+/* 当前智能体声明的项：累加生效、在这里不可取消 */
+.cap-item.locked { cursor: default; }
+.cap-item.locked .cap-item-agent { border: 1px solid currentColor; }
 .cap-item-desc { color: var(--text-secondary); font-size: var(--fs-xs); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

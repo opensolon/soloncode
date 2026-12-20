@@ -45,7 +45,7 @@ public class CapabilityAddButtonWebContractTest {
         // 文案按字段取：技能在关闭「技能自动发现」时显示「清空选择」，其余显示「不限制」
         assertTrue(automation.contains("clearBtn.textContent = window.Capabilities ? window.Capabilities.clearText(kind)"),
                 "自动任务页必须在重绘时按字段回填清空按钮文案，否则按钮是空的");
-        assertTrue(capabilities.contains("widget.$dd.find('.cap-clear').text(clearText(field))"),
+        assertTrue(capabilities.contains("widget.$dd.find('.cap-clear').text(clearText(field, locked.length > 0))"),
                 "输入面板必须在重绘时按字段回填清空按钮文案");
         assertTrue(capabilities.contains("clearText: clearText,"),
                 "清空按钮文案只能有一份来源，自动任务页复用它");

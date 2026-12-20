@@ -1141,7 +1141,7 @@ function ensureReasonGroup(sess, segment, reasonId) {
     $(segment.bodyEl).append(group);
     var entry = { groupEl: group, thinkingBlockEl: null, thinkingBodyMdEl: null, thinkingBodyWrapEl: null,
         thinkingBuffer: '', reasonRafId: null, groupContentEl: null, groupBuffer: '', groupRafId: null,
-        textRuns: [], activeTextRun: null, activeKind: null, activeToolBatch: null,
+        textRuns: [], activeTextRun: null, activeKind: null, activeToolBatch: null, pendingTextWhitespace: '',
         _taskId: segment.taskId || null };  // lane 归属：task 段建的 entry 不得进主代理索引
     group._reasonEntry = entry;
     segment.reasonEntries[reasonId] = entry;
@@ -1355,6 +1355,7 @@ function appendReasonChunk(sess, segment, text, reasonId, agentName) {
     var group = ensureReasonGroup(sess, segment, reasonId);
     if (!group) return;
     closeToolBatch(group);
+    group.pendingTextWhitespace = '';
     group.activeKind = 'reason';
     var block = ensureThinkingBlockInGroup(sess, group);
     if (agentName) {
@@ -1786,6 +1787,7 @@ function appendActionStartChunk(sess, segment, toolName, args, toolTitle, reason
     if (sess.currentRunId) card.setAttribute('data-run-id', sess.currentRunId);
     renderBashRunningBody(card, toolName, args);
     if (group) {
+        group.pendingTextWhitespace = '';
         group.activeKind = 'tool';
         appendToolCardToBatch(group, card, true);
     } else $(segment.bodyEl).append(card);
@@ -1878,6 +1880,17 @@ function appendContentChunk(sess, segment, text, append, reasonId) {
     // 仅连续 text chunk 复用同一节点；工具/思考出现后必建新 text run，保持真实时序。
     var run = group.activeTextRun;
     if (group.activeKind !== 'text' || !run) {
+        /* 纯空白不开新 text run：模型常在两次工具调用之间只吐一个 " "，若为它建节点，
+         * 渲染出来是空的却仍占 padding/margin，执行过程折叠后这些空节点叠成一段空白。
+         * 先暂存，等到有实际文字时原样拼回（不 trim 服务端内容）；之后转入思考/工具则丢弃。 */
+        if (!/\S/.test(clean)) {
+            group.pendingTextWhitespace = (group.pendingTextWhitespace || '') + clean;
+            return;
+        }
+        if (group.pendingTextWhitespace) {
+            clean = group.pendingTextWhitespace + clean;
+            group.pendingTextWhitespace = '';
+        }
         run = { el: $('<div>').addClass('md-content reason-group-text')[0], buffer: '', rafId: null };
         group.textRuns.push(run);
         group.activeTextRun = run;
