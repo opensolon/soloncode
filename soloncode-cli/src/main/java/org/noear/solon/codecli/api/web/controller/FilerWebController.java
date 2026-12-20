@@ -121,6 +121,21 @@ public class FilerWebController extends AbstractWebController {
     }
 
     /**
+     * 删除文件或文件夹接口（文件面板右键菜单，前端确认后调用）。
+     *
+     * <p>请求体 {@code {"path": "相对路径"}}，挂载走查询串 {@code mount}；路径缺省时回退同名查询串。</p>
+     */
+    @Post
+    @Mapping("/web/chat/filer/delete")
+    public Result<Map> fileDelete(@Body String body,
+                                  @Param(value = "mount", required = false) String workspace,
+                                  @Param(value = "path", required = false) String queryPath) throws Exception {
+        ONode json = parseJsonBody(body);
+        String path = bodyString(json, "path", queryPath);
+        return fileService().delete(workspace, path);
+    }
+
+    /**
      * 取请求体中的字符串字段，没有时回退给定值。
      */
     private String bodyString(ONode json, String key, String fallback) {

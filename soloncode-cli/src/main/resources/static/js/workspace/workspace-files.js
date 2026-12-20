@@ -166,15 +166,16 @@
         });
     }
 
-    /** 创建右键菜单容器，返回 { $menu, addItem } */
+    /** 创建右键菜单容器，返回 { $menu, addItem }；addItem 第 4 个参数为 true 时按危险操作标红 */
     function createFilerContextMenu() {
         closeFilerContextMenu();
         var $menu = $('<div>').addClass('filer-context-menu');
         return {
             $menu: $menu,
-            addItem: function(labelKey, fallback, handler) {
+            addItem: function(labelKey, fallback, handler, danger) {
                 var $item = $('<div>').addClass('filer-context-menu-item')
                     .text(I18n.t(labelKey, fallback));
+                if (danger) $item.addClass('danger');
                 $item.on('click', function() { closeFilerContextMenu(); handler(); });
                 $menu.append($item);
             }
@@ -294,7 +295,59 @@
             });
         }
 
+        // 6. 删除（标红、放最后；工作区根节点与只读挂载不显示）
+        if (!info.isWsRoot && info.relPath && info.writable) {
+            $menu.append($('<div>').addClass('filer-context-menu-sep'));
+            addItem('filer.ctxDelete', '删除', function() { confirmDeleteEntry(info); }, true);
+        }
+
         presentFilerContextMenu(e, $menu);
+    }
+
+    /* ---- 删除文件 / 文件夹 ---- */
+
+    /** 弹出确认框；确认后调用 /web/chat/filer/delete 并从树上移除节点 */
+    function confirmDeleteEntry(info) {
+        var layer = window.layui && window.layui.layer;
+        if (!layer || typeof layer.confirm !== 'function') return;
+        var name = info.name || info.relPath;
+        var msg = info.isDirectory
+            ? I18n.t('filer.deleteFolderConfirm', { name: name })
+            : I18n.t('filer.deleteFileConfirm', { name: name });
+        layer.confirm(escapeHtml(msg), {
+            title: I18n.t('filer.deleteConfirmTitle', '确认删除'),
+            btn: [I18n.t('common.delete', '删除'), I18n.t('common.cancel', '取消')],
+            icon: 3,
+            offset: '120px'
+        }, function(index) {
+            layer.close(index);
+            deleteEntry(info);
+        });
+    }
+
+    function deleteEntry(info) {
+        var url = '/web/chat/filer/delete';
+        if (info.wsId && info.wsId !== 'workspace') {
+            url += '?mount=' + encodeURIComponent(info.wsId);
+        }
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: info.relPath })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (!res || res.code !== 200) {
+                showToast((res && (res.description || res.message)) || I18n.t('filer.deleteFailed', '删除失败'), 'error');
+                return;
+            }
+            // 不等文件监听推送，直接移除节点（监听随后的 diff 对已不存在的节点是空操作）
+            if (info.$node && info.$node.length) info.$node.remove();
+            showToast(I18n.t('filer.deleteSuccess', '已删除'), 'success');
+        })
+        .catch(function() {
+            showToast(I18n.t('filer.deleteFailed', '删除失败'), 'error');
+        });
     }
 
     /* ---- 新建文件 / 文件夹 ----

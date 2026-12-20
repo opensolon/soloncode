@@ -27,12 +27,16 @@ import org.noear.solon.core.handle.Result;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 
 /**
@@ -635,6 +639,112 @@ public class FileService {
         data.put("name", fileName);
         data.put("type", type);
         return Result.succeed(data);
+    }
+
+    /**
+     * 删除工作区内的文件或文件夹（文件面板右键「删除」，前端须先经用户确认）。
+     *
+     * <p>安全模型与 {@link #create} 一致：路径含 ".." 拒绝、解析后必须落在工作区根目录内、挂载必须可写。删除专属约束：</p>
+     * <ul>
+     *   <li>路径不能为空，也不能是工作区根目录本身（不允许删整个工作区）</li>
+     *   <li>严格来源下，所在目录经符号链接逃出根目录的拒绝</li>
+     *   <li>符号链接只删链接本身，不进入链接目标；文件夹递归删除，遍历同样不跟随链接</li>
+     *   <li>直接删除，不进回收站（服务端可能是无桌面环境）</li>
+     * </ul>
+     *
+     * @param workspaceId 工作区标识（"workspace" 或挂载别名如 "@solon-ai"）
+     * @param path        相对路径，基于工作区根目录
+     * @return 被删除项信息，包含 path、name、type
+     */
+    public Result<Map> delete(String workspaceId, String path) {
+        if (path == null || path.trim().isEmpty()) {
+            return Result.failure(400, "Path is required");
+        }
+        if (path.contains("..")) {
+            return Result.failure(400, "Invalid path");
+        }
+
+        // 如果 workspaceId 未指定（null 或空），尝试从路径中的 @xxx/ 前缀解析
+        if (workspaceId == null || workspaceId.isEmpty()) {
+            String[] parsed = parseWorkspaceFromPath(path);
+            workspaceId = parsed[0];
+            path = parsed[1];
+        }
+        if (path == null || path.trim().isEmpty() || path.replaceAll("[\\\\/.]", "").isEmpty()) {
+            return Result.failure(400, "Cannot delete workspace root");
+        }
+
+        Path rootPath;
+        try {
+            rootPath = resolveRoot(workspaceId);
+        } catch (IllegalArgumentException e) {
+            return Result.failure(404, e.getMessage());
+        }
+
+        // 非默认工作区必须校验挂载可写
+        if (!"workspace".equals(workspaceId)) {
+            Mount mount = engine.getMount(workspaceId);
+            if (mount == null || !mount.isWritable()) {
+                return Result.failure(403, "Mount is readonly: " + workspaceId);
+            }
+        }
+        boolean followLinks = shouldFollowExternalLinks(workspaceId);
+
+        Path target = rootPath.resolve(path).toAbsolutePath().normalize();
+        if (!target.startsWith(rootPath) || target.equals(rootPath)) {
+            return Result.failure(403, "Access denied");
+        }
+        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            return Result.failure(404, "File not found");
+        }
+        // 严格来源：所在目录（含中间层）经符号链接指向根外时拒绝，避免借链接删到工作区以外
+        if (!followLinks) {
+            try {
+                Path realParent = target.getParent().toRealPath();
+                if (!realParent.startsWith(rootPath.toRealPath())) {
+                    return Result.failure(403, "Access denied: symlink");
+                }
+            } catch (Exception e) {
+                return Result.failure(404, "File not found: " + e.getMessage());
+            }
+        }
+
+        boolean directory = Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS);
+        try {
+            if (directory) {
+                deleteRecursively(target);
+            } else {
+                Files.delete(target);
+            }
+        } catch (Exception e) {
+            return Result.failure(500, "Failed to delete: " + e.getMessage());
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("path", path);
+        data.put("name", target.getFileName().toString());
+        data.put("type", directory ? CREATE_TYPE_DIRECTORY : CREATE_TYPE_FILE);
+        return Result.succeed(data);
+    }
+
+    /** 递归删除目录；walkFileTree 默认不跟随符号链接，链接作为普通条目只删自身 */
+    private static void deleteRecursively(Path dir) throws IOException {
+        Files.walkFileTree(dir, new SimpleFileVisitor<Path>() {
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                Files.delete(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path d, IOException exc) throws IOException {
+                if (exc != null) {
+                    throw exc;
+                }
+                Files.delete(d);
+                return FileVisitResult.CONTINUE;
+            }
+        });
     }
 
     /**
