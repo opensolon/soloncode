@@ -36,7 +36,7 @@ rem   1. jdk\bin\java.exe next to this script (portable USB setups; read only).
 rem   2. %USERPROFILE%\.soloncode\jdk (copied or downloaded by the installer,
 rem      shared with the installed soloncode command).
 rem   3. The java found on PATH.
-rem   4. Otherwise run bin\jdk.ps1 ensure: it asks, then downloads OpenJDK
+rem   4. Otherwise run bin\jdk.ps1 ensure: it downloads OpenJDK (no prompt)
 rem      into %USERPROFILE%\.soloncode\jdk.
 rem Only the exact name "jdk" is recognized on purpose (no jdk* wildcard).
 rem A JDK folder may not match this machine (copied from another OS), so each

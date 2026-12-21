@@ -7,12 +7,12 @@
 #    ensure  按顺序准备 Java，成功返回 0，失败返回 1：
 #              1. 本脚本上一级的 jdk 目录（在安装包里就是包根的 jdk，用户自己放的，只读）：可用则复制到 ~/.soloncode/jdk
 #              2. 已有的 ~/.soloncode/jdk 或 PATH 上的 java（版本 8..25）
-#              3. 询问后下载 OpenJDK 官方构建（jdk.java.net）到 ~/.soloncode/jdk，带进度条与 sha256 校验
+#              3. 直接下载 OpenJDK 官方构建（jdk.java.net）到 ~/.soloncode/jdk（不询问），带进度条与 sha256 校验
 #
 #  Java 统一放在 ~/.soloncode/jdk，只给 SolonCode 启动器用，不改系统的 JAVA_HOME / PATH。
 #  调用方：install.sh（预检 check、[6/6] ensure）；run.sh 与安装后的 soloncode 启动器（找不到 Java 时 ensure）。
 #  结果只看返回码；Java 要么在 ~/.soloncode/jdk，要么是 PATH 上的 java，调用方自己再找一次即可。
-#  环境变量：SOLONCODE_JDK=ask（默认）| auto | skip；SOLONCODE_JDK_URL=自定义安装包地址（tar.gz）
+#  环境变量：SOLONCODE_JDK=skip 不下载（默认直接下载）；SOLONCODE_JDK_URL=自定义安装包地址（tar.gz）
 # =============================================
 
 # 有些用户会用 `sh jdk.sh` 启动；脚本使用了 local 等 Bash 语法，先切换到 Bash。
@@ -287,28 +287,21 @@ sha256_of() {
     fi
 }
 
-# SOLONCODE_JDK=ask（默认）| auto | skip。curl | bash 时 stdin 是脚本本身，回答只能从终端读；
-# 没有终端（CI、容器）时按默认的 Y 处理。
+# 不询问（多数用户不懂 Java，拒绝了 SolonCode 也启动不了），只说明要下载什么、下到哪。
+# SOLONCODE_JDK=skip 时不下载，其他值（含未设置）都直接下载。
 confirm_jdk_download() {
-    local answer=""
+    if [ "${SOLONCODE_JDK:-}" = "skip" ]; then
+        return 1
+    fi
     if [ -e "$JDK_HOME_DIR" ]; then
         echo "      The existing $JDK_HOME_DIR cannot be used and will be replaced."
     fi
-    case "${SOLONCODE_JDK:-ask}" in
-        auto) return 0 ;;
-        skip) return 1 ;;
-    esac
-    if ( : < /dev/tty ) 2>/dev/null; then
-        if [ -n "${SOLONCODE_JDK_URL:-}" ]; then
-            printf '      Download Java from %s to %s? [Y/n] ' "$SOLONCODE_JDK_URL" "$JDK_HOME_DIR"
-        else
-            printf '      Download OpenJDK %s (about %s) to %s? [Y/n] ' "$OPENJDK_VERSION" "$1" "$JDK_HOME_DIR"
-        fi
-        read -r answer < /dev/tty || answer=""
+    if [ -n "${SOLONCODE_JDK_URL:-}" ]; then
+        echo "      No usable Java found. Downloading Java from $SOLONCODE_JDK_URL to $JDK_HOME_DIR"
+    else
+        echo "      No usable Java found. Downloading OpenJDK $OPENJDK_VERSION (about $1) to $JDK_HOME_DIR"
     fi
-    case "$answer" in
-        [Nn]*) return 1 ;;
-    esac
+    echo "      (used only by SolonCode; set SOLONCODE_JDK=skip to disable)"
     return 0
 }
 

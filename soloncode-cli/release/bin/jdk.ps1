@@ -7,12 +7,12 @@
 #    ensure  按顺序准备 Java，成功返回 0，失败返回 1：
 #              1. 本脚本上一级的 jdk 目录（在安装包里就是包根的 jdk，用户自己放的，只读）：可用则复制到 .soloncode\jdk
 #              2. 已有的 .soloncode\jdk 或 PATH 上的 java（版本 8..25）
-#              3. 询问后下载 OpenJDK 官方构建（jdk.java.net）到 .soloncode\jdk，带进度条与 sha256 校验
+#              3. 直接下载 OpenJDK 官方构建（jdk.java.net）到 .soloncode\jdk（不询问），带进度条与 sha256 校验
 #
 #  Java 统一放在 %USERPROFILE%\.soloncode\jdk，只给 SolonCode 启动器用，不改系统的 JAVA_HOME / PATH。
 #  调用方：install.ps1（预检 check、[6/6] ensure）；run.window.cmd 与安装后的 soloncode.ps1（找不到 Java 时 ensure）。
 #  一律用 "powershell -NoProfile -ExecutionPolicy Bypass -File jdk.ps1 <命令>" 另起进程调用，结果只看返回码。
-#  环境变量：SOLONCODE_JDK=ask（默认）| auto | skip；SOLONCODE_JDK_URL=自定义安装包地址（zip）
+#  环境变量：SOLONCODE_JDK=skip 不下载（默认直接下载）；SOLONCODE_JDK_URL=自定义安装包地址（zip）
 # =============================================
 param([string]$Command)
 $ErrorActionPreference = "Stop"
@@ -223,18 +223,16 @@ function Expand-JdkZip([string]$Zip, [string]$Destination) {
     throw "Could not extract $Zip ($($errors -join '; '))"
 }
 
-# SOLONCODE_JDK=ask（默认）| auto | skip
+# 不询问（多数用户不懂 Java，拒绝了 SolonCode 也启动不了），只说明要下载什么、下到哪。
+# SOLONCODE_JDK=skip 时不下载，其他值（含未设置）都直接下载。
 function Confirm-JdkDownload([string]$Source) {
+    if ($env:SOLONCODE_JDK -eq "skip") { return $false }
     if (Test-Path -LiteralPath $JDK_HOME_DIR) {
         Write-Host "      The existing $JDK_HOME_DIR cannot be used and will be replaced." -ForegroundColor Gray
     }
-    $mode = $env:SOLONCODE_JDK
-    if (-not $mode) { $mode = "ask" }
-    if ($mode -eq "auto") { return $true }
-    if ($mode -eq "skip") { return $false }
-    # 非交互宿主（-NonInteractive、CI）里 Read-Host 会抛错，按默认的 Y 处理
-    try { $answer = Read-Host "      Download $Source to $JDK_HOME_DIR? [Y/n]" } catch { $answer = "" }
-    return -not ($answer -match '^\s*[Nn]')
+    Write-Host "      No usable Java found. Downloading $Source to $JDK_HOME_DIR"
+    Write-Host "      (used only by SolonCode; set SOLONCODE_JDK=skip to disable)" -ForegroundColor Gray
+    return $true
 }
 
 # 下载、校验、解压 OpenJDK 到 %USERPROFILE%\.soloncode\jdk。先在同级临时目录里装好并试运行，
