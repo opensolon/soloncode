@@ -218,8 +218,11 @@ start_web() {
     log "Starting SolonCode Web with $JAVA_BIN"
     local opts=(-Dfile.encoding=UTF-8 -Djava.awt.headless=false -Dsoloncode.tray=true)
     [ -n "$NATIVE_ACCESS" ] && opts+=("$NATIVE_ACCESS")
-    # macOS：保留普通 App 生命周期，让 Java UI 进程显示在 Dock；应用名沿用快捷方式名称。
-    [ "$IS_MAC" = true ] && opts+=(-Dapple.awt.application.name="$TITLE")
+    # macOS：让 Java Dock 项继承 SolonCode Web 的名称和 .app 同款图标，而不是显示 Java 咖啡杯。
+    if [ "$IS_MAC" = true ]; then
+        opts+=(-Dapple.awt.application.name="$TITLE" -Xdock:name="$TITLE")
+        [ -f "$BIN_DIR/icons/soloncode.icns" ] && opts+=(-Xdock:icon="$BIN_DIR/icons/soloncode.icns")
+    fi
 
     cd "$HOME" || cd /
     if command -v setsid >/dev/null 2>&1; then

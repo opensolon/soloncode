@@ -50,20 +50,22 @@ function Show-Message([string]$Message, [bool]$IsError) {
     }
 }
 
-function Show-StartingNotification {
-    # 快捷方式窗口被隐藏时，用 Windows 通知区域提示启动仍在进行，避免看起来像闪退。
+function New-StartupIndicator {
+    # 不弹系统 Toast（容易误以为是错误提示）；在通知区域暂时显示 SolonCode 图标，直到 Web 就绪。
     try {
         Add-Type -AssemblyName System.Windows.Forms
+        $iconPath = Join-Path (Join-Path $BinDir "icons") "soloncode.ico"
         $icon = New-Object System.Windows.Forms.NotifyIcon
-        $icon.Icon = [System.Drawing.SystemIcons]::Application
+        if (Test-Path -LiteralPath $iconPath -PathType Leaf) {
+            $icon.Icon = New-Object System.Drawing.Icon($iconPath)
+        } else {
+            $icon.Icon = [System.Drawing.SystemIcons]::Application
+        }
+        $icon.Text = "SolonCode Web is starting..."
         $icon.Visible = $true
-        $icon.BalloonTipTitle = $Title
-        $icon.BalloonTipText = "Starting Web server. The browser will open when ready."
-        $icon.BalloonTipIcon = [System.Windows.Forms.ToolTipIcon]::Info
-        $icon.ShowBalloonTip(5000)
         return $icon
     } catch {
-        Write-Log "Could not show startup notification: $($_.Exception.Message)"
+        Write-Log "Could not show startup indicator: $($_.Exception.Message)"
         return $null
     }
 }
@@ -246,7 +248,7 @@ function Start-Web {
         [System.IO.File]::WriteAllText($LogFile, "", (New-Object System.Text.UTF8Encoding($false)))
         Write-Log "Launcher: OS=$([Environment]::OSVersion.VersionString), PowerShell=$($PSVersionTable.PSVersion), home=$HomeDir"
         Write-Log "Checking Java and preparing runtime if needed"
-        $startupIcon = Show-StartingNotification
+        $startupIcon = New-StartupIndicator
         if (-not (Initialize-WebJava)) { return 1 }
 
         Write-Log "Starting SolonCode Web with $JavaExe"
@@ -268,7 +270,7 @@ function Start-Web {
         for ($waited = 0; $waited -lt $StartTimeout; $waited++) {
             Start-Sleep -Seconds 1
             if ((Get-PortState) -eq "soloncode") {
-                Write-Log "SolonCode Web is ready ($($waited + 1)s)"
+                Write-Log "SolonCode Web is ready ($($waited + 1)s); application opened the browser"
                 return 0
             }
             if ($process.HasExited) {

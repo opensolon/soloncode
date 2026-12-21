@@ -68,43 +68,33 @@ create_mac() {
         echo "      [Warn] $ICON_DIR/soloncode.icns not found; the app will use the default icon"
     fi
     mkdir -p "$HOME/Applications" || return 1
-    # 先在旁边组装好再替换，重装时不会出现半个 .app
+    # 用系统 osacompile 生成真正常驻的 AppleScript applet：Dock 归属 .app，而非退出后残留的 Java 项。
+    command -v osacompile >/dev/null 2>&1 || { echo "      [Warn] osacompile is unavailable; cannot create a native macOS app"; return 1; }
     tmp=$(mktemp -d "$HOME/Applications/.soloncode-web.XXXXXX") || return 1
-    mkdir -p "$tmp/Contents/MacOS" "$tmp/Contents/Resources"
-    cat > "$tmp/Contents/Info.plist" <<PLIST_EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleName</key>
-    <string>$NAME</string>
-    <key>CFBundleDisplayName</key>
-    <string>$NAME</string>
-    <key>CFBundleIdentifier</key>
-    <string>$BUNDLE_ID</string>
-    <key>CFBundleExecutable</key>
-    <string>soloncode-web</string>
-    <key>CFBundleIconFile</key>
-    <string>soloncode</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
-    <key>CFBundleVersion</key>
-    <string>1</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>10.12</string>
-    <!-- 普通前台 App：运行时显示在 Dock，避免用户误以为启动失败 -->
-</dict>
-</plist>
-PLIST_EOF
-    # 运行时才展开 \$HOME：主目录改名或迁移后仍然有效
-    cat > "$tmp/Contents/MacOS/soloncode-web" <<'APP_EOF'
-#!/bin/bash
-exec /bin/bash "$HOME/.soloncode/bin/soloncode-web.sh" start
-APP_EOF
-    chmod 755 "$tmp/Contents/MacOS/soloncode-web"
-    [ -f "$ICON_DIR/soloncode.icns" ] && cp "$ICON_DIR/soloncode.icns" "$tmp/Contents/Resources/soloncode.icns"
+    cat > "$tmp/StayOpen.applescript" <<'APPLESCRIPT_EOF'
+on run
+    do shell script "/bin/bash \"$HOME/.soloncode/bin/soloncode-web.sh\" start >/dev/null 2>&1 &"
+end run
+
+on idle
+    return 10
+end idle
+
+on quit
+    try
+        do shell script "/bin/bash \"$HOME/.soloncode/bin/soloncode-web.sh\" stop-shortcut >/dev/null 2>&1"
+    end try
+    continue quit
+end quit
+APPLESCRIPT_EOF
+    osacompile -s -o "$tmp/$NAME.app" "$tmp/StayOpen.applescript" >/dev/null 2>&1 || { rm -rf "$tmp"; echo "      [Warn] Could not compile the macOS app launcher"; return 1; }
+    rm -f "$tmp/StayOpen.applescript"
+    local app="$tmp/$NAME.app"
+    mkdir -p "$app/Contents/Resources" || { rm -rf "$tmp"; return 1; }
+    local plist="$app/Contents/Info.plist"
+    local pb=/usr/libexec/PlistBuddy
+    "$pb" -c "Set :CFBundleName $NAME" -c "Set :CFBundleDisplayName $NAME" -c "Set :CFBundleIdentifier $BUNDLE_ID" -c "Set :CFBundleIconFile soloncode" "$plist" >/dev/null 2>&1 || { rm -rf "$tmp"; echo "      [Warn] Could not configure the macOS app bundle"; return 1; }
+    [ -f "$ICON_DIR/soloncode.icns" ] && cp "$ICON_DIR/soloncode.icns" "$app/Contents/Resources/soloncode.icns"
     # 从浏览器下载的安装包带隔离属性，复制进来的图标会继承它；本机生成的 .app 不需要
     xattr -cr "$tmp" 2>/dev/null
 
