@@ -45,14 +45,9 @@ applescript_quote() {
     printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
 
-# 不打断用户的提示（通知中心 / notify-send），没有就只写日志
+# 常规状态只写日志，不弹系统通知；错误仍由 alert 显示可见对话框。
 notify() {
     log "$1"
-    if [ "$IS_MAC" = true ]; then
-        osascript -e "display notification \"$(applescript_quote "$1")\" with title \"$TITLE\"" >/dev/null 2>&1
-    elif command -v notify-send >/dev/null 2>&1; then
-        notify-send -i dialog-information "$TITLE" "$1" >/dev/null 2>&1
-    fi
 }
 
 # 需要用户看到的错误：对话框（macOS / zenity / kdialog），没有就退到通知
@@ -218,10 +213,9 @@ start_web() {
     log "Starting SolonCode Web with $JAVA_BIN"
     local opts=(-Dfile.encoding=UTF-8 -Djava.awt.headless=false -Dsoloncode.tray=true)
     [ -n "$NATIVE_ACCESS" ] && opts+=("$NATIVE_ACCESS")
-    # macOS：让 Java Dock 项继承 SolonCode Web 的名称和 .app 同款图标，而不是显示 Java 咖啡杯。
+    # macOS：Dock 身份由常驻 SolonCode Web.app 承担。Java AWT 只保留托盘，不单独创建 Java Dock 项。
     if [ "$IS_MAC" = true ]; then
-        opts+=(-Dapple.awt.application.name="$TITLE" -Xdock:name="$TITLE")
-        [ -f "$BIN_DIR/icons/soloncode.icns" ] && opts+=(-Xdock:icon="$BIN_DIR/icons/soloncode.icns")
+        opts+=(-Dapple.awt.UIElement=true)
     fi
 
     cd "$HOME" || cd /

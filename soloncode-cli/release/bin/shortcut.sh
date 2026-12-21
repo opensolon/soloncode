@@ -93,10 +93,27 @@ APPLESCRIPT_EOF
     mkdir -p "$app/Contents/Resources" || { rm -rf "$tmp"; return 1; }
     local plist="$app/Contents/Info.plist"
     local pb=/usr/libexec/PlistBuddy
-    "$pb" -c "Set :CFBundleName $NAME" -c "Set :CFBundleDisplayName $NAME" -c "Set :CFBundleIdentifier $BUNDLE_ID" -c "Set :CFBundleIconFile soloncode" "$plist" >/dev/null 2>&1 || { rm -rf "$tmp"; echo "      [Warn] Could not configure the macOS app bundle"; return 1; }
-    [ -f "$ICON_DIR/soloncode.icns" ] && cp "$ICON_DIR/soloncode.icns" "$app/Contents/Resources/soloncode.icns"
-    # 从浏览器下载的安装包带隔离属性，复制进来的图标会继承它；本机生成的 .app 不需要
+    "$pb" -c "Set :CFBundleName $NAME" "$plist" >/dev/null 2>&1 || { rm -rf "$tmp"; echo "      [Warn] Could not configure the macOS app bundle"; return 1; }
+    # osacompile sets CFBundleIconName=applet and embeds applet.icns; replace both references so LaunchServices/Dock use our icon.
+    "$pb" -c "Delete :CFBundleIconName" "$plist" >/dev/null 2>&1 || true
+    "$pb" -c "Set :CFBundleIconFile soloncode.icns" "$plist" >/dev/null 2>&1 || { rm -rf "$tmp"; echo "      [Warn] Could not configure the macOS app icon"; return 1; }
+    "$pb" -c "Add :CFBundleIdentifier string $BUNDLE_ID" "$plist" >/dev/null 2>&1 || "$pb" -c "Set :CFBundleIdentifier $BUNDLE_ID" "$plist" >/dev/null 2>&1
+    "$pb" -c "Add :CFBundleDisplayName string $NAME" "$plist" >/dev/null 2>&1 || true
+    "$pb" -c "Add :CFBundleShortVersionString string 1.0" -c "Add :CFBundleVersion string 1" -c "Add :NSHighResolutionCapable bool true" "$plist" >/dev/null 2>&1 || true
+    if [ -f "$ICON_DIR/soloncode.icns" ]; then
+        cp "$ICON_DIR/soloncode.icns" "$app/Contents/Resources/soloncode.icns"
+        # The applet executable/asset catalog can still select its bundled default icon; replace that too.
+        cp "$ICON_DIR/soloncode.icns" "$app/Contents/Resources/applet.icns"
+    fi
+    # 修改 osacompile 生成的 bundle 后重新做临时签名，否则 macOS 可能忽略图标或把它当成损坏 App。
     xattr -cr "$tmp" 2>/dev/null
+    if command -v codesign >/dev/null 2>&1; then
+        codesign --force --deep --sign - "$app" >/dev/null 2>&1 || {
+            rm -rf "$tmp"
+            echo "      [Warn] Could not sign the macOS app bundle"
+            return 1
+        }
+    fi
 
     # 目标路径可能本身是指向用户数据的 symlink：绝不递归跟随，原子替换链接本身。
     if [ -L "$MAC_APP" ]; then
@@ -106,9 +123,12 @@ APPLESCRIPT_EOF
         echo "      [Warn] $MAC_APP exists and was not created by SolonCode; left unchanged"
         return 1
     elif [ -e "$MAC_APP" ]; then
+        # 常驻 applet 可能还在运行：先让它执行 quit handler（停止自启的 Web 服务），再替换 bundle。
+        osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
         rm -rf "$MAC_APP" || { rm -rf "$tmp"; return 1; }
     fi
-    mv "$tmp" "$MAC_APP" || { rm -rf "$tmp"; return 1; }
+    mv "$app" "$MAC_APP" || { rm -rf "$tmp"; return 1; }
+    rm -rf "$tmp"
     # 让启动台、聚焦搜索立即认出新图标
     local lsregister="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
     [ -x "$lsregister" ] && "$lsregister" -f "$MAC_APP" >/dev/null 2>&1
@@ -122,6 +142,7 @@ mac_app_is_ours() {
 
 remove_mac() {
     if [ -d "$MAC_APP" ] && mac_app_is_ours; then
+        osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
         rm -rf "$MAC_APP" && echo "      Removed: $MAC_APP"
     fi
 }
