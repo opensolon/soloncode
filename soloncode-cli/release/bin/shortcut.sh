@@ -64,8 +64,8 @@ is_our_desktop_entry() {
 
 create_mac() {
     local tmp
-    if [ ! -f "$ICON_DIR/soloncode.icns" ]; then
-        echo "      [Warn] $ICON_DIR/soloncode.icns not found; the app will use the default icon"
+    if [ ! -f "$ICON_DIR/soloncode-dock.icns" ]; then
+        echo "      [Warn] $ICON_DIR/soloncode-dock.icns not found; the app will use the regular icon"
     fi
     mkdir -p "$HOME/Applications" || return 1
     # 用系统 osacompile 生成真正常驻的 AppleScript applet：Dock 归属 .app，而非退出后残留的 Java 项。
@@ -96,14 +96,14 @@ APPLESCRIPT_EOF
     "$pb" -c "Set :CFBundleName $NAME" "$plist" >/dev/null 2>&1 || { rm -rf "$tmp"; echo "      [Warn] Could not configure the macOS app bundle"; return 1; }
     # osacompile sets CFBundleIconName=applet and embeds applet.icns; replace both references so LaunchServices/Dock use our icon.
     "$pb" -c "Delete :CFBundleIconName" "$plist" >/dev/null 2>&1 || true
-    "$pb" -c "Set :CFBundleIconFile soloncode.icns" "$plist" >/dev/null 2>&1 || { rm -rf "$tmp"; echo "      [Warn] Could not configure the macOS app icon"; return 1; }
+    "$pb" -c "Set :CFBundleIconFile soloncode-dock.icns" "$plist" >/dev/null 2>&1 || { rm -rf "$tmp"; echo "      [Warn] Could not configure the macOS app icon"; return 1; }
     "$pb" -c "Add :CFBundleIdentifier string $BUNDLE_ID" "$plist" >/dev/null 2>&1 || "$pb" -c "Set :CFBundleIdentifier $BUNDLE_ID" "$plist" >/dev/null 2>&1
     "$pb" -c "Add :CFBundleDisplayName string $NAME" "$plist" >/dev/null 2>&1 || true
     "$pb" -c "Add :CFBundleShortVersionString string 1.0" -c "Add :CFBundleVersion string 1" -c "Add :NSHighResolutionCapable bool true" "$plist" >/dev/null 2>&1 || true
-    if [ -f "$ICON_DIR/soloncode.icns" ]; then
-        cp "$ICON_DIR/soloncode.icns" "$app/Contents/Resources/soloncode.icns"
+    if [ -f "$ICON_DIR/soloncode-dock.icns" ]; then
+        cp "$ICON_DIR/soloncode-dock.icns" "$app/Contents/Resources/soloncode-dock.icns"
         # The applet executable/asset catalog can still select its bundled default icon; replace that too.
-        cp "$ICON_DIR/soloncode.icns" "$app/Contents/Resources/applet.icns"
+        cp "$ICON_DIR/soloncode-dock.icns" "$app/Contents/Resources/applet.icns"
     fi
     # 修改 osacompile 生成的 bundle 后重新做临时签名，否则 macOS 可能忽略图标或把它当成损坏 App。
     xattr -cr "$tmp" 2>/dev/null

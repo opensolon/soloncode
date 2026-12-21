@@ -61,6 +61,7 @@
                 <include>soloncode.ico</include>
                 <include>soloncode.icns</include>
                 <include>soloncode.png</include>
+                <include>soloncode-dock.icns</include>
             </includes>
         </fileSet>
 
