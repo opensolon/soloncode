@@ -7,7 +7,9 @@
 #    ensure  按顺序准备 Java，成功返回 0，失败返回 1：
 #              1. 本脚本上一级的 jdk 目录（在安装包里就是包根的 jdk，用户自己放的，只读）：可用则复制到 .soloncode\jdk
 #              2. 已有的 .soloncode\jdk 或 PATH 上的 java（版本 8..25）
-#              3. 直接下载 OpenJDK 官方构建（jdk.java.net）到 .soloncode\jdk（不询问），带进度条与 sha256 校验
+#              3. 直接下载 Java 25 到 .soloncode\jdk（不询问），带进度条与 sha256 校验。来源依次尝试：
+#                 Eclipse Temurin JRE：清华 TUNA 镜像 -> 南京大学镜像 -> GitHub（Adoptium 官方）；
+#                 都失败时改下 jdk.java.net 的 OpenJDK 25.0.2 完整 JDK
 #
 #  Java 统一放在 %USERPROFILE%\.soloncode\jdk，只给 SolonCode 启动器用，不改系统的 JAVA_HOME / PATH。
 #  调用方：install.ps1（预检 check、[6/6] ensure）；run.window.cmd 与安装后的 soloncode.ps1（找不到 Java 时 ensure）。
@@ -20,12 +22,27 @@ $SCRIPT_DIR = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $PACKAGE_JDK_DIR = Join-Path (Split-Path -Parent $SCRIPT_DIR) "jdk"
 $JAVA_MIN = 8
 $JAVA_MAX = 25
-# OpenJDK 官方构建在 Windows 上只有 x64；8..25 范围内最新的是 25.0.2
+# 自动下载的 Java 主版本：Eclipse Temurin JRE（约 60 MB，长期支持版持续出安全更新）。
+# Windows 上只有 x64 版；ARM64 走 x64 仿真（Windows 11）
+$JAVA_FEATURE = 25
+# 国内镜像只保留最新版、没有校验文件：从目录页找出当前文件名，校验值取 GitHub 上的 .sha256.txt 或 Adoptium 接口
+$TEMURIN_MIRRORS = @("https://mirrors.tuna.tsinghua.edu.cn/Adoptium", "https://mirror.nju.edu.cn/adoptium")
+$TEMURIN_GITHUB = "https://github.com/adoptium/temurin$JAVA_FEATURE-binaries"
+$TEMURIN_API = "https://api.adoptium.net/v3/binary/latest/$JAVA_FEATURE/ga"
+$TEMURIN_ASSETS_API = "https://api.adoptium.net/v3/assets/latest/$JAVA_FEATURE/hotspot"
+$TEMURIN_FILE_PREFIX = "OpenJDK$($JAVA_FEATURE)U-jre_x64_windows_hotspot_"
+# 兜底：jdk.java.net 的 OpenJDK 官方构建（完整 JDK，约 210 MB）
 $OPENJDK_VERSION = "25.0.2"
 $OPENJDK_URL = "https://download.java.net/java/GA/jdk25.0.2/b1e0dfa218384cb9959bdcb897162d4e/10/GPL/openjdk-25.0.2_windows-x64_bin.zip"
 $OPENJDK_SIZE = [long]221671696
-# 下载包 + 解压后的 JDK 所需空间，约 600 MB
+# 下载包 + 解压后所需空间：JRE 约 300 MB，JDK 约 600 MB
+$JRE_REQUIRED_BYTES = [long]314572800
 $JDK_REQUIRED_BYTES = [long]629145600
+# 低速放弃：前面的来源 20 秒内低于 100 KB/s 就换下一个；最后一个来源只防卡死（30 秒低于 1 KB/s）
+$FAST_MIN_SPEED = 102400
+$FAST_SPEED_SECONDS = 20
+$SLOW_MIN_SPEED = 1024
+$SLOW_SPEED_SECONDS = 30
 $TARGET_DIR = Join-Path $env:USERPROFILE ".soloncode"
 $JDK_HOME_DIR = Join-Path $TARGET_DIR "jdk"
 
@@ -114,7 +131,10 @@ function Enable-Tls12 {
     }
 }
 
-function Invoke-JdkDownload([string]$Url, [string]$OutFile, [long]$KnownSize) {
+# 低于 MinSpeed（B/s）持续 SpeedSeconds 秒就放弃：慢源不拖住安装，也不会无限挂起
+function Invoke-JdkDownload([string]$Url, [string]$OutFile, [long]$KnownSize, [long]$MinSpeed, [int]$SpeedSeconds) {
+    if ($SpeedSeconds -le 0) { $SpeedSeconds = $SLOW_SPEED_SECONDS }
+    if ($MinSpeed -le 0) { $MinSpeed = $SLOW_MIN_SPEED }
     $response = $null
     $stream = $null
     $file = $null
@@ -125,7 +145,8 @@ function Invoke-JdkDownload([string]$Url, [string]$OutFile, [long]$KnownSize) {
             if ($downloadUri.Scheme -ne 'https') { throw "Refusing non-HTTPS download: $downloadUri" }
             $request = [Net.WebRequest]::Create($downloadUri)
             $request.Timeout = 60000
-            $request.ReadWriteTimeout = 60000
+            # 一次读卡住这么久也算太慢
+            $request.ReadWriteTimeout = $SpeedSeconds * 1000
             $request.UserAgent = "soloncode-installer"
             $request.AllowAutoRedirect = $false
             $response = $request.GetResponse()
@@ -144,13 +165,31 @@ function Invoke-JdkDownload([string]$Url, [string]$OutFile, [long]$KnownSize) {
         $buffer = New-Object byte[] 81920
         $downloaded = [long]0
         $lastDraw = 0
+        $windowStart = [Environment]::TickCount
+        $windowBytes = [long]0
         Write-JdkProgressBar 0 $display
         while ($true) {
-            $read = $stream.Read($buffer, 0, $buffer.Length)
+            # 读超时（ReadWriteTimeout）在不同 .NET 版本里可能是 IOException 或 WebException；
+            # 卡住和太慢一样记为“慢”，所有来源都不行时还会回头不限速再试
+            try { $read = $stream.Read($buffer, 0, $buffer.Length) }
+            catch {
+                $script:JdkDownloadSlow = $true
+                throw "Download stalled or interrupted: $($_.Exception.Message)"
+            }
             if ($read -le 0) { break }
             $file.Write($buffer, 0, $read)
             $downloaded += $read
+            $windowBytes += $read
             $now = [Environment]::TickCount
+            $elapsed = $now - $windowStart
+            if ($elapsed -ge ($SpeedSeconds * 1000)) {
+                if ((($windowBytes * 1000) / $elapsed) -lt $MinSpeed) {
+                    $script:JdkDownloadSlow = $true
+                    throw ("Download too slow ({0}/s)" -f (Format-JdkSize (($windowBytes * 1000) / $elapsed)))
+                }
+                $windowStart = $now
+                $windowBytes = [long]0
+            }
             if (($now - $lastDraw) -ge 100) {
                 Write-JdkProgressBar $downloaded $display
                 $lastDraw = $now
@@ -179,6 +218,96 @@ function Get-JdkFileSha256([string]$Path) {
     $fileStream = [System.IO.File]::OpenRead($Path)
     try { return ([System.BitConverter]::ToString($sha.ComputeHash($fileStream))).Replace("-", "").ToLowerInvariant() }
     finally { $fileStream.Close() }
+}
+
+# 取一个小文本（目录页、校验文件、接口 JSON），失败返回 $null
+function Get-JdkWebText([string]$Url, [int]$TimeoutMs) {
+    $response = $null
+    try {
+        $request = [Net.WebRequest]::Create($Url)
+        $request.Timeout = $TimeoutMs
+        $request.ReadWriteTimeout = $TimeoutMs
+        $request.UserAgent = "soloncode-installer"
+        $response = $request.GetResponse()
+        $reader = New-Object System.IO.StreamReader($response.GetResponseStream())
+        return $reader.ReadToEnd()
+    } catch {
+        return $null
+    } finally {
+        if ($null -ne $response) { try { $response.Close() } catch { } }
+    }
+}
+
+# 只取一次跳转的目标地址（不下载内容），拿不到返回 $null
+function Get-JdkRedirectLocation([string]$Url) {
+    $response = $null
+    try {
+        $request = [Net.WebRequest]::Create($Url)
+        $request.Timeout = 20000
+        $request.UserAgent = "soloncode-installer"
+        $request.AllowAutoRedirect = $false
+        $response = $request.GetResponse()
+        if (@(301, 302, 303, 307, 308) -notcontains [int]$response.StatusCode) { return $null }
+        return (New-Object System.Uri -ArgumentList ([Uri]$Url), $response.Headers['Location']).AbsoluteUri
+    } catch {
+        return $null
+    } finally {
+        if ($null -ne $response) { try { $response.Close() } catch { } }
+    }
+}
+
+# 在后台（同进程的另一个 runspace，PowerShell 2.0 也有）边下边取校验值，慢或失败都不拖慢下载。
+# 按顺序试各个地址，拿到一个就停。支持纯文本的 .sha256 / .sha256.txt，
+# 也支持 Adoptium assets 接口的 JSON（包对象里 checksum 在 name 之前，按文件名对上那一个）。
+$JDK_CHECKSUM_SCRIPT = @'
+param([string[]]$Urls, [string]$FileName)
+foreach ($url in $Urls) {
+    $response = $null
+    try {
+        $request = [Net.WebRequest]::Create($url)
+        $request.Timeout = 20000
+        $request.ReadWriteTimeout = 20000
+        $request.UserAgent = "soloncode-installer"
+        $response = $request.GetResponse()
+        $text = (New-Object System.IO.StreamReader($response.GetResponseStream())).ReadToEnd()
+        if ($text -match '"checksum"') {
+            $match = [regex]::Match($text, '"checksum"\s*:\s*"([0-9a-fA-F]{64})"[^{}]*?"name"\s*:\s*"' + [regex]::Escape($FileName) + '"')
+        } else {
+            $match = [regex]::Match($text, '([0-9a-fA-F]{64})')
+        }
+        if ($match.Success) { return $match.Groups[1].Value.ToLowerInvariant() }
+    } catch {
+    } finally {
+        if ($null -ne $response) { try { $response.Close() } catch { } }
+    }
+}
+'@
+
+function Start-JdkChecksumFetch([string[]]$Urls, [string]$FileName) {
+    $shell = [PowerShell]::Create()
+    [void]$shell.AddScript($JDK_CHECKSUM_SCRIPT).AddArgument($Urls).AddArgument($FileName)
+    return @{ Shell = $shell; Handle = $shell.BeginInvoke() }
+}
+
+# 等后台取校验值结束，返回校验值或 $null
+function Receive-JdkChecksum($Fetch) {
+    try {
+        # runspace 返回的是包了一层的 PSObject，转成字符串再比
+        foreach ($item in @($Fetch.Shell.EndInvoke($Fetch.Handle))) {
+            $value = "$item"
+            if ($value -match '^[0-9a-f]{64}$') { return $value }
+        }
+        return $null
+    } catch {
+        return $null
+    } finally {
+        $Fetch.Shell.Dispose()
+    }
+}
+
+# 下载失败时不等后台请求超时，直接丢弃
+function Stop-JdkChecksumFetch($Fetch) {
+    try { [void]$Fetch.Shell.BeginStop($null, $null) } catch { }
 }
 
 # 解压 zip：.NET 4.5 的 ZipFile -> Windows 10 自带的 tar.exe -> Shell.Application（PowerShell 2.0 也可用）
@@ -225,7 +354,7 @@ function Expand-JdkZip([string]$Zip, [string]$Destination) {
 
 # 不询问（多数用户不懂 Java，拒绝了 SolonCode 也启动不了），只说明要下载什么、下到哪。
 # SOLONCODE_JDK=skip 时不下载，其他值（含未设置）都直接下载。
-function Confirm-JdkDownload([string]$Source) {
+function Show-JdkDownloadNotice([string]$Source) {
     if ($env:SOLONCODE_JDK -eq "skip") { return $false }
     if (Test-Path -LiteralPath $JDK_HOME_DIR) {
         Write-Host "      The existing $JDK_HOME_DIR cannot be used and will be replaced." -ForegroundColor Gray
@@ -235,42 +364,39 @@ function Confirm-JdkDownload([string]$Source) {
     return $true
 }
 
-# 下载、校验、解压 OpenJDK 到 %USERPROFILE%\.soloncode\jdk。先在同级临时目录里装好并试运行，
-# 成功后才替换，失败不会留下半个 jdk 目录。
-function Install-OpenJdk([string]$Url, [long]$KnownSize, [bool]$RequireChecksum) {
+# 下载、校验、解压到 %USERPROFILE%\.soloncode\jdk。先在同级临时目录里装好并试运行，
+# 成功后才替换，失败不会留下半个 jdk 目录；失败时抛异常，调用方换下一个来源。
+function Install-JavaArchive([string]$Url, [long]$KnownSize, [long]$RequiredBytes, [long]$MinSpeed, [int]$SpeedSeconds, [bool]$RequireChecksum, [string[]]$ChecksumUrls) {
     Enable-Tls12
-    # 官方包下载约 210 MB、解压后约 330 MB，下载前确认空间，免得下了几分钟才失败
-    if ($KnownSize -gt 0) {
+    # 下载前确认空间，免得下了几分钟才失败
+    if ($RequiredBytes -gt 0) {
         $freeBytes = $null
         try { $freeBytes = (New-Object System.IO.DriveInfo ([System.IO.Path]::GetPathRoot($TARGET_DIR))).AvailableFreeSpace } catch { }
-        if ($null -ne $freeBytes -and $freeBytes -lt $JDK_REQUIRED_BYTES) {
-            throw "Not enough disk space for $TARGET_DIR`: about $(Format-JdkSize $JDK_REQUIRED_BYTES) is needed, $(Format-JdkSize $freeBytes) available"
+        if ($null -ne $freeBytes -and $freeBytes -lt $RequiredBytes) {
+            throw "Not enough disk space for $TARGET_DIR`: about $(Format-JdkSize $RequiredBytes) is needed, $(Format-JdkSize $freeBytes) available"
         }
     }
     $tempDir = Join-Path $TARGET_DIR (".jdk-install-" + [Guid]::NewGuid().ToString("N"))
     [void][System.IO.Directory]::CreateDirectory($tempDir)
+    $fetch = $null
     try {
-        $archive = Join-Path $tempDir "openjdk.zip"
+        $archive = Join-Path $tempDir "java.zip"
         $extractDir = Join-Path $tempDir "extract"
+        $fileName = ([Uri]$Url).Segments[-1]
+        $fetch = Start-JdkChecksumFetch $ChecksumUrls $fileName
         Write-Host "      Downloading $Url" -ForegroundColor Gray
-        Invoke-JdkDownload -Url $Url -OutFile $archive -KnownSize $KnownSize
+        Invoke-JdkDownload -Url $Url -OutFile $archive -KnownSize $KnownSize -MinSpeed $MinSpeed -SpeedSeconds $SpeedSeconds
 
-        # 校验和与安装包来自同一官方目录（<包地址>.sha256）
-        $expected = $null
-        $client = New-Object System.Net.WebClient
-        try {
-            $shaText = $client.DownloadString($Url + ".sha256")
-            $shaMatch = [regex]::Match($shaText, '[0-9a-fA-F]{64}')
-            if ($shaMatch.Success) { $expected = $shaMatch.Value.ToLowerInvariant() }
-        } catch { } finally { $client.Dispose() }
+        $expected = Receive-JdkChecksum $fetch
+        $fetch = $null
         if ($expected) {
             $actual = Get-JdkFileSha256 $archive
             if ($actual -ne $expected) { throw "Checksum mismatch (expected $expected, got $actual)" }
             Write-Host "      Checksum verified (sha256)" -ForegroundColor Gray
         } elseif ($RequireChecksum) {
-            throw "Could not fetch the checksum: $Url.sha256"
+            throw "Could not fetch the checksum: $($ChecksumUrls -join ', ')"
         } else {
-            Write-Host "      [Warn] No checksum at $Url.sha256; skipping verification" -ForegroundColor Yellow
+            Write-Host "      [Warn] Could not fetch the checksum; skipping verification (the Java will still be test-run)" -ForegroundColor Yellow
         }
 
         Write-Host "      Extracting..." -ForegroundColor Gray
@@ -294,6 +420,7 @@ function Install-OpenJdk([string]$Url, [long]$KnownSize, [bool]$RequireChecksum)
         Set-JdkHome $homeDir $tempDir
         return $major
     } finally {
+        if ($null -ne $fetch) { Stop-JdkChecksumFetch $fetch }
         try {
             if (Test-Path -LiteralPath $tempDir) { Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction Stop }
         } catch {
@@ -370,18 +497,125 @@ function Copy-PackageJdk {
     }
 }
 
-# 官方构建只有 windows-x64；ARM64 走 x64 仿真（Windows 11）。返回不能自动下载的原因，可下载时返回 $null
-function Get-OpenJdkPlatformError {
+# Java 25 在 Windows 上只有 x64 版；ARM64 走 x64 仿真（Windows 11）。返回不能自动下载的原因，可下载时返回 $null
+function Get-JdkPlatformError {
     if ($env:SOLONCODE_JDK_URL) { return $null }
     $cpuArch = $env:PROCESSOR_ARCHITEW6432
     if (-not $cpuArch) { $cpuArch = $env:PROCESSOR_ARCHITECTURE }
     if ($cpuArch -eq "AMD64" -or $cpuArch -eq "ARM64") { return $null }
-    return "no official OpenJDK build for Windows $cpuArch"
+    return "no Java $JAVA_FEATURE download for Windows $cpuArch"
+}
+
+# 镜像目录页里版本最高的 zip 文件名（镜像通常只留一个），没有返回 $null。
+# 25.0.10_3 -> 版本 25.0.10、构建号 3；版本补齐到 5 段再接构建号比较
+function Get-LatestListedJre([string]$DirUrl) {
+    $text = Get-JdkWebText $DirUrl 20000
+    if (-not $text) { return $null }
+    $best = $null
+    $bestKey = ""
+    foreach ($match in [regex]::Matches($text, [regex]::Escape($TEMURIN_FILE_PREFIX) + '([0-9][0-9._]*)_([0-9]+)\.zip')) {
+        $key = ""
+        $parts = $match.Groups[1].Value.Split('.')
+        for ($i = 0; $i -lt 5; $i++) {
+            $n = 0
+            if ($i -lt $parts.Length -and $parts[$i] -match '^\d+$') { $n = [long]$parts[$i] }
+            $key += $n.ToString("D8")
+        }
+        $key += ([long]$match.Groups[2].Value).ToString("D8")
+        if ($key.CompareTo($bestKey) -gt 0) { $bestKey = $key; $best = $match.Value }
+    }
+    return $best
+}
+
+# 镜像文件在 GitHub 上的对应地址：文件名里的 25.0.5.1_2 对应发布标签 jdk-25.0.5.1+2（URL 里 + 写作 %2B）
+function Get-TemurinGitHubUrlOf([string]$FileName) {
+    $version = $FileName.Substring($TEMURIN_FILE_PREFIX.Length)
+    $version = $version.Substring(0, $version.Length - 4)
+    $cut = $version.LastIndexOf('_')
+    return "$TEMURIN_GITHUB/releases/download/jdk-$($version.Substring(0, $cut))%2B$($version.Substring($cut + 1))/$FileName"
+}
+
+# GitHub 上最新 JRE 的地址：先问 Adoptium 接口（按平台精确跳转），再看 GitHub 最新发布标签，
+# 都拿不到时用镜像目录页里看到的文件名推出来；都不行返回 $null
+function Get-TemurinGitHubUrl([string]$ListedFile) {
+    $location = Get-JdkRedirectLocation "$TEMURIN_API/windows/x64/jre/hotspot/normal/eclipse"
+    if ($location -and $location -match '^https://github\.com/.+/OpenJDK[^/]+\.zip$') { return $location }
+    $location = Get-JdkRedirectLocation "$TEMURIN_GITHUB/releases/latest"
+    if ($location) {
+        $tag = [Uri]::UnescapeDataString(($location -split '/releases/tag/')[-1])
+        if ($tag -match '^jdk-(.+)\+(\d+)$') {
+            return Get-TemurinGitHubUrlOf "$TEMURIN_FILE_PREFIX$($Matches[1])_$($Matches[2]).zip"
+        }
+    }
+    if ($ListedFile) { return Get-TemurinGitHubUrlOf $ListedFile }
+    return $null
+}
+
+# 依次尝试各个来源，装好就返回主版本号；都失败抛异常
+# 按“太慢就换”的门槛试一个来源，装好返回主版本号，失败返回 $null。
+# 只是因为慢而放弃的，记下第一个，所有来源都不行时回头慢慢下它
+# （全线都慢的网络，慢慢下 60 MB 的 JRE 比换成 210 MB 的 JDK 划算）。
+function Invoke-JdkSource([string]$Url, [long]$KnownSize, [long]$RequiredBytes, [bool]$RequireChecksum, [string[]]$ChecksumUrls) {
+    $script:JdkDownloadSlow = $false
+    try {
+        return @(Install-JavaArchive -Url $Url -KnownSize $KnownSize -RequiredBytes $RequiredBytes -MinSpeed $FAST_MIN_SPEED -SpeedSeconds $FAST_SPEED_SECONDS -RequireChecksum $RequireChecksum -ChecksumUrls $ChecksumUrls)[-1]
+    } catch {
+        Write-Host "      [Warn] $($_.Exception.Message)" -ForegroundColor Yellow
+        if ($script:JdkDownloadSlow -and $null -eq $script:JdkSlowRetry) {
+            $script:JdkSlowRetry = @{ Url = $Url; KnownSize = $KnownSize; RequiredBytes = $RequiredBytes; RequireChecksum = $RequireChecksum; ChecksumUrls = $ChecksumUrls }
+        }
+        return $null
+    }
+}
+
+# 依次尝试各个来源，装好就返回主版本号；都失败抛异常：
+#   Temurin JRE：各镜像 -> GitHub；再 jdk.java.net 的完整 JDK；
+#   都不行但有来源只是太慢时，回头不限速地下第一个太慢的来源（只防卡死）
+function Install-JavaDownload {
+    if ($env:SOLONCODE_JDK_URL) {
+        $url = $env:SOLONCODE_JDK_URL
+        return @(Install-JavaArchive -Url $url -KnownSize 0 -RequiredBytes 0 -MinSpeed $SLOW_MIN_SPEED -SpeedSeconds $SLOW_SPEED_SECONDS -RequireChecksum $false -ChecksumUrls @("$url.sha256", "$url.sha256.txt"))[-1]
+    }
+    Enable-Tls12
+    $script:JdkSlowRetry = $null
+    $assetsUrl = "$($TEMURIN_ASSETS_API)?os=windows&architecture=x64&image_type=jre&vendor=eclipse"
+    $listedFile = $null
+    foreach ($base in $TEMURIN_MIRRORS) {
+        $dirUrl = "$base/$JAVA_FEATURE/jre/x64/windows/"
+        Write-Host "      Trying mirror $($base -replace '^https://', '')" -ForegroundColor Gray
+        $file = Get-LatestListedJre $dirUrl
+        if (-not $file) {
+            Write-Host "      [Warn] Java $JAVA_FEATURE JRE for windows/x64 not found on this mirror" -ForegroundColor Yellow
+            continue
+        }
+        $listedFile = $file
+        $major = Invoke-JdkSource "$dirUrl$file" 0 $JRE_REQUIRED_BYTES $false @("$(Get-TemurinGitHubUrlOf $file).sha256.txt", $assetsUrl)
+        if ($null -ne $major) { return $major }
+    }
+
+    Write-Host "      Trying GitHub (Adoptium)" -ForegroundColor Gray
+    $url = Get-TemurinGitHubUrl $listedFile
+    if ($url) {
+        $major = Invoke-JdkSource $url 0 $JRE_REQUIRED_BYTES $false @("$url.sha256.txt", $assetsUrl)
+        if ($null -ne $major) { return $major }
+    } else {
+        Write-Host "      [Warn] Could not find the Java $JAVA_FEATURE JRE on GitHub" -ForegroundColor Yellow
+    }
+
+    Write-Host "      Falling back to OpenJDK $OPENJDK_VERSION (full JDK, about $(Format-JdkSize $OPENJDK_SIZE)) from jdk.java.net" -ForegroundColor Gray
+    # 官方源的校验文件与安装包在同一目录，拿不到就不装
+    $major = Invoke-JdkSource $OPENJDK_URL $OPENJDK_SIZE $JDK_REQUIRED_BYTES $true @("$OPENJDK_URL.sha256")
+    if ($null -ne $major) { return $major }
+
+    $retry = $script:JdkSlowRetry
+    if ($null -eq $retry) { throw "All download sources failed" }
+    Write-Host "      All sources were slow; downloading from the first one without the speed limit" -ForegroundColor Gray
+    return @(Install-JavaArchive -Url $retry.Url -KnownSize $retry.KnownSize -RequiredBytes $retry.RequiredBytes -MinSpeed $SLOW_MIN_SPEED -SpeedSeconds $SLOW_SPEED_SECONDS -RequireChecksum $retry.RequireChecksum -ChecksumUrls $retry.ChecksumUrls)[-1]
 }
 
 function Write-ManualJavaHint {
     Write-Host "      Please install Java $JAVA_MIN - $JAVA_MAX manually, for example:" -ForegroundColor White
-    Write-Host "        - OpenJDK builds: https://jdk.java.net/" -ForegroundColor White
+    Write-Host "        - Eclipse Temurin: https://adoptium.net/" -ForegroundColor White
     Write-Host "        - winget:         winget install Microsoft.OpenJDK.21" -ForegroundColor White
     Write-Host "      Or unpack a JDK into $JDK_HOME_DIR, then run 'soloncode'." -ForegroundColor White
 }
@@ -398,11 +632,11 @@ function Test-JavaStatus {
         Write-Host "      Found Java $($usableJava.Major): $($usableJava.Path)" -ForegroundColor Gray
         return $true
     }
-    $platformError = Get-OpenJdkPlatformError
+    $platformError = Get-JdkPlatformError
     if ($platformError) {
         Write-Host "      [Warn] No usable Java ($JAVA_MIN - $JAVA_MAX) found, and it cannot be downloaded automatically: $platformError" -ForegroundColor Yellow
     } else {
-        Write-Host "      No usable Java ($JAVA_MIN - $JAVA_MAX) found; OpenJDK $OPENJDK_VERSION can be downloaded to $JDK_HOME_DIR" -ForegroundColor Gray
+        Write-Host "      No usable Java ($JAVA_MIN - $JAVA_MAX) found; Java $JAVA_FEATURE will be downloaded to $JDK_HOME_DIR" -ForegroundColor Gray
     }
     return $false
 }
@@ -434,40 +668,33 @@ function Install-JavaRuntime {
         Write-Host "      Using Java $($usableJava.Major): $($usableJava.Path)" -ForegroundColor Gray
         return $true
     }
-    $jdkUrl = $env:SOLONCODE_JDK_URL
-    $customJdkUrl = [bool]$jdkUrl
-    $platformError = Get-OpenJdkPlatformError
+    $platformError = Get-JdkPlatformError
     if ($platformError) {
         Write-Host "      [Warn] No usable Java, and automatic download is unavailable: $platformError" -ForegroundColor Yellow
         Write-ManualJavaHint
         return $false
     }
-    if (-not $customJdkUrl) {
-        $jdkUrl = $OPENJDK_URL
-        $cpuArch = $env:PROCESSOR_ARCHITEW6432
-        if (-not $cpuArch) { $cpuArch = $env:PROCESSOR_ARCHITECTURE }
-        if ($cpuArch -eq "ARM64") {
-            # 官方没有 Windows ARM64 构建；Windows 11 ARM 可以仿真运行 x64 版，装完会试运行确认
-            Write-Host "      Windows ARM64: using the x64 OpenJDK build (requires x64 emulation on Windows 11)" -ForegroundColor Gray
-        }
-    }
-    if ($customJdkUrl) { $jdkSource = "Java from $jdkUrl" }
-    else { $jdkSource = "OpenJDK $OPENJDK_VERSION (about $(Format-JdkSize $OPENJDK_SIZE))" }
-    if (-not (Confirm-JdkDownload $jdkSource)) {
+    if ($env:SOLONCODE_JDK_URL) { $jdkSource = "Java from $($env:SOLONCODE_JDK_URL)" }
+    else { $jdkSource = "Java $JAVA_FEATURE (Eclipse Temurin JRE, about 60 MB)" }
+    if (-not (Show-JdkDownloadNotice $jdkSource)) {
         Write-Host "      Skipped Java download." -ForegroundColor Gray
         Write-ManualJavaHint
         return $false
     }
+    $cpuArch = $env:PROCESSOR_ARCHITEW6432
+    if (-not $cpuArch) { $cpuArch = $env:PROCESSOR_ARCHITECTURE }
+    if ($cpuArch -eq "ARM64" -and -not $env:SOLONCODE_JDK_URL) {
+        # 没有 Windows ARM64 的 Java 25 JRE；Windows 11 ARM 可以仿真运行 x64 版，装完会试运行确认
+        Write-Host "      Windows ARM64: using the x64 build (requires x64 emulation on Windows 11)" -ForegroundColor Gray
+    }
     try {
-        $knownSize = $OPENJDK_SIZE
-        if ($customJdkUrl) { $knownSize = 0 }
         # 只取最后一个输出值（函数里的原生命令可能有零星输出）
-        $installedMajor = @(Install-OpenJdk -Url $jdkUrl -KnownSize $knownSize -RequireChecksum (-not $customJdkUrl))[-1]
+        $installedMajor = @(Install-JavaDownload)[-1]
         Write-Host "      Installed Java $($installedMajor): $JDK_HOME_DIR" -ForegroundColor Green
         return $true
     } catch {
         Write-Host "      [Error] $($_.Exception.Message)" -ForegroundColor Red
-        Write-Host "      [Warn] Java was not installed." -ForegroundColor Yellow
+        Write-Host "      [Warn] Java was not installed (all download sources failed)." -ForegroundColor Yellow
         Write-ManualJavaHint
         return $false
     }

@@ -5,10 +5,11 @@
 * Java 8 到 Java 25。SolonCode 自己用的 Java 统一放在 `~/.soloncode/jdk`，由 `bin/jdk.sh`（Windows 为 `bin\jdk.ps1`）按顺序准备：
     1. 安装包根目录有可用的 `jdk` 目录（见第 3 节）时，复制到 `~/.soloncode/jdk`，离线安装也能带上 Java；已是同一版本则不重复复制。
     2. 否则使用已有的 `~/.soloncode/jdk` 或系统里版本合适的 `java`。
-    3. 都没有时，不询问、直接从 OpenJDK 官方下载源（jdk.java.net）下载 OpenJDK 25.0.2 到 `~/.soloncode/jdk`（带进度条与 sha256 校验）。
+    3. 都没有时，不询问、直接下载 Java 25（Eclipse Temurin JRE，约 60 MB）到 `~/.soloncode/jdk`，带进度条与 sha256 校验。来源依次尝试：清华 TUNA 镜像 → 南京大学镜像 → GitHub（Adoptium 官方），某个来源失败或太慢（20 秒内低于 100 KB/s）就换下一个；都不行时改下 OpenJDK 官方源（jdk.java.net）的 OpenJDK 25.0.2 完整 JDK（约 210 MB）。如果所有来源都只是慢（而不是下不了），最后回头从第一个慢的来源不限速地下完。
+    * 镜像上没有校验文件，校验值取自 GitHub 上的 `.sha256.txt` 或 Adoptium 接口；两者都取不到时只提示、照常安装（装完会试运行）。校验值对不上则放弃这个来源。jdk.java.net 的包必须校验通过。
     * 安装脚本在最后一步调用它；安装版 `soloncode` 命令和免安装启动器找不到 Java 时也会调用它。也可以手动运行：`jdk.sh check` 只查看现状，`jdk.sh ensure` 准备 Java（Windows：`powershell -ExecutionPolicy Bypass -File jdk.ps1 ensure`）。
     * `~/.soloncode/jdk` 只给 SolonCode 启动器用，不改系统的 `JAVA_HOME` / `PATH`；卸载时一并删除。
-    * 官方构建只覆盖 Linux x64 / aarch64（glibc）、macOS x64 / aarch64、Windows x64（Windows 11 ARM64 上以 x64 仿真运行）。其他平台（如 32 位 ARM、Alpine/musl、ppc64le）请先自行安装 Java。
+    * 自动下载支持：Linux x64 / aarch64 / ppc64le / s390x / riscv64（glibc）、Alpine 等 musl 系统的 x64 / aarch64、macOS x64 / aarch64、Windows x64（Windows 11 ARM64 上以 x64 仿真运行）。jdk.java.net 兜底只覆盖其中的 Linux x64 / aarch64（glibc）、macOS、Windows x64。其他平台（如 32 位 ARM、32 位 Windows）请先自行安装 Java。
     * 环境变量：`SOLONCODE_JDK=skip` 不自动下载（默认直接下载）；`SOLONCODE_JDK_URL` 可改用自己的安装包地址（Linux/macOS 为 tar.gz，Windows 为 zip；同地址加 `.sha256` 存在时会校验）。
 * 支持 macOS、Linux、Windows。
 
@@ -57,7 +58,7 @@ run.window.cmd
 * 两个平台都可以直接双击启动，不用开命令行：Windows 双击 `run.window.cmd`（程序退出后窗口会停住，方便看提示）；macOS 双击 `run.mac.command`（会在“终端”里运行 `run.sh`，因为 Finder 里双击 `.sh` 只会用编辑器打开）。
 * 启动器不接受参数，也不会做端口探测或接管已在运行的实例：4808 被占用时会直接报错，先关掉前一个窗口再启动。
 * 这个包可以放在 U 盘、网络共享目录等任意位置，换台机器就能跑。
-* 启动器按顺序找 Java：包根的 `jdk` 目录 → `~/.soloncode/jdk` → 系统 `java`。都没有时会调用同包的 `bin/jdk.sh ensure`（Windows 为 `bin\jdk.ps1`），直接下载 OpenJDK 到 `~/.soloncode/jdk` 再启动；下载的 JDK 不会写进包里。
+* 启动器按顺序找 Java：包根的 `jdk` 目录 → `~/.soloncode/jdk` → 系统 `java`。都没有时会调用同包的 `bin/jdk.sh ensure`（Windows 为 `bin\jdk.ps1`），直接下载 Java 到 `~/.soloncode/jdk` 再启动（来源见第 1 节）；下载的 JDK 不会写进包里。
 * 也可以自带 JDK：把解压好的 JDK 目录改名为 `jdk` 放在包根（与 `run.sh` / `run.window.cmd` 同级），启动器会优先用它，不依赖对方机器预装 Java，也不用联网下载；运行安装脚本时它会被复制到 `~/.soloncode/jdk`。
     * Linux / Windows：`jdk/bin/java`（或 `jdk\bin\java.exe`）。
     * macOS：既可以是 `jdk/bin/java`，也可以是解压后多一层目录的 `jdk/Contents/Home/bin/java`。

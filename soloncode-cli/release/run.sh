@@ -18,7 +18,7 @@ fi
 #   1. 与本脚本同级的 jdk 目录（便携 / U 盘自带 JDK，用户自己放的；只读不写）
 #   2. ~/.soloncode/jdk（安装脚本复制或下载的，与安装版 soloncode 命令共用）
 #   3. PATH 上的 java
-#   4. 都没有时调用同包的 bin/jdk.sh ensure，直接下载 OpenJDK 到 ~/.soloncode/jdk
+#   4. 都没有时调用同包的 bin/jdk.sh ensure，直接下载 Java 25（Temurin JRE）到 ~/.soloncode/jdk
 # 每个 jdk 目录都认 bin/java 与 macOS 的 Contents/Home/bin/java；只认 jdk 这个目录名，不做 jdk* 通配。
 # 目录里的 JDK 可能与本机架构不符（例如把 Linux 包拷到 macOS），先跑一次 -version 确认可用。
 jdk_home_of() {
@@ -66,7 +66,7 @@ if [ -z "$JAVA_BIN" ] && ! find_user_jdk; then
 fi
 
 if [ -z "$JAVA_BIN" ]; then
-    echo "[Error] java not found. Install Java 8 - 25, or rerun this script to download OpenJDK." >&2
+    echo "[Error] java not found. Install Java 8 - 25, or rerun this script to download Java." >&2
     echo "        Or unpack a JDK into the jdk directory next to this script." >&2
     exit 1
 fi

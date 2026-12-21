@@ -99,7 +99,7 @@ $TARGET_COMMANDS_DIR = Join-Path $TARGET_DIR "commands"
 $TARGET_AGENTS = Join-Path $TARGET_DIR "AGENTS.md"
 $OLD_TARGET_AGENTS = Join-Path $TARGET_BIN_DIR "AGENTS.md"
 # =============================================
-# Java 运行环境由 bin\jdk.ps1 负责（检测、复制安装包旁的 jdk、下载 OpenJDK 到 .soloncode\jdk）。
+# Java 运行环境由 bin\jdk.ps1 负责（检测、复制安装包旁的 jdk、下载 Java 到 .soloncode\jdk）。
 # 这里只预检一下，真正准备放在 [6/6]：文件先装好，Java 失败也不影响安装。
 # 另起 PowerShell 进程按文件执行：setup.ps1 把本脚本读成文本执行，直接 "& jdk.ps1" 会受执行策略限制。
 # 子进程共用当前控制台（进度条直接显示），只取返回码。
@@ -494,7 +494,7 @@ if (-not (Find-LauncherJava)) {
     }
 }
 if (-not $JavaExe) {
-    Write-Host "[Error] Java not found. Run '$(Join-Path $JarDir 'jdk.ps1') ensure' to download OpenJDK, or install Java 8 - 25." -ForegroundColor Red
+    Write-Host "[Error] Java not found. Run '$(Join-Path $JarDir 'jdk.ps1') ensure' to download Java, or install Java 8 - 25." -ForegroundColor Red
     exit 1
 }
 if ($NativeAccess) { $JavaArgs += "--enable-native-access=ALL-UNNAMED" }

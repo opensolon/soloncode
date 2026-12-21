@@ -23,7 +23,7 @@ fi
 echo "This will remove Solon Code completely:"
 echo "  - Executables and configuration"
 echo "  - Skills modules"
-echo "  - OpenJDK downloaded by the installer (~/.soloncode/jdk), if any"
+echo "  - Java downloaded by the installer (~/.soloncode/jdk), if any"
 echo "  - PATH configuration"
 echo ""
 read -p "Continue? (Y/N): " -n 1 -r

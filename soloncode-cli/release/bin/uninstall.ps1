@@ -123,7 +123,7 @@ Write-Host ""
 Write-Host "This will remove the current user's Solon Code completely:" -ForegroundColor White
 Write-Host "  - Executables and configuration: $INSTALL_DIR"
 Write-Host "  - Skills modules in that directory"
-Write-Host "  - OpenJDK downloaded by the installer (jdk folder in that directory), if any"
+Write-Host "  - Java downloaded by the installer (jdk folder in that directory), if any"
 Write-Host "  - Only this installation's bin entry in User PATH"
 Write-Host "  - User SOLONCODE_HOME only if it points to this installation"
 Write-Host ""

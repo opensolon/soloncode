@@ -36,7 +36,7 @@ rem   1. jdk\bin\java.exe next to this script (portable USB setups; read only).
 rem   2. %USERPROFILE%\.soloncode\jdk (copied or downloaded by the installer,
 rem      shared with the installed soloncode command).
 rem   3. The java found on PATH.
-rem   4. Otherwise run bin\jdk.ps1 ensure: it downloads OpenJDK (no prompt)
+rem   4. Otherwise run bin\jdk.ps1 ensure: it downloads Java 25 (no prompt)
 rem      into %USERPROFILE%\.soloncode\jdk.
 rem Only the exact name "jdk" is recognized on purpose (no jdk* wildcard).
 rem A JDK folder may not match this machine (copied from another OS), so each
@@ -67,7 +67,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\jdk.ps1" ensure
 call :find_user_jdk
 if defined JAVA_EXE goto :java_ready
 :java_missing
-echo [Error] java not found. Install Java 8 - 25, or rerun this script to download OpenJDK.
+echo [Error] java not found. Install Java 8 - 25, or rerun this script to download Java.
 echo         Or unpack a JDK into the jdk directory next to this script.
 goto :fail
 :java_ready

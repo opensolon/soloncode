@@ -44,7 +44,7 @@ SOURCE_SKILLS_DIR="$SOURCE_DIR/skills"
 SOURCE_COMMANDS_DIR="$SOURCE_DIR/commands"
 
 # =============================================
-# Java 运行环境由 bin/jdk.sh 负责（检测、复制安装包旁的 jdk、下载 OpenJDK 到 ~/.soloncode/jdk）。
+# Java 运行环境由 bin/jdk.sh 负责（检测、复制安装包旁的 jdk、下载 Java 到 ~/.soloncode/jdk）。
 # 这里只预检一下，真正准备放在 [6/6]：文件先装好，Java 失败也不影响安装。
 # =============================================
 JDK_SCRIPT="$SOURCE_BIN_DIR/jdk.sh"
@@ -366,7 +366,7 @@ if ! find_java; then
         bash "$SCRIPT_DIR/jdk.sh" ensure && find_java
     fi
     if [ -z "$JAVA_BIN" ]; then
-        echo "[Error] Java not found. Run '$SCRIPT_DIR/jdk.sh ensure' to download OpenJDK, or install Java 8 - 25." >&2
+        echo "[Error] Java not found. Run '$SCRIPT_DIR/jdk.sh ensure' to download Java, or install Java 8 - 25." >&2
         exit 1
     fi
 fi
