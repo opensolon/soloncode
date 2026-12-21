@@ -218,7 +218,8 @@ start_web() {
         opts+=(-Dapple.awt.UIElement=true)
     fi
 
-    cd "$HOME_DIR" || cd /
+    # 工作目录必须是用户主目录 ~；HOME_DIR 只是 ~/.soloncode 的安装数据目录。
+    cd "$HOME" || cd /
 
     if command -v setsid >/dev/null 2>&1; then
         # Linux：脱离启动它的会话，关掉启动器不会连带结束服务

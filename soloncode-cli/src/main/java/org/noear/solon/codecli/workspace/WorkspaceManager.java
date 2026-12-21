@@ -962,20 +962,22 @@ public class WorkspaceManager implements WorkspaceRegistry {
 
         // FileWatchService（自建轮询/初始化线程，需显式带上工作区日志归属）
         // 文件树按需监听（列出哪个目录就监听哪个），技能 / 智能体挂载按发现深度监听，见 applyWatchMode。
-        // 「在 ~ 下启动」的默认工作区自然只监听根目录（前端不展示文件树，不会有目录被列出）。
+        // 在 ~ 下裸启动时，默认工作区仅作为工作区选择入口：不注册 workspace 根，避免启动期访问/扫描主目录。
         FileWatchService fileWatchService = new FileWatchService()
                 .logWorkspacePath(workspacePath)
                 .ignoreRules(resolveTreeRules(wsSettings.getGeneral()));
 
-        fileWatchService.addRoot("workspace", Paths.get(workspacePath).toAbsolutePath().normalize(),
-                        root -> applyWatchMode(root, MountType.FILES))
-                .addHandler(changes -> {
-                    // 动态取端口：默认工作区创建早于入口绑定，字段快照可能为 null
-                    WorkspaceRuntimePort runtime = getRuntimePort();
-                    if (runtime != null) {
-                        runtime.broadcastRaw(meta.getId(), FileWatchService.buildFrontendJson(changes));
-                    }
-                });
+        if (!isHomeStartupWorkspace(meta)) {
+            fileWatchService.addRoot("workspace", Paths.get(workspacePath).toAbsolutePath().normalize(),
+                            root -> applyWatchMode(root, MountType.FILES))
+                    .addHandler(changes -> {
+                        // 动态取端口：默认工作区创建早于入口绑定，字段快照可能为 null
+                        WorkspaceRuntimePort runtime = getRuntimePort();
+                        if (runtime != null) {
+                            runtime.broadcastRaw(meta.getId(), FileWatchService.buildFrontendJson(changes));
+                        }
+                    });
+        }
 
         for (Mount mount : engine.getMounts()) {
             if (!mount.isEnabled()) {
