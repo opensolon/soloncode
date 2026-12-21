@@ -246,7 +246,7 @@ function Start-Web {
             return 1
         }
         [System.IO.File]::WriteAllText($LogFile, "", (New-Object System.Text.UTF8Encoding($false)))
-        Write-Log "Launcher: OS=$([Environment]::OSVersion.VersionString), PowerShell=$($PSVersionTable.PSVersion), home=$HomeDir"
+        Write-Log "Launcher: OS=$([Environment]::OSVersion.VersionString), PowerShell=$($PSVersionTable.PSVersion), installHome=$HomeDir, workingDirectory=$env:USERPROFILE"
         Write-Log "Checking Java and preparing runtime if needed"
         $startupIcon = New-StartupIndicator
         if (-not (Initialize-WebJava)) { return 1 }

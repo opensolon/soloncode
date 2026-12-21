@@ -36,7 +36,7 @@ import java.net.URL;
  * {@code soloncode web} 用 Ctrl+C 退出，不加托盘。没有图形界面或系统不支持托盘
  * （如未装扩展的 GNOME）时静默跳过，不影响 Web 服务。</p>
  *
- * <p>菜单文字用英文：AWT 菜单在部分 Linux 桌面上不能正确显示中文。</p>
+ * <p>菜单语言跟随系统默认语言：中文显示简短中文菜单，其他语言使用简短英文，减少不同桌面环境下的字体显示问题。</p>
  */
 public final class WebTray {
     private static final Logger LOG = LoggerFactory.getLogger(WebTray.class);
@@ -45,13 +45,25 @@ public final class WebTray {
     public static final String PROP_TRAY = "soloncode.tray";
 
     static final String TOOLTIP = "SolonCode Web";
-    static final String MENU_OPEN = "Open SolonCode Web";
-    static final String MENU_QUIT = "Quit SolonCode Web";
+    static final String MENU_OPEN = menuOpenText(java.util.Locale.getDefault());
+    static final String MENU_QUIT = menuQuitText(java.util.Locale.getDefault());
 
     // 与 soloncode-desktop 的 128x128 应用图标一致，单独作为 tray resource 打进 jar。
     private static final String ICON_RESOURCE = "/static/img/soloncode-tray.png";
 
     private WebTray() {
+    }
+
+    static String menuOpenText(java.util.Locale locale) {
+        return isChineseLocale(locale) ? "打开" : "Open";
+    }
+
+    static String menuQuitText(java.util.Locale locale) {
+        return isChineseLocale(locale) ? "退出" : "Quit";
+    }
+
+    private static boolean isChineseLocale(java.util.Locale locale) {
+        return locale != null && "zh".equalsIgnoreCase(locale.getLanguage());
     }
 
     /** 启动器是否要求托盘 */

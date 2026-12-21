@@ -200,7 +200,7 @@ start_web() {
     fi
 
     notify "Starting SolonCode Web. This may take a little while; the browser will open when ready."
-    log "Launcher: OS=$(uname -s), arch=$(uname -m), home=$HOME_DIR"
+    log "Launcher: OS=$(uname -s), arch=$(uname -m), installHome=$HOME_DIR, workingDirectory=$HOME"
     log "Java selection started"
 
     if [ ! -f "$JAR_FILE" ]; then
