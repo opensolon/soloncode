@@ -204,6 +204,10 @@ start_web() {
         return 0
     fi
 
+    notify "Starting SolonCode Web. This may take a little while; the browser will open when ready."
+    log "Launcher: OS=$(uname -s), arch=$(uname -m), home=$HOME_DIR"
+    log "Java selection started"
+
     if [ ! -f "$JAR_FILE" ]; then
         alert "SolonCode is not installed completely: $JAR_FILE is missing. Please reinstall."
         return 1
@@ -214,8 +218,8 @@ start_web() {
     log "Starting SolonCode Web with $JAVA_BIN"
     local opts=(-Dfile.encoding=UTF-8 -Djava.awt.headless=false -Dsoloncode.tray=true)
     [ -n "$NATIVE_ACCESS" ] && opts+=("$NATIVE_ACCESS")
-    # macOS：不在程序坞里显示 Java 图标，只在菜单栏显示托盘图标
-    [ "$IS_MAC" = true ] && opts+=(-Dapple.awt.UIElement=true -Dapple.awt.application.name="$TITLE")
+    # macOS：保留普通 App 生命周期，让 Java UI 进程显示在 Dock；应用名沿用快捷方式名称。
+    [ "$IS_MAC" = true ] && opts+=(-Dapple.awt.application.name="$TITLE")
 
     cd "$HOME" || cd /
     if command -v setsid >/dev/null 2>&1; then
@@ -231,10 +235,11 @@ start_web() {
         sleep 1
         waited=$((waited + 1))
         if probe; then
-            log "SolonCode Web is ready (${waited}s)"
+            log "SolonCode Web is ready (${waited}s); browser is opened by the application"
             return 0
         fi
         if ! kill -0 "$pid" 2>/dev/null; then
+            log "Java process $pid exited before the Web endpoint became ready"
             alert "SolonCode Web failed to start. Details: $LOG_FILE"
             return 1
         fi

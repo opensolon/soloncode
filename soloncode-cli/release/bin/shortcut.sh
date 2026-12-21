@@ -94,9 +94,7 @@ create_mac() {
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
     <string>10.12</string>
-    <!-- 启动器只是脚本，不在程序坞里跳动；运行后在菜单栏显示托盘图标 -->
-    <key>LSUIElement</key>
-    <true/>
+    <!-- 普通前台 App：运行时显示在 Dock，避免用户误以为启动失败 -->
 </dict>
 </plist>
 PLIST_EOF

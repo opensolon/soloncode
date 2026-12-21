@@ -50,6 +50,24 @@ function Show-Message([string]$Message, [bool]$IsError) {
     }
 }
 
+function Show-StartingNotification {
+    # 快捷方式窗口被隐藏时，用 Windows 通知区域提示启动仍在进行，避免看起来像闪退。
+    try {
+        Add-Type -AssemblyName System.Windows.Forms
+        $icon = New-Object System.Windows.Forms.NotifyIcon
+        $icon.Icon = [System.Drawing.SystemIcons]::Application
+        $icon.Visible = $true
+        $icon.BalloonTipTitle = $Title
+        $icon.BalloonTipText = "Starting Web server. The browser will open when ready."
+        $icon.BalloonTipIcon = [System.Windows.Forms.ToolTipIcon]::Info
+        $icon.ShowBalloonTip(5000)
+        return $icon
+    } catch {
+        Write-Log "Could not show startup notification: $($_.Exception.Message)"
+        return $null
+    }
+}
+
 function Open-Url([string]$Target) {
     try { Start-Process $Target; return $true } catch { return $false }
 }
@@ -219,14 +237,18 @@ function Start-Web {
         Write-Log "Another launch is in progress"
         return 0
     }
+    $startupIcon = $null
     try {
         if (-not (Test-Path -LiteralPath $JarFile -PathType Leaf)) {
             Show-Message "SolonCode is not installed completely: $JarFile is missing. Please reinstall." $true
             return 1
         }
+        [System.IO.File]::WriteAllText($LogFile, "", (New-Object System.Text.UTF8Encoding($false)))
+        Write-Log "Launcher: OS=$([Environment]::OSVersion.VersionString), PowerShell=$($PSVersionTable.PSVersion), home=$HomeDir"
+        Write-Log "Checking Java and preparing runtime if needed"
+        $startupIcon = Show-StartingNotification
         if (-not (Initialize-WebJava)) { return 1 }
 
-        [System.IO.File]::WriteAllText($LogFile, "", (New-Object System.Text.UTF8Encoding($false)))
         Write-Log "Starting SolonCode Web with $JavaExe"
         $javaArgs = @("-Dfile.encoding=UTF-8", "-Djava.awt.headless=false", "-Dsoloncode.tray=true")
         if ($NativeAccess) { $javaArgs += "--enable-native-access=ALL-UNNAMED" }
@@ -240,6 +262,7 @@ function Start-Web {
         # 给 java.exe 一个隐藏的控制台（不显示窗口）；javaw 本身就没有窗口
         $info.CreateNoWindow = $true
         $process = [System.Diagnostics.Process]::Start($info)
+        Write-Log "Java process started: pid=$($process.Id); waiting up to $StartTimeout seconds for port $Port"
 
         # 等到服务就绪（浏览器由服务自己打开）；进程提前退出就报错
         for ($waited = 0; $waited -lt $StartTimeout; $waited++) {
@@ -249,13 +272,19 @@ function Start-Web {
                 return 0
             }
             if ($process.HasExited) {
-                Show-Message "SolonCode Web failed to start (exit code $($process.ExitCode)). Run 'soloncode web' in a terminal to see the details." $true
+                Write-Log "Java process exited before Web was ready: pid=$($process.Id), exitCode=$($process.ExitCode)"
+                Show-Message "SolonCode Web failed to start (exit code $($process.ExitCode)). Run 'soloncode web' in a terminal to see the details. Log: $LogFile" $true
                 return 1
             }
         }
-        Show-Message "SolonCode Web is taking too long to start. Run 'soloncode web' in a terminal to see the details." $true
+        Write-Log "Startup timed out after $StartTimeout seconds; Java process pid=$($process.Id), hasExited=$($process.HasExited)"
+        Show-Message "SolonCode Web is taking too long to start. Run 'soloncode web' in a terminal to see the details. Log: $LogFile" $true
         return 1
     } finally {
+        if ($null -ne $startupIcon) {
+            $startupIcon.Visible = $false
+            $startupIcon.Dispose()
+        }
         Exit-LaunchLock
     }
 }
