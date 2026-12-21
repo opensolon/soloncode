@@ -25,6 +25,7 @@ import org.noear.solon.codecli.api.desktop.controller.DesktopSessionController;
 import org.noear.solon.codecli.api.desktop.controller.DesktopVersionController;
 import org.noear.solon.codecli.api.desktop.WsGate;
 import org.noear.solon.codecli.entry.headless.PrintMode;
+import org.noear.solon.codecli.entry.web.WebTray;
 import org.noear.solon.codecli.entry.headless.PrintModeOptions;
 import org.noear.solon.codecli.entry.headless.StreamMode;
 import org.noear.solon.codecli.api.web.WebChannel;
@@ -183,6 +184,8 @@ public class Configurator {
             if (AgentFlags.FLAG_WEB.equals(flag)) { // java -jar soloncode.jar web // soloncode web
                 runWebServe(agentRuntime, agentSettings, cliShell, sessionManager);
                 openBrowser();
+                // 桌面快捷方式后台启动时（-Dsoloncode.tray=true）没有窗口，托盘是打开与退出的入口
+                WebTray.installIfRequested("http://localhost:" + Solon.cfg().serverPort() + "/", () -> haltWith(0));
                 return;
             }
 

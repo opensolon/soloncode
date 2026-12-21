@@ -41,10 +41,26 @@
             <includes>
                 <include>jdk.sh</include>
                 <include>jdk.ps1</include>
+                <include>soloncode-web.sh</include>
+                <include>soloncode-web.ps1</include>
+                <include>shortcut.sh</include>
+                <include>shortcut.ps1</include>
                 <include>uninstall.sh</include>
                 <include>uninstall.ps1</include>
                 <include>uninstall.window.cmd</include>
                 <include>uninstall.mac.command</include>
+            </includes>
+        </fileSet>
+
+        <!-- SolonCode Web 快捷方式图标（与桌面版同一套） -->
+        <fileSet>
+            <directory>${project.basedir}/release/bin/icons</directory>
+            <outputDirectory>./bin/icons</outputDirectory>
+            <fileMode>0644</fileMode>
+            <includes>
+                <include>soloncode.ico</include>
+                <include>soloncode.icns</include>
+                <include>soloncode.png</include>
             </includes>
         </fileSet>
 

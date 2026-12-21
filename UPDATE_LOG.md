@@ -5,6 +5,7 @@
 
 * 添加 soloncode web 文件查看器下载文件
 * 添加 soloncode 安装脚本自动下载 jdk 的功能
+* 添加 soloncode 安装后创建“SolonCode Web”桌面快捷方式，点开即在后台启动并打开浏览器，通过托盘图标打开或退出
 * 修复 soloncode web 任务完成通知基本不弹出，并区分完成与失败、点击跳到对应对话
 * 修复 soloncode web 超过 2MB 的图片无法预览
 * 修复 soloncode web 刷新页面后侧边栏不显示仍在运行的对话

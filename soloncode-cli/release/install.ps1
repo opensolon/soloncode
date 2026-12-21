@@ -104,24 +104,28 @@ $OLD_TARGET_AGENTS = Join-Path $TARGET_BIN_DIR "AGENTS.md"
 # 另起 PowerShell 进程按文件执行：setup.ps1 把本脚本读成文本执行，直接 "& jdk.ps1" 会受执行策略限制。
 # 子进程共用当前控制台（进度条直接显示），只取返回码。
 # =============================================
-function Invoke-JdkScript([string]$Mode) {
-    $jdkScript = Join-Path $SOURCE_BIN_DIR "jdk.ps1"
-    if (-not (Test-Path -LiteralPath $jdkScript -PathType Leaf)) {
-        Write-Host "      [Warn] $jdkScript not found; Java will not be set up by this installer" -ForegroundColor Yellow
-        return 1
-    }
+# 另起 PowerShell 进程按文件运行 bin 下的辅助脚本（jdk.ps1 / shortcut.ps1 / soloncode-web.ps1），返回退出码
+function Invoke-HelperScript([string]$Script, [string]$Arguments) {
     $hostExe = $null
     try { $hostExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName } catch { }
     if (-not $hostExe -or [System.IO.Path]::GetFileNameWithoutExtension($hostExe) -notmatch '^(?i:powershell|pwsh)$') { $hostExe = "powershell.exe" }
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $hostExe
-    $info.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$jdkScript`" $Mode"
+    $info.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Script`" $Arguments"
     $info.UseShellExecute = $false
     $process = [System.Diagnostics.Process]::Start($info)
     $process.WaitForExit()
     $code = $process.ExitCode
     $process.Dispose()
     return $code
+}
+function Invoke-JdkScript([string]$Mode) {
+    $jdkScript = Join-Path $SOURCE_BIN_DIR "jdk.ps1"
+    if (-not (Test-Path -LiteralPath $jdkScript -PathType Leaf)) {
+        Write-Host "      [Warn] $jdkScript not found; Java will not be set up by this installer" -ForegroundColor Yellow
+        return 1
+    }
+    return (@(Invoke-HelperScript $jdkScript $Mode)[-1])
 }
 Write-Host "[Pre-check] Verifying Java installation..." -ForegroundColor Yellow
 if (@(Invoke-JdkScript "check")[-1] -ne 0) {
@@ -172,6 +176,21 @@ Write-Host "[2/6] Preparing target directory: $TARGET_DIR" -ForegroundColor Yell
 [void][System.IO.Directory]::CreateDirectory($TARGET_SKILLS_DIR)
 [void][System.IO.Directory]::CreateDirectory($TARGET_COMMANDS_DIR)
 Write-Host "      Created directory structure" -ForegroundColor Gray
+# 快捷方式启动的 SolonCode Web 在后台运行，用户往往忘了它还开着：运行中的 jar 被占用，
+# 覆盖会失败、安装停在一半。先停掉。用已安装的旧脚本（它知道自己的记录在哪）；
+# 只停快捷方式启动的，终端里的、桌面版的不动。
+$WEB_STOPPED_FOR_UPDATE = $false
+$installedWebScript = Join-Path $TARGET_BIN_DIR "soloncode-web.ps1"
+if (Test-Path -LiteralPath $installedWebScript -PathType Leaf) {
+    $webStopCode = 1
+    try { $webStopCode = @(Invoke-HelperScript $installedWebScript "stop-shortcut")[-1] } catch { }
+    if ($webStopCode -eq 0) {
+        $WEB_STOPPED_FOR_UPDATE = $true
+        Write-Host "      Stopped the running SolonCode Web for the update" -ForegroundColor Gray
+    } elseif ($webStopCode -ne 3) {
+        Write-Host "      [Warn] Could not stop the running SolonCode Web; quit it from its tray icon if copying fails" -ForegroundColor Yellow
+    }
+}
 # =============================================
 # [3/6] 复制文件
 # =============================================
@@ -544,6 +563,26 @@ if (@(Invoke-JdkScript "ensure")[-1] -eq 0) {
     }
 }
 # =============================================
+# 桌面与开始菜单快捷方式 "SolonCode Web"（失败只告警）。SOLONCODE_SHORTCUT=skip 不创建
+# 与 jdk.ps1 一样另起进程按文件执行（本脚本可能被 setup.ps1 读成文本执行）
+# =============================================
+Write-Host ""
+Write-Host "Creating 'SolonCode Web' shortcuts..." -ForegroundColor Yellow
+$SHORTCUT_CREATED = $false
+$shortcutScript = Join-Path $TARGET_BIN_DIR "shortcut.ps1"
+if ($env:SOLONCODE_SHORTCUT -eq "skip") {
+    Write-Host "      Skipped (SOLONCODE_SHORTCUT=skip)" -ForegroundColor Gray
+} elseif (Test-Path -LiteralPath $shortcutScript -PathType Leaf) {
+    try {
+        $SHORTCUT_CREATED = @(Invoke-HelperScript $shortcutScript "create")[-1] -eq 0
+    } catch {
+        Write-Host "      [Warn] $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+    if (-not $SHORTCUT_CREATED) {
+        Write-Host "      [Warn] Shortcuts were not fully created; run 'soloncode web' instead" -ForegroundColor Yellow
+    }
+}
+# =============================================
 # 配置 PATH 环境变量
 # =============================================
 Write-Host ""
@@ -610,6 +649,12 @@ Write-Host "   Installation Complete!" -ForegroundColor Green
 Write-Host "============================================" -ForegroundColor Green
 Write-Host ""
 Write-Host "  Install path: $TARGET_DIR" -ForegroundColor White
+if ($WEB_STOPPED_FOR_UPDATE) {
+    Write-Host "  SolonCode Web was stopped for the update; open it again from its shortcut." -ForegroundColor Yellow
+}
+if ($SHORTCUT_CREATED) {
+    Write-Host "  Shortcut:     'SolonCode Web' on the desktop and in the Start menu" -ForegroundColor White
+}
 if ($javaVersion) {
     Write-Host "  Java runtime: $javaVersion" -ForegroundColor White
 } else {
@@ -633,6 +678,7 @@ Write-Host "    |   +-- soloncode.ps1   (PowerShell launcher)"
 Write-Host "    |   +-- soloncode.bat   (CMD launcher)"
 Write-Host "    |   +-- soloncode       (Git Bash launcher)"
 Write-Host "    |   +-- jdk.ps1         (check / set up Java: jdk.ps1 ensure)"
+Write-Host "    |   +-- soloncode-web.ps1 (used by the 'SolonCode Web' shortcut; 'stop' to quit)"
 Write-Host "    |   +-- uninstall.ps1   (uninstall script)"
 Write-Host "    |   +-- uninstall.window.cmd   (uninstall by double-click)"
 Write-Host "    +-- jdk/            (Java for SolonCode, if copied or downloaded)"

@@ -22,6 +22,7 @@ fi
 # 确认卸载
 echo "This will remove Solon Code completely:"
 echo "  - Executables and configuration"
+echo "  - The 'SolonCode Web' shortcut (stops SolonCode Web if it is running)"
 echo "  - Skills modules"
 echo "  - Java downloaded by the installer (~/.soloncode/jdk), if any"
 echo "  - PATH configuration"
@@ -36,6 +37,16 @@ fi
 # 检测操作系统
 OS_TYPE="$(uname -s)"
 echo "[Info] Detected OS: $OS_TYPE"
+
+# 停掉快捷方式启动的后台 Web 服务并删除快捷方式：它们不在 ~/.soloncode 里，不会跟着目录一起删掉
+echo ""
+echo "Stopping SolonCode Web and removing shortcuts..."
+if [ -f "$INSTALL_DIR/bin/soloncode-web.sh" ]; then
+    bash "$INSTALL_DIR/bin/soloncode-web.sh" stop 2>/dev/null | sed 's/^/      /'
+fi
+if [ -f "$INSTALL_DIR/bin/shortcut.sh" ]; then
+    bash "$INSTALL_DIR/bin/shortcut.sh" remove
+fi
 
 # ============================================
 #  [1/4] 清理 shell 配置文件中的 PATH 配置

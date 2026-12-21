@@ -100,6 +100,22 @@ mkdir -p "$TARGET_COMMANDS_DIR"
 
 echo "      Created directory structure"
 
+# 快捷方式启动的 SolonCode Web 在后台运行，用户往往忘了它还开着：覆盖正在使用的 jar 会让它崩溃，
+# 先停掉。用已安装的旧脚本（它知道自己的记录在哪）；只停快捷方式启动的，终端里的、桌面版的不动。
+WEB_STOPPED_FOR_UPDATE=false
+if [ -f "$TARGET_BIN_DIR/soloncode-web.sh" ]; then
+    WEB_STOP_STATUS=0
+    bash "$TARGET_BIN_DIR/soloncode-web.sh" stop-shortcut >/dev/null 2>&1 || WEB_STOP_STATUS=$?
+    case "$WEB_STOP_STATUS" in
+        0)
+            WEB_STOPPED_FOR_UPDATE=true
+            echo "      Stopped the running SolonCode Web for the update"
+            ;;
+        3) ;;
+        *) echo -e "      ${YELLOW}[Warn]${NC} Could not stop the running SolonCode Web; quit it from its tray icon if the update fails" ;;
+    esac
+fi
+
 # =============================================
 # [3/6] 复制文件
 # =============================================
@@ -398,6 +414,27 @@ if [ -f "$JDK_SCRIPT" ] && bash "$JDK_SCRIPT" ensure; then
 fi
 
 # =============================================
+# 桌面快捷方式 "SolonCode Web"（失败只告警）。SOLONCODE_SHORTCUT=skip 不创建
+# Windows 上的 Git Bash 等由 install.ps1 负责，这里只管 macOS / Linux
+# =============================================
+SHORTCUT_CREATED=false
+case "$(uname -s)" in
+    Darwin|Linux)
+        echo ""
+        echo "Creating 'SolonCode Web' shortcut..."
+        if [ "${SOLONCODE_SHORTCUT:-}" = "skip" ]; then
+            echo "      Skipped (SOLONCODE_SHORTCUT=skip)"
+        elif [ -f "$TARGET_BIN_DIR/shortcut.sh" ]; then
+            if bash "$TARGET_BIN_DIR/shortcut.sh" create; then
+                SHORTCUT_CREATED=true
+            else
+                echo -e "      ${YELLOW}[Warn]${NC} Shortcut was not created; run 'soloncode web' instead"
+            fi
+        fi
+        ;;
+esac
+
+# =============================================
 # 配置 PATH 环境变量（兼容多种 shell 和系统）
 # =============================================
 echo ""
@@ -509,6 +546,16 @@ echo -e "${GREEN}   Installation Complete!${NC}"
 echo -e "${GREEN}============================================${NC}"
 echo ""
 echo "  Install path: $TARGET_DIR"
+if [ "$WEB_STOPPED_FOR_UPDATE" = true ]; then
+    echo -e "  ${YELLOW}SolonCode Web was stopped for the update; open it again from its shortcut.${NC}"
+fi
+if [ "$SHORTCUT_CREATED" = true ]; then
+    if [ "$(uname -s)" = "Darwin" ]; then
+        echo "  Shortcut:     'SolonCode Web' in Launchpad / ~/Applications"
+    else
+        echo "  Shortcut:     'SolonCode Web' in the application menu and on the desktop"
+    fi
+fi
 if [ -n "$JAVA_SUMMARY" ]; then
     echo "  Java runtime: $JAVA_SUMMARY"
 else
@@ -534,6 +581,7 @@ echo "    ├── bin/            (executables)"
 echo "    │   ├── soloncode-cli.jar"
 echo "    │   ├── soloncode       (launcher)"
 echo "    │   ├── jdk.sh          (check / set up Java: jdk.sh ensure)"
+echo "    │   ├── soloncode-web.sh (used by the 'SolonCode Web' shortcut; 'stop' to quit)"
 echo "    │   ├── uninstall.sh    (uninstall script)"
 echo "    │   ├── uninstall.mac.command  (uninstall by double-click on macOS)"
 echo "    ├── jdk/            (Java for SolonCode, if copied or downloaded)"

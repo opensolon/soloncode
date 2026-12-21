@@ -122,6 +122,7 @@ if (-not $INSTALLED) {
 Write-Host ""
 Write-Host "This will remove the current user's Solon Code completely:" -ForegroundColor White
 Write-Host "  - Executables and configuration: $INSTALL_DIR"
+Write-Host "  - The 'SolonCode Web' shortcuts (stops SolonCode Web if it is running)"
 Write-Host "  - Skills modules in that directory"
 Write-Host "  - Java downloaded by the installer (jdk folder in that directory), if any"
 Write-Host "  - Only this installation's bin entry in User PATH"
@@ -134,6 +135,28 @@ if ($CONFIRM -ne "Y" -and $CONFIRM -ne "y") {
     Read-Host "Press Enter to exit"
     exit 0
 }
+
+# Stop the background SolonCode Web (its Java keeps files in the installation open) and remove
+# the shortcuts, which live outside the installation directory. Best effort: never blocks uninstall.
+Write-Host ""
+Write-Host "Stopping SolonCode Web and removing shortcuts..." -ForegroundColor Yellow
+function Invoke-UninstallHelper([string]$ScriptName, [string]$Action) {
+    $helperScript = [System.IO.Path]::Combine($BIN_DIR, $ScriptName)
+    if (-not (Test-Path -LiteralPath $helperScript -PathType Leaf)) { return }
+    try {
+        $helperInfo = New-Object System.Diagnostics.ProcessStartInfo
+        $helperInfo.FileName = "powershell.exe"
+        $helperInfo.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$helperScript`" $Action"
+        $helperInfo.UseShellExecute = $false
+        $helperProcess = [System.Diagnostics.Process]::Start($helperInfo)
+        $helperProcess.WaitForExit()
+        $helperProcess.Dispose()
+    } catch {
+        Write-Host "      [Warn] $ScriptName $Action`: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+Invoke-UninstallHelper "soloncode-web.ps1" "stop"
+Invoke-UninstallHelper "shortcut.ps1" "remove"
 
 try {
     # Recheck after the prompt, before deletion or environment writes. This is
