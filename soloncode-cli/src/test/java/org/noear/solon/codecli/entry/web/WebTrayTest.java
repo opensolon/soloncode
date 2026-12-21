@@ -26,6 +26,21 @@ class WebTrayTest {
     }
 
     @Test
+    void windowsUsesPowerShellTrayHostInsteadOfAwtPopup() {
+        String oldOsName = System.getProperty("os.name");
+        try {
+            System.setProperty("os.name", "Windows 11");
+            System.setProperty(WebTray.PROP_TRAY, "true");
+            AtomicBoolean quit = new AtomicBoolean();
+            assertFalse(WebTray.installIfRequested("http://localhost:4808/", () -> quit.set(true)));
+            assertFalse(quit.get());
+        } finally {
+            if (oldOsName == null) { System.clearProperty("os.name"); }
+            else { System.setProperty("os.name", oldOsName); }
+        }
+    }
+
+    @Test
     void onlyExactSwitchEnablesTray() {
         System.setProperty(WebTray.PROP_TRAY, "1");
         assertFalse(WebTray.requested());

@@ -84,6 +84,11 @@ public final class WebTray {
         }
 
         try {
+            // Windows 由发布包中的 WinForms NotifyIcon 承载常驻托盘和现代 Unicode 菜单；
+            // Java AWT PopupMenu 在部分 Windows 字体/区域设置下会乱码且样式陈旧。
+            if (System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows")) {
+                return false;
+            }
             if (GraphicsEnvironment.isHeadless() || SystemTray.isSupported() == false) {
                 LOG.info("System tray is not available; quit SolonCode Web with 'soloncode-web.sh stop' or the task manager");
                 return false;

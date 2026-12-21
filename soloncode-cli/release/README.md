@@ -48,7 +48,7 @@ Windows 离线安装器及生成的启动器以 Windows PowerShell **2.0～5.1**
 * 使用固定端口 4808；桌面版或终端里的 `soloncode web` 已在运行时，快捷方式直接打开它。
 * 不想要快捷方式：安装前设置环境变量 `SOLONCODE_SHORTCUT=skip`。卸载时会停掉后台服务并删除快捷方式。
 * 重新安装（升级）时，快捷方式启动的 SolonCode Web 会先被停掉（覆盖正在运行的程序会失败或让它崩溃），装完再从快捷方式打开即可；终端里的 `soloncode web` 和桌面版不受影响。
-* macOS 的 SolonCode Web.app 是常驻 AppleScript 应用，由应用本身持有 Dock 身份与 SolonCode 图标；启动过程只记日志，不弹系统通知；从 Dock 退出会停止由快捷方式启动的 Web 服务。Windows 在启动期间于通知区域临时显示 SolonCode 图标（不弹系统通知）。启动记录在 `~/.soloncode/web-launcher.log`。macOS / Linux 日志包含 Java 输出；Windows 启动失败时，在终端里运行 `soloncode web` 查看完整程序输出。
+* macOS 的 SolonCode Web.app 是常驻 AppleScript 应用，由应用本身持有 Dock 身份与 SolonCode 图标；启动过程只记日志，不弹系统通知；从 Dock 退出会停止由快捷方式启动的 Web 服务。Windows 使用常驻 WinForms 通知区域图标和现代菜单（中文系统显示“打开 / 退出”，其他系统显示“Open / Quit”）；图标可能被 Windows 收纳到任务栏右侧的隐藏图标区域，这不是任务栏应用按钮。启动期间会短暂显示启动状态图标，不弹系统通知。启动记录在 `~/.soloncode/web-launcher.log`。macOS / Linux 日志包含 Java 输出；Windows 启动失败时，在终端里运行 `soloncode web` 查看完整程序输出。
 
 
 ### 3、免安装运行（便携模式）

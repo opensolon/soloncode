@@ -105,6 +105,33 @@ function Get-PortState {
     }
 }
 
+function Start-WindowsTrayHost {
+    $trayScript = Join-Path $BinDir "soloncode-web-tray.ps1"
+    if (-not (Test-Path -LiteralPath $trayScript -PathType Leaf)) {
+        Write-Log "Windows tray host not found: $trayScript"
+        return
+    }
+    try {
+        $hostExe = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+        if (-not (Test-Path -LiteralPath $hostExe -PathType Leaf)) { $hostExe = "powershell.exe" }
+        $args = "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$trayScript`""
+        Start-Process -FilePath $hostExe -ArgumentList $args -WindowStyle Hidden | Out-Null
+        Write-Log "Started persistent Windows notification-area host"
+    } catch { Write-Log "Could not start Windows tray host: $($_.Exception.Message)" }
+}
+
+function Start-TrayForShortcutProcess {
+    try {
+        $text = [System.IO.File]::ReadAllText($RecordFile)
+        $match = [regex]::Match($text, '"pid"\s*:\s*(\d+)')
+        if (-not $match.Success) { return }
+        $commandLine = Get-ProcessCommandLine ([int]$match.Groups[1].Value)
+        if ($commandLine -and $commandLine.IndexOf("soloncode.tray=true", [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            Start-WindowsTrayHost
+        }
+    } catch { Write-Log "Could not inspect active instance for tray host: $($_.Exception.Message)" }
+}
+
 # ---------------------------------------------------------------------------
 # Java：与安装版 soloncode.ps1 一致，并探测 --enable-native-access。优先 java.exe 配隐藏控制台
 # （CreateNoWindow）：CLI 部分按有控制台的方式初始化，与终端里运行一致；javaw 只作后备。
@@ -228,6 +255,7 @@ function Start-Web {
     [void][System.IO.Directory]::CreateDirectory($HomeDir)
     $state = Get-PortState
     if ($state -eq "soloncode") {
+        Start-TrayForShortcutProcess
         if (-not (Open-Url $Url)) { Show-Message "SolonCode Web is running. Open $Url in your browser." $false }
         return 0
     }
@@ -271,6 +299,7 @@ function Start-Web {
             Start-Sleep -Seconds 1
             if ((Get-PortState) -eq "soloncode") {
                 Write-Log "SolonCode Web is ready ($($waited + 1)s); application opened the browser"
+                Start-WindowsTrayHost
                 return 0
             }
             if ($process.HasExited) {
