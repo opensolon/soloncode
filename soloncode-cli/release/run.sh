@@ -14,32 +14,59 @@ if [ ! -f "$JAR_FILE" ]; then
     exit 1
 fi
 
-# 优先使用与本脚本同级的 jdk 目录（便携/ U 盘自带 JDK 的场景），找不到再用 PATH 上的 java：
-#   jdk/bin/java                 Linux / Windows 解压出来的 JDK
-#   jdk/Contents/Home/bin/java   macOS 的 JDK 包（解压后多一层 Contents/Home）
-# 只认 jdk 这一个目录名（好识别），不做 jdk* 通配匹配。
-JAVA_BIN="java"
-JAVA_HOME_LOCAL=""
-if [ -x "$SCRIPT_DIR/jdk/bin/java" ]; then
-    JAVA_HOME_LOCAL="$SCRIPT_DIR/jdk"
-elif [ -x "$SCRIPT_DIR/jdk/Contents/Home/bin/java" ]; then
-    JAVA_HOME_LOCAL="$SCRIPT_DIR/jdk/Contents/Home"
-fi
-if [ -n "$JAVA_HOME_LOCAL" ]; then
-    # 自带的 JDK 可能与当前机器架构不符（例如把 Linux 包拷到 macOS），先跑一次 -version 确认可用
-    if "$JAVA_HOME_LOCAL/bin/java" -version >/dev/null 2>&1; then
-        JAVA_BIN="$JAVA_HOME_LOCAL/bin/java"
-        JAVA_HOME="$JAVA_HOME_LOCAL"
-        PATH="$JAVA_HOME_LOCAL/bin:$PATH"
+# 按顺序找 Java：
+#   1. 与本脚本同级的 jdk 目录（便携 / U 盘自带 JDK，用户自己放的；只读不写）
+#   2. ~/.soloncode/jdk（安装脚本复制或下载的，与安装版 soloncode 命令共用）
+#   3. PATH 上的 java
+#   4. 都没有时调用同包的 bin/jdk.sh ensure，询问后下载 OpenJDK 到 ~/.soloncode/jdk
+# 每个 jdk 目录都认 bin/java 与 macOS 的 Contents/Home/bin/java；只认 jdk 这个目录名，不做 jdk* 通配。
+# 目录里的 JDK 可能与本机架构不符（例如把 Linux 包拷到 macOS），先跑一次 -version 确认可用。
+jdk_home_of() {
+    if [ -x "$1/bin/java" ]; then
+        printf '%s\n' "$1"
+    elif [ -x "$1/Contents/Home/bin/java" ]; then
+        printf '%s\n' "$1/Contents/Home"
+    else
+        return 1
+    fi
+}
+
+JAVA_BIN=""
+if PACKAGE_JDK_HOME=$(jdk_home_of "$SCRIPT_DIR/jdk"); then
+    if "$PACKAGE_JDK_HOME/bin/java" -version >/dev/null 2>&1; then
+        # 自带 JDK 时 JAVA_HOME / PATH 也指向它（便携场景的既有约定）
+        JAVA_BIN="$PACKAGE_JDK_HOME/bin/java"
+        JAVA_HOME="$PACKAGE_JDK_HOME"
+        PATH="$PACKAGE_JDK_HOME/bin:$PATH"
         export JAVA_HOME PATH
     else
-        echo "[Warn] $JAVA_HOME_LOCAL cannot be executed, falling back to the java on PATH." >&2
-        JAVA_HOME_LOCAL=""
+        echo "[Warn] $PACKAGE_JDK_HOME cannot be executed, ignoring it." >&2
     fi
 fi
 
-if [ -z "$JAVA_HOME_LOCAL" ] && ! command -v java >/dev/null 2>&1; then
-    echo "[Error] java not found. Install Java 8 or newer and add its bin directory to PATH." >&2
+# ~/.soloncode/jdk 只用来启动 SolonCode，不导出 JAVA_HOME/PATH（与安装版启动器一致，免得影响替用户执行的 mvn 等命令）
+find_user_jdk() {
+    local home
+    home=$(jdk_home_of "$HOME/.soloncode/jdk") || return 1
+    if "$home/bin/java" -version >/dev/null 2>&1; then
+        JAVA_BIN="$home/bin/java"
+        return 0
+    fi
+    echo "[Warn] $home cannot be executed, ignoring it." >&2
+    return 1
+}
+
+if [ -z "$JAVA_BIN" ] && ! find_user_jdk; then
+    if command -v java >/dev/null 2>&1; then
+        JAVA_BIN="java"
+    elif [ -f "$SCRIPT_DIR/bin/jdk.sh" ]; then
+        echo "Java was not found. Preparing a Java runtime in ~/.soloncode/jdk ..."
+        bash "$SCRIPT_DIR/bin/jdk.sh" ensure && find_user_jdk
+    fi
+fi
+
+if [ -z "$JAVA_BIN" ]; then
+    echo "[Error] java not found. Install Java 8 - 25, or rerun this script to download OpenJDK." >&2
     echo "        Or unpack a JDK into the jdk directory next to this script." >&2
     exit 1
 fi

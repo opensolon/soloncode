@@ -78,35 +78,6 @@ Write-Host "   Solon Code Installer (PowerShell)" -ForegroundColor Cyan
 Write-Host "============================================" -ForegroundColor Cyan
 Write-Host ""
 # =============================================
-# 检查 Java 是否安装
-# =============================================
-Write-Host "[Pre-check] Verifying Java installation..." -ForegroundColor Yellow
-$javaPath = Get-Command java -ErrorAction SilentlyContinue
-if (-not $javaPath) {
-    Write-Host ""
-    Write-Host "[Error] Java is not installed or not in PATH" -ForegroundColor Red
-    Write-Host ""
-    Write-Host "  Please install Java 8 or later:" -ForegroundColor White
-    Write-Host "    - Download from: https://adoptium.net/" -ForegroundColor White
-    Write-Host ""
-    if ($env:SOLONCODE_SETUP) { throw "Java is not installed or not in PATH" }
-    Read-Host "Press Enter to exit"
-    exit 1
-}
-# 获取 Java 版本 (java -version 输出到 stderr，使用 .NET 进程避免 PowerShell 错误显示)
-$process = New-Object System.Diagnostics.Process
-$process.StartInfo.FileName = "java"
-$process.StartInfo.Arguments = "-version"
-$process.StartInfo.RedirectStandardError = $true
-$process.StartInfo.RedirectStandardOutput = $true
-$process.StartInfo.UseShellExecute = $false
-$process.Start() | Out-Null
-$javaVersionOutput = $process.StandardError.ReadToEnd()
-$process.WaitForExit()
-$javaVersion = ($javaVersionOutput -split "`n" | Where-Object { $_ -match "version" } | Select-Object -First 1).Trim()
-Write-Host "      $javaVersion" -ForegroundColor Gray
-Write-Host ""
-# =============================================
 # 设置源目录和目标目录
 # =============================================
 # When install.ps1 is executed via Get-Content | Invoke-Expression (from setup.ps1),
@@ -128,6 +99,36 @@ $TARGET_COMMANDS_DIR = Join-Path $TARGET_DIR "commands"
 $TARGET_AGENTS = Join-Path $TARGET_DIR "AGENTS.md"
 $OLD_TARGET_AGENTS = Join-Path $TARGET_BIN_DIR "AGENTS.md"
 # =============================================
+# Java 运行环境由 bin\jdk.ps1 负责（检测、复制安装包旁的 jdk、下载 OpenJDK 到 .soloncode\jdk）。
+# 这里只预检一下，真正准备放在 [6/6]：文件先装好，Java 失败也不影响安装。
+# 另起 PowerShell 进程按文件执行：setup.ps1 把本脚本读成文本执行，直接 "& jdk.ps1" 会受执行策略限制。
+# 子进程共用当前控制台（进度条与询问直接显示），只取返回码。
+# =============================================
+function Invoke-JdkScript([string]$Mode) {
+    $jdkScript = Join-Path $SOURCE_BIN_DIR "jdk.ps1"
+    if (-not (Test-Path -LiteralPath $jdkScript -PathType Leaf)) {
+        Write-Host "      [Warn] $jdkScript not found; Java will not be set up by this installer" -ForegroundColor Yellow
+        return 1
+    }
+    $hostExe = $null
+    try { $hostExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName } catch { }
+    if (-not $hostExe -or [System.IO.Path]::GetFileNameWithoutExtension($hostExe) -notmatch '^(?i:powershell|pwsh)$') { $hostExe = "powershell.exe" }
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $hostExe
+    $info.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$jdkScript`" $Mode"
+    $info.UseShellExecute = $false
+    $process = [System.Diagnostics.Process]::Start($info)
+    $process.WaitForExit()
+    $code = $process.ExitCode
+    $process.Dispose()
+    return $code
+}
+Write-Host "[Pre-check] Verifying Java installation..." -ForegroundColor Yellow
+if (@(Invoke-JdkScript "check")[-1] -ne 0) {
+    Write-Host "      SolonCode will still be installed; Java is checked again in step 6." -ForegroundColor Gray
+}
+Write-Host ""
+# =============================================
 # 检查源目录是否存在
 # =============================================
 if (-not (Test-Path -LiteralPath $SOURCE_BIN_DIR)) {
@@ -144,9 +145,9 @@ if ([string]::Equals($sourceRoot, $targetRoot, [System.StringComparison]::Ordina
     throw "Installation source and target must be different directories: $SOURCE_DIR"
 }
 # =============================================
-# [1/5] 保留已有的 AGENTS.md，并迁移旧版本文件
+# [1/6] 保留已有的 AGENTS.md，并迁移旧版本文件
 # =============================================
-Write-Host "[1/5] Checking for existing AGENTS.md..." -ForegroundColor Yellow
+Write-Host "[1/6] Checking for existing AGENTS.md..." -ForegroundColor Yellow
 
 # 迁移旧版本的 AGENTS.md（从 bin/ 目录移动到根目录）
 if ((Test-Path -LiteralPath $OLD_TARGET_AGENTS) -and -not (Test-Path -LiteralPath $TARGET_AGENTS)) {
@@ -161,10 +162,10 @@ if (Test-Path -LiteralPath $TARGET_AGENTS) {
     Write-Host "      No existing AGENTS.md found" -ForegroundColor Gray
 }
 # =============================================
-# [2/5] 创建目标目录结构
+# [2/6] 创建目标目录结构
 # =============================================
 Write-Host ""
-Write-Host "[2/5] Preparing target directory: $TARGET_DIR" -ForegroundColor Yellow
+Write-Host "[2/6] Preparing target directory: $TARGET_DIR" -ForegroundColor Yellow
 # Directory.CreateDirectory treats brackets literally (New-Item has no LiteralPath).
 [void][System.IO.Directory]::CreateDirectory($TARGET_DIR)
 [void][System.IO.Directory]::CreateDirectory($TARGET_BIN_DIR)
@@ -172,10 +173,10 @@ Write-Host "[2/5] Preparing target directory: $TARGET_DIR" -ForegroundColor Yell
 [void][System.IO.Directory]::CreateDirectory($TARGET_COMMANDS_DIR)
 Write-Host "      Created directory structure" -ForegroundColor Gray
 # =============================================
-# [3/5] 复制文件
+# [3/6] 复制文件
 # =============================================
 Write-Host ""
-Write-Host "[3/5] Copying files to target directory..." -ForegroundColor Yellow
+Write-Host "[3/6] Copying files to target directory..." -ForegroundColor Yellow
 # 复制 bin 目录内容
 Get-ChildItem -LiteralPath $SOURCE_BIN_DIR -Force | Where-Object { $_.Name -ne "AGENTS.md" } | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination $TARGET_BIN_DIR -Recurse -Force
@@ -239,10 +240,10 @@ if (Test-Path -LiteralPath $legacyMemoryCommand -PathType Leaf) {
 }
 Write-Host "      Files copied successfully" -ForegroundColor Green
 # =============================================
-# [4/5] 清理旧位置并检查 jar 文件
+# [4/6] 清理旧位置并检查 jar 文件
 # =============================================
 Write-Host ""
-Write-Host "[4/5] Finalizing installation..." -ForegroundColor Yellow
+Write-Host "[4/6] Finalizing installation..." -ForegroundColor Yellow
 
 # 清理旧位置的 AGENTS.md（如果还存在）
 if (Test-Path -LiteralPath $OLD_TARGET_AGENTS) {
@@ -259,10 +260,10 @@ if (-not (Test-Path -LiteralPath $JAR_FILE)) {
 }
 Write-Host "      Found soloncode-cli.jar" -ForegroundColor Gray
 # =============================================
-# [5/5] 创建启动脚本并配置 PATH
+# [5/6] 创建启动脚本并配置 PATH
 # =============================================
 Write-Host ""
-Write-Host "[5/5] Setting up 'soloncode' command..." -ForegroundColor Yellow
+Write-Host "[5/6] Setting up 'soloncode' command..." -ForegroundColor Yellow
 # 创建 PowerShell 启动脚本 (soloncode.ps1)
 $LAUNCHER_PS1 = Join-Path $TARGET_BIN_DIR "soloncode.ps1"
 $LAUNCHER_CONTENT = @'
@@ -274,6 +275,10 @@ $RestArgs = @($args)
 $JarDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $JarFile = Join-Path $JarDir "soloncode-cli.jar"
 if (-not (Test-Path -LiteralPath $JarFile)) { throw "soloncode-cli.jar not found: $JarFile" }
+# Java for SolonCode: ..\jdk next to bin (copied or downloaded by the installer) first, then the java
+# on PATH; when neither works, jdk.ps1 in this folder sets one up. Only used to launch SolonCode:
+# JAVA_HOME/PATH are left untouched so commands run for the user (mvn etc.) are unaffected.
+$PrivateJava = Join-Path (Join-Path (Join-Path (Split-Path -Parent $JarDir) "jdk") "bin") "java.exe"
 
 function Invoke-LocalJson([string]$Uri, [int]$TimeoutMs, [string]$Token, [byte[]]$Body) {
     $request = [System.Net.HttpWebRequest]::Create($Uri)
@@ -423,28 +428,77 @@ $JavaArgs = @("-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.enco
 # on PowerShell 7) that records are terminating. The previous catch{} then swallowed the
 # error and the flag was silently dropped, so JDK 24+ kept printing the warnings.
 # System.Diagnostics.Process has neither problem and works on PowerShell 2.0 as well.
-$nativeAccessSupported = $false
-try {
-    $nativeAccessInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $nativeAccessInfo.FileName = "java"
-    $nativeAccessInfo.Arguments = "--enable-native-access=ALL-UNNAMED -version"
-    $nativeAccessInfo.UseShellExecute = $false
-    $nativeAccessInfo.CreateNoWindow = $true
-    $nativeAccessInfo.RedirectStandardOutput = $true
-    $nativeAccessInfo.RedirectStandardError = $true
-    $nativeAccessProbe = New-Object System.Diagnostics.Process
-    $nativeAccessProbe.StartInfo = $nativeAccessInfo
-    if ($nativeAccessProbe.Start()) {
+function Test-JavaCommand([string]$Exe, [string]$Arguments) {
+    try {
+        $probeInfo = New-Object System.Diagnostics.ProcessStartInfo
+        $probeInfo.FileName = $Exe
+        $probeInfo.Arguments = $Arguments
+        $probeInfo.UseShellExecute = $false
+        $probeInfo.CreateNoWindow = $true
+        $probeInfo.RedirectStandardOutput = $true
+        $probeInfo.RedirectStandardError = $true
+        $probe = New-Object System.Diagnostics.Process
+        $probe.StartInfo = $probeInfo
+        if (-not $probe.Start()) { return $false }
         # -version writes to stderr; both streams stay tiny, so reading them in order is safe.
-        $null = $nativeAccessProbe.StandardError.ReadToEnd()
-        $null = $nativeAccessProbe.StandardOutput.ReadToEnd()
-        $nativeAccessProbe.WaitForExit()
-        if ($nativeAccessProbe.ExitCode -eq 0) { $nativeAccessSupported = $true }
-        $nativeAccessProbe.Dispose()
+        $null = $probe.StandardError.ReadToEnd()
+        $null = $probe.StandardOutput.ReadToEnd()
+        $probe.WaitForExit()
+        $ok = $probe.ExitCode -eq 0
+        $probe.Dispose()
+        return $ok
+    } catch { return $false }
+}
+# The probe also proves the java runs, so a normal start costs only this one extra run.
+function Select-Java([string]$Exe) {
+    if (Test-JavaCommand $Exe "--enable-native-access=ALL-UNNAMED -version") {
+        $script:JavaExe = $Exe
+        $script:NativeAccess = $true
+        return $true
     }
-} catch { $nativeAccessSupported = $false }
-if ($nativeAccessSupported) { $JavaArgs += "--enable-native-access=ALL-UNNAMED" }
-& java @JavaArgs -jar $JarFile @RestArgs
+    if (Test-JavaCommand $Exe "-version") {
+        $script:JavaExe = $Exe
+        $script:NativeAccess = $false
+        return $true
+    }
+    return $false
+}
+function Find-LauncherJava {
+    $script:JavaExe = $null
+    if (Test-Path -LiteralPath $PrivateJava -PathType Leaf) {
+        if (Select-Java $PrivateJava) { return $true }
+        # Damaged, wrong architecture, ...: try the next one.
+        Write-Host "[Warn] $PrivateJava cannot be executed, ignoring it." -ForegroundColor Yellow
+    }
+    $pathJava = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($pathJava -and (Select-Java $pathJava.Definition)) { return $true }
+    return $false
+}
+$JavaExe = $null
+$NativeAccess = $false
+if (-not (Find-LauncherJava)) {
+    $JdkScript = Join-Path $JarDir "jdk.ps1"
+    if (Test-Path -LiteralPath $JdkScript -PathType Leaf) {
+        Write-Host "Java was not found. Preparing a Java runtime in $(Join-Path (Split-Path -Parent $JarDir) 'jdk') ..."
+        # A separate process sharing this console: the progress bar and prompt show directly.
+        $hostExe = $null
+        try { $hostExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName } catch { }
+        if (-not $hostExe -or [System.IO.Path]::GetFileNameWithoutExtension($hostExe) -notmatch '^(?i:powershell|pwsh)$') { $hostExe = "powershell.exe" }
+        $jdkInfo = New-Object System.Diagnostics.ProcessStartInfo
+        $jdkInfo.FileName = $hostExe
+        $jdkInfo.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$JdkScript`" ensure"
+        $jdkInfo.UseShellExecute = $false
+        $jdkProcess = [System.Diagnostics.Process]::Start($jdkInfo)
+        $jdkProcess.WaitForExit()
+        if ($jdkProcess.ExitCode -eq 0) { $null = Find-LauncherJava }
+    }
+}
+if (-not $JavaExe) {
+    Write-Host "[Error] Java not found. Run '$(Join-Path $JarDir 'jdk.ps1') ensure' to download OpenJDK, or install Java 8 - 25." -ForegroundColor Red
+    exit 1
+}
+if ($NativeAccess) { $JavaArgs += "--enable-native-access=ALL-UNNAMED" }
+& $JavaExe @JavaArgs -jar $JarFile @RestArgs
 exit $LASTEXITCODE
 '@
 $utf8Bom = New-Object System.Text.UTF8Encoding($true)
@@ -474,6 +528,21 @@ exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$SCRIPT_DIR/solonc
 $bashText = ($LAUNCHER_SH_CONTENT -replace "`r`n", "`n").TrimEnd([char[]]"`r`n") + "`n"
 [System.IO.File]::WriteAllText($LAUNCHER_SH, $bashText, $utf8NoBom)
 Write-Host "      Created: soloncode (for Git Bash)" -ForegroundColor Gray
+# =============================================
+# [6/6] 确保 Java 运行环境（失败只告警：SolonCode 已装好，可重跑安装或手动装 Java）
+# =============================================
+Write-Host ""
+Write-Host "[6/6] Checking Java runtime..." -ForegroundColor Yellow
+$javaVersion = $null
+if (@(Invoke-JdkScript "ensure")[-1] -eq 0) {
+    # 与启动器的选择顺序一致：先 .soloncode\jdk，再 PATH 上的 java
+    $privateJava = Join-Path (Join-Path (Join-Path $TARGET_DIR "jdk") "bin") "java.exe"
+    if (Test-Path -LiteralPath $privateJava -PathType Leaf) { $javaVersion = $privateJava }
+    else {
+        $pathJava = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($pathJava) { $javaVersion = $pathJava.Definition }
+    }
+}
 # =============================================
 # 配置 PATH 环境变量
 # =============================================
@@ -541,7 +610,11 @@ Write-Host "   Installation Complete!" -ForegroundColor Green
 Write-Host "============================================" -ForegroundColor Green
 Write-Host ""
 Write-Host "  Install path: $TARGET_DIR" -ForegroundColor White
-Write-Host "  Java version: $javaVersion" -ForegroundColor White
+if ($javaVersion) {
+    Write-Host "  Java runtime: $javaVersion" -ForegroundColor White
+} else {
+    Write-Host "  Java runtime: not available - install Java 8 - 25 (or run bin\jdk.ps1 ensure) before running soloncode" -ForegroundColor Yellow
+}
 Write-Host ""
 Write-Host "  Usage:" -ForegroundColor Cyan
 if ($PATH_NOTIFIED) {
@@ -559,8 +632,10 @@ Write-Host "    |   +-- soloncode-cli.jar"
 Write-Host "    |   +-- soloncode.ps1   (PowerShell launcher)"
 Write-Host "    |   +-- soloncode.bat   (CMD launcher)"
 Write-Host "    |   +-- soloncode       (Git Bash launcher)"
+Write-Host "    |   +-- jdk.ps1         (check / set up Java: jdk.ps1 ensure)"
 Write-Host "    |   +-- uninstall.ps1   (uninstall script)"
 Write-Host "    |   +-- uninstall.window.cmd   (uninstall by double-click)"
+Write-Host "    +-- jdk/            (Java for SolonCode, if copied or downloaded)"
 Write-Host "    +-- skills/         (skill modules)"
 Write-Host "    +-- commands/       (custom commands)"
 Write-Host ""

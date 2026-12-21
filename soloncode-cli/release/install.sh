@@ -29,31 +29,6 @@ echo -e "   Solon Code Installer"
 echo "============================================"
 echo ""
 
-# =============================================
-# 检查 Java 是否安装
-# =============================================
-echo -e "${YELLOW}[Pre-check]${NC} Verifying Java installation..."
-
-if ! command -v java &> /dev/null; then
-    echo ""
-    echo -e "${RED}[Error] Java is not installed or not in PATH${NC}"
-    echo ""
-    echo "  Please install Java 8 or later:"
-    echo "    - Download from: https://adoptium.net/"
-    echo ""
-    # If not called from setup.sh, wait for user input
-    if [ -z "$SOLONCODE_SETUP" ]; then
-        echo "Press Enter to exit..."
-        read -r
-    fi
-    exit 1
-fi
-
-# 获取 Java 版本
-JAVA_VERSION=$(java -version 2>&1 | head -n 1)
-echo -e "      ${JAVA_VERSION}${NC}"
-echo ""
-
 # 源目录（脚本所在目录）
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
@@ -69,6 +44,19 @@ SOURCE_SKILLS_DIR="$SOURCE_DIR/skills"
 SOURCE_COMMANDS_DIR="$SOURCE_DIR/commands"
 
 # =============================================
+# Java 运行环境由 bin/jdk.sh 负责（检测、复制安装包旁的 jdk、下载 OpenJDK 到 ~/.soloncode/jdk）。
+# 这里只预检一下，真正准备放在 [6/6]：文件先装好，Java 失败也不影响安装。
+# =============================================
+JDK_SCRIPT="$SOURCE_BIN_DIR/jdk.sh"
+echo -e "${YELLOW}[Pre-check]${NC} Verifying Java installation..."
+if [ ! -f "$JDK_SCRIPT" ]; then
+    echo -e "      ${YELLOW}[Warn]${NC} $JDK_SCRIPT not found; Java will not be set up by this installer"
+elif ! bash "$JDK_SCRIPT" check; then
+    echo "      SolonCode will still be installed; Java is checked again in step 6."
+fi
+echo ""
+
+# =============================================
 # 检查源目录是否存在
 # =============================================
 if [ ! -d "$SOURCE_BIN_DIR" ]; then
@@ -77,9 +65,9 @@ if [ ! -d "$SOURCE_BIN_DIR" ]; then
 fi
 
 # =============================================
-# [1/5] 检查并备份已有的 AGENTS.md，并迁移旧版本文件
+# [1/6] 检查并备份已有的 AGENTS.md，并迁移旧版本文件
 # =============================================
-echo "[1/5] Checking for existing configuration..."
+echo "[1/6] Checking for existing configuration..."
 AGENTS_BACKUP=""
 TARGET_AGENTS="$TARGET_DIR/AGENTS.md"
 OLD_TARGET_AGENTS="$TARGET_BIN_DIR/AGENTS.md"
@@ -100,10 +88,10 @@ else
 fi
 
 # =============================================
-# [2/5] 创建目标目录结构
+# [2/6] 创建目标目录结构
 # =============================================
 echo ""
-echo "[2/5] Preparing target directory: $TARGET_DIR"
+echo "[2/6] Preparing target directory: $TARGET_DIR"
 
 mkdir -p "$TARGET_DIR"
 mkdir -p "$TARGET_BIN_DIR"
@@ -113,10 +101,10 @@ mkdir -p "$TARGET_COMMANDS_DIR"
 echo "      Created directory structure"
 
 # =============================================
-# [3/5] 复制文件
+# [3/6] 复制文件
 # =============================================
 echo ""
-echo "[3/5] Copying files..."
+echo "[3/6] Copying files..."
 
 # 复制 bin 目录内容
 cp -R "$SOURCE_BIN_DIR/"* "$TARGET_BIN_DIR/" 2>/dev/null || true
@@ -194,10 +182,10 @@ if [ -f "$LEGACY_MEMORY_COMMAND" ]; then
 fi
 
 # =============================================
-# [4/5] 恢复 AGENTS.md（如果之前存在）
+# [4/6] 恢复 AGENTS.md（如果之前存在）
 # =============================================
 echo ""
-echo "[4/5] Finalizing installation..."
+echo "[4/6] Finalizing installation..."
 
 if [ -n "$AGENTS_BACKUP" ]; then
     cp "$AGENTS_BACKUP" "$TARGET_AGENTS"
@@ -218,10 +206,10 @@ fi
 echo "      Found soloncode-cli.jar"
 
 # =============================================
-# [5/5] 创建 soloncode 命令脚本
+# [5/6] 创建 soloncode 命令脚本
 # =============================================
 echo ""
-echo "[5/5] Creating 'soloncode' command..."
+echo "[5/6] Creating 'soloncode' command..."
 cat > "$TARGET_BIN_DIR/soloncode" << 'LAUNCHER_EOF'
 #!/bin/bash
 # Solon Code CLI Launcher. Web 的端口判断必须发生在启动 Java 之前。
@@ -331,24 +319,83 @@ if [ "${1:-}" = "web" ] && [ "$web_help" = false ]; then
     fi
 fi
 
+# SolonCode 用的 Java：先 ~/.soloncode/jdk（与 bin 同级，安装器复制或下载的），再 PATH 上的 java；
+# 都没有时调用同目录的 jdk.sh 准备一份。只用来启动 SolonCode，不导出 JAVA_HOME/PATH，
+# 免得影响 SolonCode 替用户执行的 mvn 等命令。
 JAVA_OPTS="-Dfile.encoding=UTF-8"
 # JDK 24+ 把 System.load 归入受限方法（jansi 加载本地库会触发），会打四行
 # “restricted method” WARNING；加 --enable-native-access=ALL-UNNAMED 可消除。
 # 参数名和取值在 17/21/24/25 上完全一致，无需按版本分支；17/21 上本就没有这个
 # WARNING（JEP 472 从 24 才开始），加了只是无害空转。JDK 16 及更早（含 8/11）
 # 不认 ALL-UNNAMED 这个取值，会当未知参数直接启动失败，所以直接探测一次，
-# 而不是靠版本号猜测。
-if java --enable-native-access=ALL-UNNAMED -version >/dev/null 2>&1; then
-    JAVA_OPTS="$JAVA_OPTS --enable-native-access=ALL-UNNAMED"
+# 而不是靠版本号猜测。探测同时确认这个 java 能运行（正常情况下只多跑这一次）。
+NATIVE_ACCESS=""
+try_java() {
+    if "$1" --enable-native-access=ALL-UNNAMED -version >/dev/null 2>&1; then
+        JAVA_BIN="$1"
+        NATIVE_ACCESS="--enable-native-access=ALL-UNNAMED"
+        return 0
+    fi
+    if "$1" -version >/dev/null 2>&1; then
+        JAVA_BIN="$1"
+        NATIVE_ACCESS=""
+        return 0
+    fi
+    return 1
+}
+find_java() {
+    local c sys
+    JAVA_BIN=""
+    for c in "$SCRIPT_DIR/../jdk/bin/java" "$SCRIPT_DIR/../jdk/Contents/Home/bin/java"; do
+        [ -x "$c" ] || continue
+        try_java "$c" && return 0
+        # 损坏、与本机架构不符等：换下一个
+        echo "[Warn] $c cannot be executed, ignoring it." >&2
+        break
+    done
+    sys=$(command -v java 2>/dev/null) || return 1
+    # macOS 的 /usr/bin/java 是占位程序：没装 JDK 时一运行就弹安装对话框，先静默确认
+    if [ "$sys" = "/usr/bin/java" ] && [ "$(uname -s)" = "Darwin" ]; then
+        /usr/libexec/java_home >/dev/null 2>&1 || return 1
+    fi
+    try_java "$sys"
+}
+if ! find_java; then
+    if [ -f "$SCRIPT_DIR/jdk.sh" ]; then
+        echo "Java was not found. Preparing a Java runtime in ~/.soloncode/jdk ..."
+        bash "$SCRIPT_DIR/jdk.sh" ensure && find_java
+    fi
+    if [ -z "$JAVA_BIN" ]; then
+        echo "[Error] Java not found. Run '$SCRIPT_DIR/jdk.sh ensure' to download OpenJDK, or install Java 8 - 25." >&2
+        exit 1
+    fi
 fi
+[ -n "$NATIVE_ACCESS" ] && JAVA_OPTS="$JAVA_OPTS $NATIVE_ACCESS"
 if [ -n "$MSYSTEM" ]; then
     JAVA_OPTS="$JAVA_OPTS -Djline.terminal.type=xterm-256color"
-    if [ -t 0 ] && [ -t 1 ] && command -v winpty >/dev/null 2>&1; then exec winpty java $JAVA_OPTS -jar "$SCRIPT_DIR/soloncode-cli.jar" "$@"; fi
+    if [ -t 0 ] && [ -t 1 ] && command -v winpty >/dev/null 2>&1; then exec winpty "$JAVA_BIN" $JAVA_OPTS -jar "$SCRIPT_DIR/soloncode-cli.jar" "$@"; fi
 fi
-exec java $JAVA_OPTS -jar "$SCRIPT_DIR/soloncode-cli.jar" "$@"
+exec "$JAVA_BIN" $JAVA_OPTS -jar "$SCRIPT_DIR/soloncode-cli.jar" "$@"
 LAUNCHER_EOF
 chmod +x "$TARGET_BIN_DIR/soloncode"
 echo "      Created: $TARGET_BIN_DIR/soloncode"
+
+# =============================================
+# [6/6] 确保 Java 运行环境（失败只告警：SolonCode 已装好，可重跑安装或手动装 Java）
+# =============================================
+echo ""
+echo "[6/6] Checking Java runtime..."
+JAVA_SUMMARY=""
+if [ -f "$JDK_SCRIPT" ] && bash "$JDK_SCRIPT" ensure; then
+    # 与启动器的选择顺序一致：先 ~/.soloncode/jdk，再 PATH 上的 java
+    for JAVA_CANDIDATE in "$TARGET_DIR/jdk/bin/java" "$TARGET_DIR/jdk/Contents/Home/bin/java"; do
+        if [ -x "$JAVA_CANDIDATE" ] && "$JAVA_CANDIDATE" -version >/dev/null 2>&1; then
+            JAVA_SUMMARY="$JAVA_CANDIDATE"
+            break
+        fi
+    done
+    [ -n "$JAVA_SUMMARY" ] || JAVA_SUMMARY=$(command -v java 2>/dev/null || true)
+fi
 
 # =============================================
 # 配置 PATH 环境变量（兼容多种 shell 和系统）
@@ -462,7 +509,11 @@ echo -e "${GREEN}   Installation Complete!${NC}"
 echo -e "${GREEN}============================================${NC}"
 echo ""
 echo "  Install path: $TARGET_DIR"
-echo "  Java version: $JAVA_VERSION"
+if [ -n "$JAVA_SUMMARY" ]; then
+    echo "  Java runtime: $JAVA_SUMMARY"
+else
+    echo -e "  Java runtime: ${YELLOW}not available - install Java 8 - 25 (or run ~/.soloncode/bin/jdk.sh ensure) before running soloncode${NC}"
+fi
 echo ""
 
 if [ "$SYMLINK_CREATED" = true ]; then
@@ -482,8 +533,10 @@ echo "    ├── AGENTS.md       (optional, written by you; preserved if exis
 echo "    ├── bin/            (executables)"
 echo "    │   ├── soloncode-cli.jar"
 echo "    │   ├── soloncode       (launcher)"
+echo "    │   ├── jdk.sh          (check / set up Java: jdk.sh ensure)"
 echo "    │   ├── uninstall.sh    (uninstall script)"
 echo "    │   ├── uninstall.mac.command  (uninstall by double-click on macOS)"
+echo "    ├── jdk/            (Java for SolonCode, if copied or downloaded)"
 echo "    ├── skills/         (skill modules)"
 echo "    └── commands/       (custom commands)"
 echo ""

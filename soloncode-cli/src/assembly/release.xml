@@ -39,6 +39,8 @@
             <outputDirectory>./bin</outputDirectory>
             <fileMode>0755</fileMode>
             <includes>
+                <include>jdk.sh</include>
+                <include>jdk.ps1</include>
                 <include>uninstall.sh</include>
                 <include>uninstall.ps1</include>
                 <include>uninstall.window.cmd</include>
