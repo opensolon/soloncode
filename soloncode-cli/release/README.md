@@ -43,7 +43,7 @@ Windows 离线安装器及生成的启动器以 Windows PowerShell **2.0～5.1**
 安装时还会创建一个带图标的 “SolonCode Web” 快捷方式，点开就像普通软件一样使用 Web 版：
 
 * 位置：Windows 在桌面和开始菜单；macOS 在 `~/Applications/SolonCode Web.app`（启动台、聚焦搜索里能找到，可拖到程序坞）；Linux 在应用菜单和桌面（没有图形桌面的服务器不创建）。
-* 点开后：没在运行就在后台启动（不弹终端窗口）并自动打开浏览器；已在运行就只打开浏览器。启动目录是用户主目录，可在界面里切换工作区。
+ * 点开后：没在运行就在后台启动（不弹终端窗口）并自动打开浏览器；已在运行就只打开浏览器。默认使用 `~/.soloncode/workspace-default`，首次启动只显示工作区选择面板，选定项目目录后再进入。
 * 退出：右键托盘图标（Windows 右下角、macOS 顶部菜单栏）选 “Quit SolonCode Web”。不支持托盘的 Linux 桌面（如未装扩展的 GNOME）可在应用菜单里右键快捷方式选 “Stop SolonCode Web”，或运行 `~/.soloncode/bin/soloncode-web.sh stop`。
 * 使用固定端口 4808；桌面版或终端里的 `soloncode web` 已在运行时，快捷方式直接打开它。
 * 不想要快捷方式：安装前设置环境变量 `SOLONCODE_SHORTCUT=skip`。卸载时会停掉后台服务并删除快捷方式。

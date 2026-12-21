@@ -139,6 +139,14 @@ body.ws-home-locked > *:not(#wsHomeOverlay):not(.layui-layer):not(.layui-layer-s
     box-shadow: 0 6px 20px rgba(0,0,0,0.1);
     transform: translateY(-1px);
 }
+.ws-home-card-disabled,
+.ws-home-card-disabled:hover {
+    opacity: 0.55;
+    cursor: not-allowed;
+    border-color: var(--border-color);
+    box-shadow: none;
+    transform: none;
+}
 .ws-home-card-name {
     font-size: var(--fs-base);
     font-weight: 600;

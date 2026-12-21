@@ -122,9 +122,8 @@ public class PageWebController extends AbstractWebController {
         }
         data.put("workspace", currentEngine.getWorkspace());
         data.put("workname", getLastSegment(currentEngine.getWorkspace()));
-        // 是否「在用户主目录下启动」的默认工作区：把整个 ~ 当工作区代价过高（沙盒范围、
-        // 文件监听、检索都会铺满主目录），前端据此默认弹出工作区面板引导选项目目录。
-        // 判定放后端（前端拿不到真实的 user.home，也不应自行猜路径）
+        // 「在用户主目录下启动」时，把它视为工作区选择入口：前端只展示工作区面板，后端不递归监听主目录。
+        // 判定放后端（前端拿不到真实的 user.home，也不应自行猜路径）。
         WorkspaceContext currentCtx = currentContext();
         boolean homeWorkspace = currentCtx != null
                 && WorkspaceManager.isHomeStartupWorkspace(currentCtx.getMeta());

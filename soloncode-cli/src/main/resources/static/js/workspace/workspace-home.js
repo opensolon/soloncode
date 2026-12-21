@@ -65,13 +65,17 @@
             });
             recentGrid.innerHTML = html || '<div class="ws-home-empty">' + t('sidebar.wsEmpty', '暂无其他工作区') + '</div>';
 
-            // 2. 启动目录（新窗口带显式参数打开：以启动目录为工作区是一次主动选择，
-            //    带上 workspaceId=launch 后不再触发主目录引导面板）
+            // 2. 启动目录。主目录裸启动时只用于说明当前路径，不允许把整个 ~ 再次选为工作区。
             var lp = (cache.launch && cache.launch.path) ? cache.launch.path : '';
             if (lp && (matches(kw, segOf(lp)) || matches(kw, lp))) {
-                launchGrid.innerHTML = '<a class="ws-home-card" href="/?workspaceId=launch" target="_blank" rel="noopener">' +
-                    '<div class="ws-home-card-name">' + esc(segOf(lp)) + '</div>' +
-                    '<div class="ws-home-card-path" title="' + esc(lp) + '">' + esc(lp) + '</div></a>';
+                var launchSelectable = !cache.launch || cache.launch.selectable !== false;
+                launchGrid.innerHTML = launchSelectable
+                    ? '<a class="ws-home-card" href="/?workspaceId=launch" target="_blank" rel="noopener">' +
+                        '<div class="ws-home-card-name">' + esc(segOf(lp)) + '</div>' +
+                        '<div class="ws-home-card-path" title="' + esc(lp) + '">' + esc(lp) + '</div></a>'
+                    : '<div class="ws-home-card ws-home-card-disabled" aria-disabled="true" title="' + esc(lp) + '">' +
+                        '<div class="ws-home-card-name">' + esc(segOf(lp)) + '</div>' +
+                        '<div class="ws-home-card-path" title="' + esc(lp) + '">' + esc(lp) + '</div></div>';
                 launchSection.style.display = '';
             } else {
                 launchGrid.innerHTML = '';

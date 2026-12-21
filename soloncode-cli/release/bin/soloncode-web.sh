@@ -4,7 +4,7 @@
 #
 #  用法：soloncode-web.sh [start | stop | stop-shortcut]
 #    start（默认）  4808 上已有 SolonCode：只打开浏览器；没有：在后台启动 Web 服务（带托盘图标），
-#                   服务就绪后由它自己打开浏览器。工作目录是用户主目录，可在界面里切换工作区。
+#                   服务就绪后由它自己打开浏览器。工作目录是用户主目录，启动时只显示工作区选择面板。
 #    stop           停止 4808 上的 SolonCode Web（托盘不可用的桌面环境、卸载时用）。
 #    stop-shortcut  只停由快捷方式启动的那个（升级安装前用，免得覆盖正在使用的 jar；
 #                   终端里的 soloncode web、桌面版不动）。返回 0 = 已停止，3 = 没有要停的，1 = 失败。
@@ -218,7 +218,8 @@ start_web() {
         opts+=(-Dapple.awt.UIElement=true)
     fi
 
-    cd "$HOME" || cd /
+    cd "$HOME_DIR" || cd /
+
     if command -v setsid >/dev/null 2>&1; then
         # Linux：脱离启动它的会话，关掉启动器不会连带结束服务
         nohup setsid "$JAVA_BIN" "${opts[@]}" -jar "$JAR_FILE" web < /dev/null >> "$LOG_FILE" 2>&1 &

@@ -74,6 +74,8 @@ public class WorkspaceWebController extends AbstractWebController {
                 launch.put("id", dm.getId());
                 launch.put("name", dm.getName());
                 launch.put("path", dm.getPath());
+                // 主目录裸启动只作为选择工作区的入口，不允许再次将整个 ~ 作为工作区打开。
+                launch.put("selectable", !WorkspaceManager.isHomeStartupWorkspace(dm));
                 data.put("launch", launch);
             }
         } catch (Exception e) {
