@@ -179,6 +179,13 @@ acquire_lock() {
     return 1
 }
 
+# App 发起启动时写的时间戳只用来兜住“启动器还没拿到锁”的几秒空档；
+# 启动器一旦判明状态（服务已在跑 / 已拿到锁 / 别人在启动 / 端口被占）就删掉，
+# 否则刚启动就点“退出”时，Dock 上的 App 要等时间戳过期才退。
+clear_app_launch_mark() {
+    rm -f "$HOME_DIR/web-app-launch" 2>/dev/null
+}
+
 start_web() {
     local pid status waited=0
     mkdir -p "$HOME_DIR" 2>/dev/null
@@ -186,18 +193,23 @@ start_web() {
     probe
     status=$?
     if [ "$status" -eq 0 ]; then
+        clear_app_launch_mark
         open_url "$URL" || alert "SolonCode Web is running. Open $URL in your browser."
         return 0
     fi
     if [ "$status" -eq 1 ]; then
+        clear_app_launch_mark
         alert "Port $PORT is used by another program, so SolonCode Web cannot start. Close that program and try again."
         return 1
     fi
 
     if ! acquire_lock; then
+        clear_app_launch_mark
         notify "SolonCode Web is starting, please wait..."
         return 0
     fi
+    # 已拿到锁：之后由锁标明“正在启动”，时间戳不再需要
+    clear_app_launch_mark
 
     notify "Starting SolonCode Web. This may take a little while; the browser will open when ready."
     log "Launcher: OS=$(uname -s), arch=$(uname -m), installHome=$HOME_DIR, workingDirectory=$HOME"
