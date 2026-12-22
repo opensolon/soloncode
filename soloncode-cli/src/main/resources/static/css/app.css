@@ -428,7 +428,7 @@ body {
 .newchat-sub { color: var(--text-secondary); font-size: var(--fs-lg); margin-bottom: 36px; }
 .newchat-input-box { width: 100%; max-width: 780px; background: var(--bg-input-box); border: 1px solid var(--border-input); border-radius: 16px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; transition: all 0.25s; }
 .newchat-input-box:focus-within { border-color: var(--accent); box-shadow: var(--shadow-lg), 0 0 0 4px rgba(79,110,247,0.08); }
-.newchat-input-box textarea { border: none; outline: none; resize: none; background: transparent; padding: 18px 20px 8px; font-family: var(--font-sans); font-size: var(--fs-lg); color: var(--text-primary); min-height: calc(54px * var(--font-scale)); max-height: calc(140px * var(--font-scale)); line-height: 1.6; }
+.newchat-input-box textarea { border: none; outline: none; resize: none; background: transparent; padding: 18px 20px 8px; font-family: var(--font-sans); font-size: var(--fs-lg); color: var(--text-primary); line-height: 1.6; --input-pad-y: 26px; min-height: calc(var(--input-pad-y) + var(--fs-lg) * 1.6 * 3); max-height: calc(var(--input-pad-y) + var(--fs-lg) * 1.6 * 8); } /* 默认 3 行，最多 8 行；--input-pad-y 须等于上下内边距之和 */
 .newchat-input-box textarea::placeholder { color: var(--text-secondary); }
 .newchat-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; gap: 8px; }
  .newchat-send-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--accent-fill, var(--accent)); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: var(--fs-2xl); transition: all 0.2s; }
@@ -898,7 +898,7 @@ body {
 
 .input-box { max-width: 780px; margin: 0 auto; background: var(--bg-input-box); border: 1px solid var(--border-input); border-radius: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; transition: all 0.25s; }
 .input-box:focus-within { border-color: var(--accent); box-shadow: var(--shadow), 0 0 0 3px rgba(79,110,247,0.06); }
-.input-box textarea { border: none; outline: none; resize: none; background: transparent; padding: 14px 16px 6px; font-family: var(--font-sans); font-size: var(--fs-md); color: var(--text-primary); min-height: calc(44px * var(--font-scale)); max-height: calc(140px * var(--font-scale)); line-height: 1.6; }
+.input-box textarea { border: none; outline: none; resize: none; background: transparent; padding: 14px 16px 6px; font-family: var(--font-sans); font-size: var(--fs-md); color: var(--text-primary); line-height: 1.6; --input-pad-y: 20px; min-height: calc(var(--input-pad-y) + var(--fs-md) * 1.6 * 2); max-height: calc(var(--input-pad-y) + var(--fs-md) * 1.6 * 8); } /* 默认 2 行，最多 8 行；--input-pad-y 须等于上下内边距之和 */
 .input-box textarea::placeholder { color: var(--text-secondary); }
 .input-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; gap: 8px; }
  .send-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--accent-fill, var(--accent)); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: var(--fs-2xl); transition: all 0.2s; }

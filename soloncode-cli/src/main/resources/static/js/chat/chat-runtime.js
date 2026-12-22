@@ -548,10 +548,11 @@ function setBtnSendMode() {
 
 function autoResize(el) {
     el.style.height = 'auto';
-    // 上限随 --font-scale 联动，与 CSS 中 textarea 的 max-height: calc(140px * var(--font-scale)) 保持一致
-    // --font-scale 由 applyFont 设在 <html> 上，这里直接读源头，避免依赖继承链
-    var scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale')) || 1;
-    el.style.height = Math.min(el.scrollHeight, 140 * scale) + 'px';
+    // 上限取 CSS 里该输入框实际生效的 max-height（按行数算，已随字号缩放），行数只在 CSS 一处维护
+    var maxHeight = parseFloat(getComputedStyle(el).maxHeight);
+    var height = el.scrollHeight;
+    if (maxHeight > 0) height = Math.min(height, maxHeight);
+    el.style.height = height + 'px';
 }
 
 function getInputText() {
