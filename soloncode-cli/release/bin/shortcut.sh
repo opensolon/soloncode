@@ -71,13 +71,29 @@ create_mac() {
     # 用系统 osacompile 生成真正常驻的 AppleScript applet：Dock 归属 .app，而非退出后残留的 Java 项。
     command -v osacompile >/dev/null 2>&1 || { echo "      [Warn] osacompile is unavailable; cannot create a native macOS app"; return 1; }
     tmp=$(mktemp -d "$HOME/Applications/.soloncode-web.XXXXXX") || return 1
+    # run / reopen：启动或打开浏览器（应用已在运行时点 Dock 走 reopen）。
+    # idle：每 3 秒查一次服务，服务停了（托盘“退出”、启动失败、被 stop）就跟着退出，Dock 小点消失。
+    # 不用 property / global 保存状态：applet 退出时会把它们写回 bundle，破坏签名。
     cat > "$tmp/StayOpen.applescript" <<'APPLESCRIPT_EOF'
 on run
-    do shell script "/bin/bash \"$HOME/.soloncode/bin/soloncode-web.sh\" start >/dev/null 2>&1 &"
+    launchWeb()
 end run
 
+on reopen
+    launchWeb()
+end reopen
+
+on launchWeb()
+    do shell script "mkdir -p \"$HOME/.soloncode\" && date +%s > \"$HOME/.soloncode/web-app-launch\"; /bin/bash \"$HOME/.soloncode/bin/soloncode-web.sh\" start >/dev/null 2>&1 &"
+end launchWeb
+
 on idle
-    return 10
+    try
+        do shell script "/bin/bash \"$HOME/.soloncode/bin/soloncode-web.sh\" status >/dev/null 2>&1"
+    on error
+        quit
+    end try
+    return 3
 end idle
 
 on quit

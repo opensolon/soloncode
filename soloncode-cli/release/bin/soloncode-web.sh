@@ -2,7 +2,7 @@
 # =============================================
 #  SolonCode Web launcher (macOS / Linux)，桌面快捷方式与应用菜单调用它。
 #
-#  用法：soloncode-web.sh [start | stop | stop-shortcut]
+#  用法：soloncode-web.sh [start | stop | stop-shortcut | status]
 #    start（默认）  4808 上已有 SolonCode：只打开浏览器；没有：在后台启动 Web 服务（带托盘图标），
 #                   服务就绪后由它自己打开浏览器。工作目录是用户主目录，启动时只显示工作区选择面板。
 #    stop           停止 4808 上的 SolonCode Web（托盘不可用的桌面环境、卸载时用）。
@@ -303,12 +303,32 @@ stop_web() {
     return 0
 }
 
+# status：给 macOS 常驻 SolonCode Web.app 轮询用。
+#   0 = Web 服务在运行，或正在启动（启动锁有效 / App 刚发起启动）；1 = 已停止。
+#   App 据此在服务停止后（如托盘“退出”）同步退出，Dock 上的运行小点随之消失。
+status_web() {
+    local ts now
+    probe && return 0
+    if [ -d "$LOCK_DIR" ] && ! lock_is_stale; then
+        return 0
+    fi
+    # App 发起启动到启动器拿到锁之间有一小段空档，用 App 写下的时间戳兜住
+    ts=$(cat "$HOME_DIR/web-app-launch" 2>/dev/null)
+    now=$(date +%s)
+    case "$ts" in
+        ''|*[!0-9]*) ;;
+        *) [ $((now - ts)) -lt 20 ] && return 0 ;;
+    esac
+    return 1
+}
+
 case "${1:-start}" in
     start) start_web ;;
     stop) stop_web ;;
     stop-shortcut) stop_web shortcut-only ;;
+    status) status_web ;;
     *)
-        echo "Usage: soloncode-web.sh [start | stop | stop-shortcut]"
+        echo "Usage: soloncode-web.sh [start | stop | stop-shortcut | status]"
         exit 2
         ;;
 esac
