@@ -39,6 +39,9 @@
     var VIEW_KEY = 'llm-view';
     var VIEWS = ['expand', 'collapse'];
     var currentView = readView();
+    // 单个分组被点过头部、与当前视图相反的展开状态（按供应商名，直连分组为空串）；
+    // 只在本次进入页面内有效，切换视图或重新进入时清掉
+    var flipped = {};
 
     // 本次在列表里刚切换过开关的行/分组：在当前筛选下暂时保留原位（变灰），切换筛选或重新进入页面时才移出，
     // 避免一点开关行就从眼前消失
@@ -56,8 +59,16 @@
         return VIEWS.indexOf(v) >= 0 ? v : 'expand';
     }
 
+    function isFolded(key) {
+        return (currentView === 'collapse') !== !!flipped[key];
+    }
+
     function applyView() {
-        $llmModelList.toggleClass('is-collapsed', currentView === 'collapse');
+        $llmModelList.find('.llm-group').each(function () {
+            var folded = isFolded($(this).attr('data-provider') || '');
+            $(this).toggleClass('is-folded', folded)
+                .children('.llm-group-head').addClass('is-foldable').attr('aria-expanded', folded ? 'false' : 'true');
+        });
         $('#llmViewSwitch [data-view]').each(function () {
             var on = $(this).attr('data-view') === currentView;
             $(this).toggleClass('active', on).attr('aria-pressed', on ? 'true' : 'false');
@@ -67,6 +78,7 @@
     function setView(v) {
         if (VIEWS.indexOf(v) < 0 || v === currentView) return;
         currentView = v;
+        flipped = {};
         if (window.UiState) window.UiState.set(VIEW_KEY, v);
         applyView();
     }
@@ -87,6 +99,7 @@
         clearKeep();
         // 服务端状态可能晚于脚本初始化到达：每次进入页面重新读一次
         currentView = readView();
+        flipped = {};
         applyView();
         if (opts && opts.filter && FILTERS.indexOf(opts.filter) >= 0) currentFilter = opts.filter;
         refreshLlmList(opts);
@@ -298,6 +311,7 @@
             }
         }
         $llmModelList.html(html);
+        applyView();
         applyHighlight();
     }
 
@@ -308,7 +322,7 @@
         var $target = $llmModelList.find('.llm-group').filter(function () { return $(this).attr('data-provider') === key; });
         if (!$target.length) $target = $llmModelList.find('.llm-row').filter(function () { return $(this).attr('data-model') === key; });
         // 收起视图里模型行不可见，改为高亮其所在分组
-        if ($target.length && currentView === 'collapse' && $target.hasClass('llm-row')) $target = $target.closest('.llm-group');
+        if ($target.length && $target.hasClass('llm-row') && $target.closest('.llm-group').hasClass('is-folded')) $target = $target.closest('.llm-group');
         if (!$target.length) return;
         $target.addClass('is-highlight');
         if ($target[0].scrollIntoView) $target[0].scrollIntoView({ block: 'nearest' });
@@ -408,6 +422,13 @@
             var hasActive = p && (p.models || []).some(function (m) { return m.enabled !== false; });
             var turnOn = this.checked;
             providers().toggle(name, turnOn, this, function () { if (hasActive) hintMoved(turnOn); });
+        })
+        .on('click', '.llm-group-head', function (e) {
+            // 供应商名（编辑）、编辑图标、开关保持原有行为
+            if ($(e.target).closest('button, label, input, a').length) return;
+            var key = $(this).closest('.llm-group').attr('data-provider') || '';
+            flipped[key] = !flipped[key];
+            applyView();
         })
         .on('click', '.llm-start-card', function () {
             startAdd($(this).attr('data-add'));

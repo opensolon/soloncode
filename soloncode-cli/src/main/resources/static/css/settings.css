@@ -2477,7 +2477,8 @@ select[disabled] {
 .llm-view-btn:hover { color: var(--text-primary); }
 .llm-view-btn.active { background: var(--bg-input-box, var(--bg-primary)); color: var(--text-primary); box-shadow: var(--shadow); font-weight: 600; }
 /* 收起：只显示供应商（分组头） */
-.llm-model-list.is-collapsed .llm-group-body { display: none; }
+/* 收起的分组：只显示供应商（分组头） */
+.llm-group.is-folded .llm-group-body { display: none; }
 .llm-filter-empty { padding: 28px 12px; text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); }
 .llm-search-input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 10px; border: 1px solid var(--border-input, var(--border-color)); border-radius: 6px; background: var(--bg-primary); color: var(--text-primary); font-size: var(--fs-sm); }
 .llm-search-input:focus { outline: none; border-color: var(--accent); }
@@ -2488,6 +2489,10 @@ select[disabled] {
 .llm-group { margin-bottom: 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-primary); transition: box-shadow 0.2s, border-color 0.2s; }
 .llm-group.is-highlight, .llm-row.is-highlight { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
 .llm-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; }
+/* 点分组头的空白处展开 / 收起该分组（不加按钮，只给悬停反馈） */
+.llm-group-head.is-foldable { cursor: pointer; border-radius: 9px 9px 0 0; transition: background-color 0.15s; }
+.llm-group.is-folded .llm-group-head.is-foldable { border-radius: 9px; }
+.llm-group-head.is-foldable:hover { background: var(--bg-hover); }
 .llm-group-title { display: flex; flex: 1 1 200px; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
 .llm-group-name { font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
 /* 供应商名可点（进入编辑）：按钮去掉默认外观 */
