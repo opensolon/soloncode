@@ -4,6 +4,15 @@
 
 ### v2026.12.22
 
+* 添加 soloncode web 模型设置列表可收起，只显示供应商
+* 优化 soloncode web 以主目录为工作区时不扫描、不监听文件
+* 优化 soloncode web 从主目录启动时先引导选择工作区
+* 优化 SolonCode Web 托盘菜单随系统语言显示中英文
+* 优化 SolonCode Web 不再弹常规系统通知，仅保留错误提示
+* 优化 Windows 下 SolonCode Web 任务栏不再出现重复按钮
+* 修复 Windows 升级或卸载时未停止 SolonCode Web
+* 修复 macOS 下 SolonCode Web 的 Dock 图标与名称不对
+* 优化 macOS 下 SolonCode Web 服务停止后 App 自动退出
 
 ### v2026.12.21
 

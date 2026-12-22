@@ -536,15 +536,13 @@ public class WorkspaceManager implements WorkspaceRegistry {
     /**
      * 判断一个工作区是否属于「在用户主目录下启动的默认工作区」（即前端的 isHomeWorkspace）。
      *
-     * <p>这是「把 ~ 当工作区代价过高」的判据，前端展示与后端资源投入必须同口径：</p>
-     * <ul>
-     *   <li>前端：据此锁定为工作区面板，不展示主目录文件树，并禁用“启动目录”入口</li>
-     *   <li>后端：据此不注册默认工作区文件监听根，避免启动期扫描或访问主目录文件树</li>
-     * </ul>
+     * <p>前端据此锁定为工作区面板，并禁用“启动目录”入口。</p>
      *
      * <p>注意必须同时满足 {@code meta.isDefault()}：用户 <b>显式</b> 选择 ~ 作为工作区时
-     * 走的是 {@code getOrCreate(path)}，生成的 meta 非 default，此时前端会正常展示文件树，
-     * 后端也应保留完整监听，不适用本判据。</p>
+     * 走的是 {@code getOrCreate(path)}，生成的 meta 非 default，此时前端会正常展示文件树。</p>
+     *
+     * <p>文件监听不用本判据：只要工作区目录就是 user.home（不论是否 default），一律不监听，
+     * 见 {@link #isUserHomePath(String)} 在创建工作区上下文时的用法。</p>
      */
     public static boolean isHomeStartupWorkspace(WorkspaceMeta meta) {
         return meta != null
@@ -961,12 +959,14 @@ public class WorkspaceManager implements WorkspaceRegistry {
 
         // FileWatchService（自建轮询/初始化线程，需显式带上工作区日志归属）
         // 文件树按需监听（列出哪个目录就监听哪个），技能 / 智能体挂载按发现深度监听，见 applyWatchMode。
-        // 在 ~ 下裸启动时，默认工作区仅作为工作区选择入口：不注册 workspace 根，避免启动期访问/扫描主目录。
+        // 工作区目录就是 user.home（~）时不注册 workspace 根：不监听主目录，也不随文件树展开挂按需监听
+        // （watchDir 找不到根即忽略）。文件树列目录、手动刷新走 FileService，不受影响。
+        // 不要求 meta.isDefault()：显式把 ~ 选为工作区时同样不监听。
         FileWatchService fileWatchService = new FileWatchService()
                 .logWorkspacePath(workspacePath)
                 .ignoreRules(resolveTreeRules(wsSettings.getGeneral()));
 
-        if (!isHomeStartupWorkspace(meta)) {
+        if (!isUserHomePath(workspacePath)) {
             fileWatchService.addRoot("workspace", Paths.get(workspacePath).toAbsolutePath().normalize(),
                             root -> applyWatchMode(root, MountType.FILES))
                     .addHandler(changes -> {
