@@ -586,6 +586,8 @@
   "llm.filter.enabled": "Uključeni",
   "llm.filter.disabled": "Isključeni",
   "llm.filter.all": "Svi",
+  "llm.view.expand": "Proširi modele",
+  "llm.view.collapse": "Skupi modele",
   "llm.filter.emptyEnabled": "Nema uključenih modela",
   "llm.filter.emptyDisabled": "Nema isključenih modela",
   "llm.row.providerOff": "Dobavljač je isključen; uključite ga da biste pojedinačno uključivali modele",

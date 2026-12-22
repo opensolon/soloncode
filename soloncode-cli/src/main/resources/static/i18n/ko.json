@@ -586,6 +586,8 @@
   "llm.filter.enabled": "활성",
   "llm.filter.disabled": "비활성",
   "llm.filter.all": "전체",
+  "llm.view.expand": "모델 펼치기",
+  "llm.view.collapse": "모델 접기",
   "llm.filter.emptyEnabled": "활성화된 모델이 없습니다",
   "llm.filter.emptyDisabled": "비활성화된 모델이 없습니다",
   "llm.row.providerOff": "공급자가 비활성 상태입니다. 공급자를 활성화해야 모델을 개별로 켜고 끌 수 있습니다",

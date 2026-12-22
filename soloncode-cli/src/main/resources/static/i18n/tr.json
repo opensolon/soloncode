@@ -586,6 +586,8 @@
   "llm.filter.enabled": "Etkin",
   "llm.filter.disabled": "Devre dışı",
   "llm.filter.all": "Tümü",
+  "llm.view.expand": "Modelleri genişlet",
+  "llm.view.collapse": "Modelleri daralt",
   "llm.filter.emptyEnabled": "Etkin model yok",
   "llm.filter.emptyDisabled": "Devre dışı model yok",
   "llm.row.providerOff": "Sağlayıcı devre dışı; modelleri tek tek açıp kapatmak için sağlayıcıyı etkinleştirin",

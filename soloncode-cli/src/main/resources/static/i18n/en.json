@@ -594,6 +594,8 @@
   "llm.filter.enabled": "Enabled",
   "llm.filter.disabled": "Disabled",
   "llm.filter.all": "All",
+  "llm.view.expand": "Expand models",
+  "llm.view.collapse": "Collapse models",
   "llm.filter.emptyEnabled": "No enabled models",
   "llm.filter.emptyDisabled": "No disabled models",
   "llm.row.providerOff": "The provider is disabled; enable it to switch models individually",

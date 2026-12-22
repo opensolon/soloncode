@@ -588,6 +588,8 @@
   "llm.filter.enabled": "Đã bật",
   "llm.filter.disabled": "Chưa bật",
   "llm.filter.all": "Tất cả",
+  "llm.view.expand": "Mở rộng mô hình",
+  "llm.view.collapse": "Thu gọn mô hình",
   "llm.filter.emptyEnabled": "Không có mô hình đã bật",
   "llm.filter.emptyDisabled": "Không có mô hình chưa bật",
   "llm.row.providerOff": "Nhà cung cấp đang tắt; hãy bật nhà cung cấp để bật tắt từng mô hình",

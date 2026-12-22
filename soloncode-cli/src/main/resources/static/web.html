@@ -1480,6 +1480,11 @@
                                                 <button type="button" class="mcp-category-chip" role="tab" data-filter="disabled"><span data-i18n="llm.filter.disabled">未启用</span> <span class="llm-filter-count"></span></button>
                                                 <button type="button" class="mcp-category-chip" role="tab" data-filter="all"><span data-i18n="llm.filter.all">全部</span> <span class="llm-filter-count"></span></button>
                                             </div>
+                                            <!-- 视图：模型展开 / 模型收起（收起只显示供应商），记在 UiState -->
+                                            <div class="llm-view-switch" id="llmViewSwitch" role="group">
+                                                <button type="button" class="llm-view-btn" data-view="expand" aria-pressed="true" data-i18n="llm.view.expand">模型展开</button>
+                                                <button type="button" class="llm-view-btn" data-view="collapse" aria-pressed="false" data-i18n="llm.view.collapse">模型收起</button>
+                                            </div>
                                         </div>
                                         <div class="llm-model-list" id="llmModelList"></div>
                                     </div>

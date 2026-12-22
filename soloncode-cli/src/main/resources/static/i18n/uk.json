@@ -586,6 +586,8 @@
   "llm.filter.enabled": "Увімкнені",
   "llm.filter.disabled": "Вимкнені",
   "llm.filter.all": "Усі",
+  "llm.view.expand": "Розгорнути моделі",
+  "llm.view.collapse": "Згорнути моделі",
   "llm.filter.emptyEnabled": "Немає увімкнених моделей",
   "llm.filter.emptyDisabled": "Немає вимкнених моделей",
   "llm.row.providerOff": "Постачальника вимкнено; увімкніть його, щоб перемикати моделі окремо",

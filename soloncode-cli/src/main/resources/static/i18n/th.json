@@ -588,6 +588,8 @@
   "llm.filter.enabled": "เปิดใช้งาน",
   "llm.filter.disabled": "ไม่ได้เปิดใช้งาน",
   "llm.filter.all": "ทั้งหมด",
+  "llm.view.expand": "ขยายโมเดล",
+  "llm.view.collapse": "ยุบโมเดล",
   "llm.filter.emptyEnabled": "ไม่มีโมเดลที่เปิดใช้งาน",
   "llm.filter.emptyDisabled": "ไม่มีโมเดลที่ไม่ได้เปิดใช้งาน",
   "llm.row.providerOff": "ผู้ให้บริการปิดใช้งานอยู่ ต้องเปิดผู้ให้บริการก่อนจึงจะเปิดปิดแต่ละโมเดลได้",

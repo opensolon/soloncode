@@ -2471,6 +2471,13 @@ select[disabled] {
 .llm-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .llm-filter-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .llm-filters .mcp-category-chip.active .llm-filter-count { color: inherit; }
+/* 视图切换（模型展开 / 模型收起）：靠右的分段控件，浅色底槽 + 选中项亮底 */
+.llm-view-switch { display: inline-flex; gap: 2px; margin-left: auto; padding: 3px; border-radius: 8px; background: var(--bg-hover); }
+.llm-view-btn { border: 0; border-radius: 6px; padding: 4px 10px; background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--fs-xs); cursor: pointer; white-space: nowrap; transition: all .15s; }
+.llm-view-btn:hover { color: var(--text-primary); }
+.llm-view-btn.active { background: var(--bg-input-box, var(--bg-primary)); color: var(--text-primary); box-shadow: var(--shadow); font-weight: 600; }
+/* 收起：只显示供应商（分组头） */
+.llm-model-list.is-collapsed .llm-group-body { display: none; }
 .llm-filter-empty { padding: 28px 12px; text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); }
 .llm-search-input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 10px; border: 1px solid var(--border-input, var(--border-color)); border-radius: 6px; background: var(--bg-primary); color: var(--text-primary); font-size: var(--fs-sm); }
 .llm-search-input:focus { outline: none; border-color: var(--accent); }

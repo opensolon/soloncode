@@ -586,6 +586,8 @@
   "llm.filter.enabled": "Ενεργά",
   "llm.filter.disabled": "Ανενεργά",
   "llm.filter.all": "Όλα",
+  "llm.view.expand": "Ανάπτυξη μοντέλων",
+  "llm.view.collapse": "Σύμπτυξη μοντέλων",
   "llm.filter.emptyEnabled": "Δεν υπάρχουν ενεργά μοντέλα",
   "llm.filter.emptyDisabled": "Δεν υπάρχουν ανενεργά μοντέλα",
   "llm.row.providerOff": "Ο πάροχος είναι απενεργοποιημένος· ενεργοποιήστε τον για να αλλάζετε μοντέλα ξεχωριστά",

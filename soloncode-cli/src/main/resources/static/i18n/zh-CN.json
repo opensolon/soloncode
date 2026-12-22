@@ -594,6 +594,8 @@
   "llm.filter.enabled": "已启用",
   "llm.filter.disabled": "未启用",
   "llm.filter.all": "全部",
+  "llm.view.expand": "模型展开",
+  "llm.view.collapse": "模型收起",
   "llm.filter.emptyEnabled": "没有已启用的模型",
   "llm.filter.emptyDisabled": "没有未启用的模型",
   "llm.row.providerOff": "供应商已停用，启用供应商后才能单独开关",

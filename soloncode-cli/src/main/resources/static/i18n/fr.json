@@ -591,6 +591,8 @@
   "llm.filter.enabled": "Activés",
   "llm.filter.disabled": "Désactivés",
   "llm.filter.all": "Tous",
+  "llm.view.expand": "Déplier les modèles",
+  "llm.view.collapse": "Replier les modèles",
   "llm.filter.emptyEnabled": "Aucun modèle activé",
   "llm.filter.emptyDisabled": "Aucun modèle désactivé",
   "llm.row.providerOff": "Le fournisseur est désactivé ; activez-le pour basculer les modèles individuellement",

@@ -591,6 +591,8 @@
   "llm.filter.enabled": "Aktiviert",
   "llm.filter.disabled": "Deaktiviert",
   "llm.filter.all": "Alle",
+  "llm.view.expand": "Modelle aufklappen",
+  "llm.view.collapse": "Modelle zuklappen",
   "llm.filter.emptyEnabled": "Keine aktivierten Modelle",
   "llm.filter.emptyDisabled": "Keine deaktivierten Modelle",
   "llm.row.providerOff": "Der Anbieter ist deaktiviert; aktivieren Sie ihn, um Modelle einzeln zu schalten",

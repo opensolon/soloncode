@@ -4355,7 +4355,6 @@ body.app-boot > *:not(#onboardingMask) { visibility: hidden; }
 .toolbar-left .agent-selector-group { flex: 0 1 auto; min-width: 0; }
 .toolbar-left .agent-selector-group .model-selector,
 .toolbar-left .agent-selector-group .model-selector-current { min-width: 0; }
-.cap-selector.has-selection .model-name,
 .auto-select.cap-multi.has-selection .model-name { color: var(--accent); }
 .cap-selector .model-dropdown,
 .auto-select-group .model-dropdown.cap-dropdown { width: 340px; min-width: 0; max-width: min(340px, calc(100vw - 32px)); max-height: min(460px, 62vh); }

@@ -586,6 +586,8 @@
   "llm.filter.enabled": "المفعّلة",
   "llm.filter.disabled": "غير المفعّلة",
   "llm.filter.all": "الكل",
+  "llm.view.expand": "توسيع النماذج",
+  "llm.view.collapse": "طي النماذج",
   "llm.filter.emptyEnabled": "لا توجد نماذج مفعّلة",
   "llm.filter.emptyDisabled": "لا توجد نماذج غير مفعّلة",
   "llm.row.providerOff": "المزوّد معطّل؛ فعّله لتتمكن من تشغيل النماذج أو إيقافها كلٌّ على حدة",

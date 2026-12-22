@@ -591,6 +591,8 @@
   "llm.filter.enabled": "有効",
   "llm.filter.disabled": "無効",
   "llm.filter.all": "すべて",
+  "llm.view.expand": "モデルを展開",
+  "llm.view.collapse": "モデルを折りたたむ",
   "llm.filter.emptyEnabled": "有効なモデルはありません",
   "llm.filter.emptyDisabled": "無効なモデルはありません",
   "llm.row.providerOff": "プロバイダーが無効です。プロバイダーを有効にすると個別に切り替えられます",

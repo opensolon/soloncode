@@ -591,6 +591,8 @@
   "llm.filter.enabled": "Attivati",
   "llm.filter.disabled": "Disattivati",
   "llm.filter.all": "Tutti",
+  "llm.view.expand": "Espandi modelli",
+  "llm.view.collapse": "Comprimi modelli",
   "llm.filter.emptyEnabled": "Nessun modello attivato",
   "llm.filter.emptyDisabled": "Nessun modello disattivato",
   "llm.row.providerOff": "Il fornitore è disattivato; attivalo per attivare i modelli singolarmente",

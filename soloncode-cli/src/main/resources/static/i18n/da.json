@@ -586,6 +586,8 @@
   "llm.filter.enabled": "Aktiveret",
   "llm.filter.disabled": "Deaktiveret",
   "llm.filter.all": "Alle",
+  "llm.view.expand": "Udvid modeller",
+  "llm.view.collapse": "Skjul modeller",
   "llm.filter.emptyEnabled": "Ingen aktiverede modeller",
   "llm.filter.emptyDisabled": "Ingen deaktiverede modeller",
   "llm.row.providerOff": "Udbyderen er deaktiveret; aktivér den for at slå modeller til og fra enkeltvis",

@@ -586,6 +586,8 @@
   "llm.filter.enabled": "Aktivert",
   "llm.filter.disabled": "Deaktivert",
   "llm.filter.all": "Alle",
+  "llm.view.expand": "Vis modeller",
+  "llm.view.collapse": "Skjul modeller",
   "llm.filter.emptyEnabled": "Ingen aktiverte modeller",
   "llm.filter.emptyDisabled": "Ingen deaktiverte modeller",
   "llm.row.providerOff": "Leverandøren er deaktivert; aktiver den for å slå modeller av og på enkeltvis",

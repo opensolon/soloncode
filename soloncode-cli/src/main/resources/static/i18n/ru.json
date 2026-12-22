@@ -586,6 +586,8 @@
   "llm.filter.enabled": "Включённые",
   "llm.filter.disabled": "Отключённые",
   "llm.filter.all": "Все",
+  "llm.view.expand": "Развернуть модели",
+  "llm.view.collapse": "Свернуть модели",
   "llm.filter.emptyEnabled": "Нет включённых моделей",
   "llm.filter.emptyDisabled": "Нет отключённых моделей",
   "llm.row.providerOff": "Поставщик отключён; включите его, чтобы переключать модели по отдельности",

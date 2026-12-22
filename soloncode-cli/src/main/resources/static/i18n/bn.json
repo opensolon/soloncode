@@ -586,6 +586,8 @@
   "llm.filter.enabled": "চালু",
   "llm.filter.disabled": "বন্ধ",
   "llm.filter.all": "সব",
+  "llm.view.expand": "মডেল প্রসারিত",
+  "llm.view.collapse": "মডেল সংকুচিত",
   "llm.filter.emptyEnabled": "কোনো চালু মডেল নেই",
   "llm.filter.emptyDisabled": "কোনো বন্ধ মডেল নেই",
   "llm.row.providerOff": "সরবরাহকারী বন্ধ আছে; আলাদাভাবে মডেল চালু-বন্ধ করতে সরবরাহকারী চালু করুন",

@@ -35,6 +35,11 @@
     var FILTERS = ['enabled', 'disabled', 'all'];
     var currentFilter = readFilter();
 
+    // 列表视图：模型展开（默认）/ 模型收起（只显示供应商），记在 UiState，下次打开沿用
+    var VIEW_KEY = 'llm-view';
+    var VIEWS = ['expand', 'collapse'];
+    var currentView = readView();
+
     // 本次在列表里刚切换过开关的行/分组：在当前筛选下暂时保留原位（变灰），切换筛选或重新进入页面时才移出，
     // 避免一点开关行就从眼前消失
     var keep = { models: {}, providers: {} };
@@ -44,6 +49,26 @@
     function readFilter() {
         var v = window.UiState ? window.UiState.get(FILTER_KEY, 'enabled') : 'enabled';
         return FILTERS.indexOf(v) >= 0 ? v : 'enabled';
+    }
+
+    function readView() {
+        var v = window.UiState ? window.UiState.get(VIEW_KEY, 'expand') : 'expand';
+        return VIEWS.indexOf(v) >= 0 ? v : 'expand';
+    }
+
+    function applyView() {
+        $llmModelList.toggleClass('is-collapsed', currentView === 'collapse');
+        $('#llmViewSwitch [data-view]').each(function () {
+            var on = $(this).attr('data-view') === currentView;
+            $(this).toggleClass('active', on).attr('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+
+    function setView(v) {
+        if (VIEWS.indexOf(v) < 0 || v === currentView) return;
+        currentView = v;
+        if (window.UiState) window.UiState.set(VIEW_KEY, v);
+        applyView();
     }
 
     function clearKeep() { keep = { models: {}, providers: {} }; }
@@ -60,6 +85,9 @@
      */
     function loadLlmList(opts) {
         clearKeep();
+        // 服务端状态可能晚于脚本初始化到达：每次进入页面重新读一次
+        currentView = readView();
+        applyView();
         if (opts && opts.filter && FILTERS.indexOf(opts.filter) >= 0) currentFilter = opts.filter;
         refreshLlmList(opts);
     }
@@ -279,6 +307,8 @@
         pendingHighlight = null;
         var $target = $llmModelList.find('.llm-group').filter(function () { return $(this).attr('data-provider') === key; });
         if (!$target.length) $target = $llmModelList.find('.llm-row').filter(function () { return $(this).attr('data-model') === key; });
+        // 收起视图里模型行不可见，改为高亮其所在分组
+        if ($target.length && currentView === 'collapse' && $target.hasClass('llm-row')) $target = $target.closest('.llm-group');
         if (!$target.length) return;
         $target.addClass('is-highlight');
         if ($target[0].scrollIntoView) $target[0].scrollIntoView({ block: 'nearest' });
@@ -386,6 +416,14 @@
     $('#llmFilters').on('click', '[data-filter]', function () {
         setFilter($(this).attr('data-filter'));
     });
+
+    $('#llmViewSwitch').on('click', '[data-view]', function () {
+        setView($(this).attr('data-view'));
+    });
+    applyView();
+    if (window.UiState && window.UiState.ready) {
+        window.UiState.ready(function () { currentView = readView(); applyView(); });
+    }
 
     $('#llmAddBtn').on('click', function (e) {
         e.stopPropagation();

@@ -586,6 +586,8 @@
   "llm.filter.enabled": "Włączone",
   "llm.filter.disabled": "Wyłączone",
   "llm.filter.all": "Wszystkie",
+  "llm.view.expand": "Rozwiń modele",
+  "llm.view.collapse": "Zwiń modele",
   "llm.filter.emptyEnabled": "Brak włączonych modeli",
   "llm.filter.emptyDisabled": "Brak wyłączonych modeli",
   "llm.row.providerOff": "Dostawca jest wyłączony; włącz go, aby przełączać modele osobno",
