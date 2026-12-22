@@ -342,6 +342,7 @@
   "centerViewer.previewMd": "Markdown をプレビュー",
  "centerViewer.edit": "編集",
  "centerViewer.openFile": "ファイルを開く",
+ "centerViewer.openFolder": "フォルダを開く",
  "centerViewer.download": "ダウンロード",
   "centerViewer.save": "保存",
   "centerViewer.saving": "保存中...",

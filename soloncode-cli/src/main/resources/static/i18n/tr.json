@@ -342,6 +342,7 @@
   "centerViewer.previewMd": "Markdown Önizle",
  "centerViewer.edit": "Düzenle",
  "centerViewer.openFile": "Dosyayı aç",
+ "centerViewer.openFolder": "Klasörü aç",
  "centerViewer.download": "İndir",
   "centerViewer.save": "Kaydet",
   "centerViewer.saving": "Kaydediliyor...",

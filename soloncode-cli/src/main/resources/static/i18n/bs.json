@@ -342,6 +342,7 @@
   "centerViewer.previewMd": "Pregledaj Markdown",
  "centerViewer.edit": "Uredi",
  "centerViewer.openFile": "Otvori datoteku",
+ "centerViewer.openFolder": "Otvori mapu",
  "centerViewer.download": "Preuzmi",
   "centerViewer.save": "Sačuvaj",
   "centerViewer.saving": "Čuva se...",

@@ -1635,6 +1635,18 @@
             hasAction = true;
         }
 
+        // 打开文件夹：用系统文件管理器打开文件所在目录；文件详情与变更详情共用，所有文件都提供。
+        if (openTarget && openTarget.path && typeof window.openFileFolderWithSystem === 'function') {
+            var openFolderBtn = document.createElement('button');
+            openFolderBtn.className = 'git-action-btn git-action-open-folder';
+            openFolderBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> ' + I18n.t('centerViewer.openFolder', '打开文件夹');
+            openFolderBtn.addEventListener('click', function() {
+                window.openFileFolderWithSystem(openTarget.path, openTarget.ws);
+            });
+            actionBar.appendChild(openFolderBtn);
+            hasAction = true;
+        }
+
         // 下载：「打开文件」发生在服务端所在的机器上，远程访问或团队模式下只能靠下载拿到文件。
         // 所有文件都提供；变更详情里已删除的文件不提供。
         if (openTarget && openTarget.path && status !== 'D') {

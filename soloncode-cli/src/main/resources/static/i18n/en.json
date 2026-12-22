@@ -344,6 +344,7 @@
   "centerViewer.previewMd": "Preview Markdown",
   "centerViewer.edit": "Edit",
   "centerViewer.openFile": "Open File",
+  "centerViewer.openFolder": "Open Folder",
   "centerViewer.download": "Download",
   "centerViewer.save": "Save",
   "centerViewer.saving": "Saving...",

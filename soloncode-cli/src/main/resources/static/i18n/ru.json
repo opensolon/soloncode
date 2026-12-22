@@ -342,6 +342,7 @@
   "centerViewer.previewMd": "Предпросмотр Markdown",
  "centerViewer.edit": "Редактировать",
  "centerViewer.openFile": "Открыть файл",
+ "centerViewer.openFolder": "Открыть папку",
  "centerViewer.download": "Скачать",
   "centerViewer.save": "Сохранить",
   "centerViewer.saving": "Сохранение...",

@@ -201,6 +201,24 @@
     }
 
     /**
+     * 用宿主机文件管理器打开文件所在的文件夹（文件详情 / 变更详情的操作栏使用）。
+     * @param relPath 工作区或挂载内的相对路径
+     * @param wsId    所属工作区或挂载别名
+     */
+    function openFileFolderWithSystem(relPath, wsId) {
+        var rel = String(relPath || '').replace(/\/+$/, '');
+        loadWsPathCache(function() {
+            var realPath = resolveRealPath(wsId || 'workspace', rel);
+            var folderPath = realPath ? getParentPath(realPath) : '';
+            if (!folderPath) {
+                showToast(I18n.t('filer.ctxOpenFolderFailed', '打开文件夹失败'), 'error');
+                return;
+            }
+            openFolderWithSystem(folderPath);
+        });
+    }
+
+    /**
      * 审查列表右键菜单：打开文件 / 打开文件夹。
      * @param e    contextmenu 事件
      * @param info { wsId, relPath, name, isDirectory }
@@ -1695,6 +1713,7 @@
     window.expandFilerPanel = expandFilerPanel;
     window.isSystemOpenableFile = isSystemOpenableFile;
     window.openFileWithSystem = openFileWithSystem;
+    window.openFileFolderWithSystem = openFileFolderWithSystem;
     window.showReviewFileContextMenu = showReviewFileContextMenu;
 
     // ---- 搜索（后端全量搜索） ----

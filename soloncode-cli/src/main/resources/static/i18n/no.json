@@ -342,6 +342,7 @@
   "centerViewer.previewMd": "Forhåndsvis Markdown",
  "centerViewer.edit": "Rediger",
  "centerViewer.openFile": "Åpne fil",
+ "centerViewer.openFolder": "Åpne mappe",
  "centerViewer.download": "Last ned",
   "centerViewer.save": "Lagre",
   "centerViewer.saving": "Lagrer...",

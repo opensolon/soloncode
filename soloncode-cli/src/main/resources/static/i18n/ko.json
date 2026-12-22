@@ -342,6 +342,7 @@
   "centerViewer.previewMd": "Markdown 미리보기",
  "centerViewer.edit": "편집",
  "centerViewer.openFile": "파일 열기",
+ "centerViewer.openFolder": "폴더 열기",
  "centerViewer.download": "다운로드",
   "centerViewer.save": "저장",
   "centerViewer.saving": "저장 중...",

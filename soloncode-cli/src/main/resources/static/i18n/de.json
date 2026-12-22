@@ -342,6 +342,7 @@
   "centerViewer.previewMd": "Markdown-Vorschau",
  "centerViewer.edit": "Bearbeiten",
  "centerViewer.openFile": "Datei öffnen",
+ "centerViewer.openFolder": "Ordner öffnen",
  "centerViewer.download": "Herunterladen",
   "centerViewer.save": "Speichern",
   "centerViewer.saving": "Speichern...",

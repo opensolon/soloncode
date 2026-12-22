@@ -344,6 +344,7 @@
   "centerViewer.previewMd": "ดูตัวอย่าง Markdown",
  "centerViewer.edit": "แก้ไข",
  "centerViewer.openFile": "เปิดไฟล์",
+ "centerViewer.openFolder": "เปิดโฟลเดอร์",
  "centerViewer.download": "ดาวน์โหลด",
   "centerViewer.save": "บันทึก",
   "centerViewer.saving": "กำลังบันทึก...",
