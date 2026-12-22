@@ -27,8 +27,11 @@ public class EditFormPanelWebContractTest {
         String providers = resourceText("/static/js/settings/settings-llm-providers.js");
 
         assertTrue(html.contains("id=\"editFormOverlay\"") && html.contains("id=\"editFormPanel\""));
-        assertTrue(css.contains(".edit-form-panel { position: relative; width: 720px; height: 500px; max-width: 95vw; max-height: 90vh;"));
-        assertTrue(css.contains(".settings-panel {\n    width: 900px;\n    height: 600px;"), "设置面板尺寸不随编辑面板调整");
+        // 尺寸只随视口取值（同一窗口下固定，不随内容跳动）：小屏保持原尺寸，高分屏按比例放大并封顶
+        assertTrue(css.contains(".edit-form-panel { position: relative; width: clamp(720px, 62vw, 1120px); height: clamp(500px, 84vh, 1000px); max-width: 95vw; max-height: 90vh;"),
+                "编辑弹层在高分屏下随视口放大");
+        assertTrue(css.contains(".settings-panel {\n    width: clamp(900px, 72vw, 1360px);\n    height: clamp(600px, 82vh, 980px);"),
+                "设置面板在高分屏下随视口放大，且不随编辑弹层调整");
         assertTrue(css.contains("animation: none !important;"));
         assertTrue(management.contains("window.EditFormPanel = {") && management.contains("editPanel.appendChild(element);"));
         assertTrue(automation.contains("window.EditFormPanel.show(formPanel, backToList, {hideBack: true, hideCancel: true});"));
