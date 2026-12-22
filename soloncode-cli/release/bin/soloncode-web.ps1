@@ -297,8 +297,28 @@ function Get-ProcessCommandLine([int]$Id) {
     return $null
 }
 
+# 任务栏/托盘宿主 SolonCodeWebHost.exe：升级时它占着 exe 文件，覆盖会失败；卸载时它会留下
+# 一个没用的任务栏按钮。只停本安装 bin 下的那个（按完整路径核对，不按进程名批量结束）。
+function Stop-AppHost {
+    $hostExe = [System.IO.Path]::GetFullPath((Join-Path $BinDir "SolonCodeWebHost.exe"))
+    $stopped = $false
+    foreach ($process in @(Get-Process -Name "SolonCodeWebHost" -ErrorAction SilentlyContinue)) {
+        $path = $null
+        try { $path = $process.MainModule.FileName } catch { }
+        if (-not $path -or -not [string]::Equals([System.IO.Path]::GetFullPath($path), $hostExe, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+        try {
+            Stop-Process -Id $process.Id -Force -ErrorAction Stop
+            try { $process.WaitForExit(5000) | Out-Null } catch { }
+            $stopped = $true
+        } catch { Write-Log "Could not stop app host pid=$($process.Id): $($_.Exception.Message)" }
+    }
+    return $stopped
+}
+
 function Stop-Web([bool]$ShortcutOnly) {
+    $hostStopped = @(Stop-AppHost)[-1]
     if ((Get-PortState) -ne "soloncode") {
+        if ($ShortcutOnly -and $hostStopped) { return 0 }
         if ($ShortcutOnly) { return 3 }
         Write-Host "SolonCode Web is not running on port $Port."
         return 0

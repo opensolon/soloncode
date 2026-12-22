@@ -19,6 +19,60 @@ $Launcher = Join-Path $BinDir "soloncode-web.ps1"
 $AppHost = Join-Path $BinDir "SolonCodeWebHost.exe"
 $IconFile = Join-Path (Join-Path $BinDir "icons") "soloncode.ico"
 
+# 与 SolonCodeWebHost.exe 里 SetCurrentProcessExplicitAppUserModelID 的值保持一致。
+$AppUserModelId = "Noear.SolonCode.Web"
+
+# 窗口用了显式 AppUserModelID，快捷方式上必须写同一个 System.AppUserModel.ID：
+# 否则任务栏把“固定的图标”和“运行中的窗口”当成两个应用，出现两个按钮。
+# WScript.Shell 写不了这个属性，用 Shell 的 IPropertyStore（Win7 起就有，Server 2016 可用）。
+function Set-ShortcutAppId([string]$Path, [string]$AppId) {
+    if (-not ("SolonCodeShortcut.AppId" -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+namespace SolonCodeShortcut {
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore {
+        [PreserveSig] int GetCount(out uint count);
+        [PreserveSig] int GetAt(uint index, out PropertyKey key);
+        [PreserveSig] int GetValue(ref PropertyKey key, IntPtr value);
+        [PreserveSig] int SetValue(ref PropertyKey key, ref PropVariant value);
+        [PreserveSig] int Commit();
+    }
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    struct PropertyKey { public Guid FormatId; public uint PropertyId; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct PropVariant { public ushort VarType; public ushort R1; public ushort R2; public ushort R3; public IntPtr Value; public IntPtr Value2; }
+    public static class AppId {
+        [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant value);
+        public static void Set(string path, string appId) {
+            Type type = Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"), true); // ShellLink
+            object link = Activator.CreateInstance(type);
+            try {
+                IPersistFile file = (IPersistFile)link;
+                file.Load(path, 2); // STGM_READWRITE
+                IPropertyStore store = (IPropertyStore)link;
+                PropertyKey key = new PropertyKey();
+                key.FormatId = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"); // PKEY_AppUserModel_ID
+                key.PropertyId = 5;
+                PropVariant value = new PropVariant();
+                value.VarType = 31; // VT_LPWSTR
+                value.Value = Marshal.StringToCoTaskMemUni(appId);
+                try {
+                    Marshal.ThrowExceptionForHR(store.SetValue(ref key, ref value));
+                    Marshal.ThrowExceptionForHR(store.Commit());
+                } finally { PropVariantClear(ref value); }
+                file.Save(path, true);
+            } finally { Marshal.FinalReleaseComObject(link); }
+        }
+    }
+}
+'@
+    }
+    [SolonCodeShortcut.AppId]::Set($Path, $AppId)
+}
+
 function Get-ShortcutPaths {
     $paths = @()
     # .NET 2.0 / PowerShell 2.0 对 SpecialFolder 的名称解析不统一，使用枚举值更稳：
@@ -68,6 +122,8 @@ function New-WebShortcuts {
             $link.Description = "SolonCode Web desktop application"
             if (Test-Path -LiteralPath $IconFile -PathType Leaf) { $link.IconLocation = "$IconFile,0" }
             $link.Save()
+            try { Set-ShortcutAppId $path $AppUserModelId }
+            catch { Write-Host "      [Warn] Could not set the taskbar identity of $($path): $($_.Exception.Message)" -ForegroundColor Yellow }
             Write-Host "      Created: $path" -ForegroundColor Gray
         } catch {
             Write-Host "      [Warn] Could not create $($path): $($_.Exception.Message)" -ForegroundColor Yellow

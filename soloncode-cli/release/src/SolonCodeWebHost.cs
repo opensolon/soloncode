@@ -6,7 +6,12 @@ using System.Net;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Windows.Forms;
+
+// 构建：release/src/build.cmd（.NET Framework 4.x 自带 csc，Win10 / Win11 / Server 2016+ 均可运行）。
+// 兼容基线是 Windows Server 2016（= Win10 1607）：这里只用 Win7 起就有的 Shell/User32 API，
+// 高 DPI 由清单声明（1607 不认 PerMonitorV2 时按清单里的 true/pm 退回 Per-Monitor V1）。
 
 internal static class Native {
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
@@ -17,6 +22,7 @@ internal static class Native {
     [DllImport("user32.dll")] internal static extern uint TrackPopupMenuEx(IntPtr menu, uint flags, int x, int y, IntPtr owner, IntPtr parameters);
     [DllImport("user32.dll")] internal static extern bool DestroyMenu(IntPtr menu);
     [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] internal static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 }
 
 internal sealed class TaskbarHostForm : Form {
@@ -63,7 +69,12 @@ internal sealed class TaskbarHostForm : Form {
 }
 
 internal sealed class SolonCodeWebHost : ApplicationContext {
+    internal const string AppUserModelId = "Noear.SolonCode.Web";
+    // 每个登录会话一个宿主：重复点击快捷方式不能再多出一个任务栏按钮和托盘图标。
+    private const string InstanceMutexName = "Local\\Noear.SolonCode.Web.Host";
     private const int Port = 4808;
+    // 首次启动可能要下载 Java、初始化工作区：这段时间内探测不到服务不算退出。
+    private static readonly TimeSpan StartupGrace = TimeSpan.FromMinutes(3);
     private readonly string binDir;
     private readonly string launcher;
     private readonly string iconFile;
@@ -74,22 +85,37 @@ internal sealed class SolonCodeWebHost : ApplicationContext {
     private readonly TaskbarHostForm form;
     private readonly Button openButton;
     private readonly Label status;
-    private readonly Timer timer;
+    private readonly System.Windows.Forms.Timer timer;
+    private readonly DateTime startedAt = DateTime.Now;
+    private Process launcherProcess;
     private bool quitting;
+    private bool everReady;
+    private int missedChecks;
     private DateTime lastOpen = DateTime.MinValue;
 
     [STAThread]
     private static void Main(string[] args) {
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
-        try { Native.SetCurrentProcessExplicitAppUserModelID("Noear.SolonCode.Web"); } catch { }
-        Application.Run(new SolonCodeWebHost(args));
+        bool created;
+        using (var mutex = new Mutex(true, InstanceMutexName, out created)) {
+            if (!created) {
+                // 已有宿主（任务栏按钮、托盘图标都在它那里）：只让启动器打开浏览器或补启服务。
+                if (!HasHostOnly(args)) StartLauncherDetached(BinDirectory());
+                return;
+            }
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            // 必须与快捷方式上写的 System.AppUserModel.ID 一致（shortcut.ps1），
+            // 否则固定到任务栏的图标与运行中的窗口分成两个按钮。
+            try { Native.SetCurrentProcessExplicitAppUserModelID(AppUserModelId); } catch { }
+            Application.Run(new SolonCodeWebHost(args));
+            GC.KeepAlive(mutex);
+        }
     }
 
     private SolonCodeWebHost(string[] args) {
-        binDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+        binDir = BinDirectory();
         launcher = Path.Combine(binDir, "soloncode-web.ps1");
-        iconFile = Path.Combine(binDir, "icons", "soloncode.ico");
+        iconFile = Path.Combine(Path.Combine(binDir, "icons"), "soloncode.ico");
         var home = Directory.GetParent(binDir).FullName;
         recordFile = Path.Combine(home, "web-instance-4808.json");
         logFile = Path.Combine(home, "web-launcher.log");
@@ -122,24 +148,33 @@ internal sealed class SolonCodeWebHost : ApplicationContext {
 
         // 快捷方式直接指向这个 EXE；只有启动器内部传入 --host-only 时才不再启动 Java。
         // 这样用户不会先看到 PowerShell 窗口，也不会触发 PowerShell 的确认/错误对话框。
-        if (!HasHostOnly(args)) StartLauncher();
+        if (!HasHostOnly(args)) launcherProcess = StartLauncher();
 
-        timer = new Timer { Interval = 2000 };
+        timer = new System.Windows.Forms.Timer { Interval = 2000 };
         timer.Tick += delegate { CheckReady(); };
         timer.Start();
         // 任务栏图标由这个真实 EXE 窗口持有，但不在启动时弹出一个“控制面板”窗口。
         // 用户点击任务栏按钮时仍保持最小化；页面通过“打开”入口进入默认浏览器。
         form.Show();
-        Log("Native Windows app host started");
+        Log("Native Windows app host started (OS " + Environment.OSVersion.Version + ")");
     }
 
-    private bool HasHostOnly(string[] args) { foreach (var arg in args) if (string.Equals(arg, "--host-only", StringComparison.OrdinalIgnoreCase)) return true; return false; }
-    private void StartLauncher() {
-        try {
-            var ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell\\v1.0\\powershell.exe");
-            var psi = new ProcessStartInfo { FileName = ps, Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + launcher + "\" start", UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = binDir };
-            Process.Start(psi);
-        } catch (Exception e) { Log("Could not start Web service: " + e.Message); status.Text = "Could not start SolonCode Web; see the log."; }
+    private static string BinDirectory() { return AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar); }
+    private static bool HasHostOnly(string[] args) { foreach (var arg in args) if (string.Equals(arg, "--host-only", StringComparison.OrdinalIgnoreCase)) return true; return false; }
+    private static string PowerShellExe() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell\\v1.0\\powershell.exe"); }
+    private static ProcessStartInfo LauncherStartInfo(string dir, string command) {
+        return new ProcessStartInfo {
+            FileName = PowerShellExe(),
+            Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + Path.Combine(dir, "soloncode-web.ps1") + "\" " + command,
+            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = dir
+        };
+    }
+    private static void StartLauncherDetached(string dir) {
+        try { using (Process.Start(LauncherStartInfo(dir, "start"))) { } } catch { }
+    }
+    private Process StartLauncher() {
+        try { return Process.Start(LauncherStartInfo(binDir, "start")); }
+        catch (Exception e) { Log("Could not start Web service: " + e.Message); status.Text = "Could not start SolonCode Web; see the log."; return null; }
     }
     private void ShowModernMenu() {
         // 交给 Windows Shell 绘制原生系统菜单：由系统负责字体、主题色、高对比度和 DPI，
@@ -153,6 +188,8 @@ internal sealed class SolonCodeWebHost : ApplicationContext {
             Point point; if (!Native.GetCursorPos(out point)) return;
             Native.SetForegroundWindow(form.Handle);
             uint selected = Native.TrackPopupMenuEx(menu, 0x0100 | 0x0002, point.X, point.Y, form.Handle, IntPtr.Zero); // RETURNCMD | RIGHTBUTTON
+            // 官方要求：TrackPopupMenu 之后给 owner 发一条空消息，否则菜单第二次可能点外面不消失。
+            Native.PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero);
             if (selected == 1) Open();
             else if (selected == 2) Quit();
         } finally { Native.DestroyMenu(menu); }
@@ -161,15 +198,43 @@ internal sealed class SolonCodeWebHost : ApplicationContext {
     private Icon LoadIcon() { try { return File.Exists(iconFile) ? new Icon(iconFile) : SystemIcons.Application; } catch { return SystemIcons.Application; } }
 
     private void CheckReady() {
+        if (quitting) return;
         bool ready = false;
         try {
             var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + Port + "/web/instance/info");
-            request.Proxy = null; request.Timeout = 1000;
+            request.Proxy = null; request.Timeout = 1000; request.ReadWriteTimeout = 1000;
             using (var response = request.GetResponse()) using (var reader = new StreamReader(response.GetResponseStream()))
                 ready = Regex.IsMatch(reader.ReadToEnd(), "\"product\"\\s*:\\s*\"soloncode\"");
         } catch { }
         openButton.Enabled = ready;
         status.Text = ready ? "SolonCode Web is running" : "Starting SolonCode Web...";
+        if (ready) { everReady = true; missedChecks = 0; return; }
+
+        // 启动器先退出且失败（找不到 Java、端口被别的程序占用等）：不留一个没用的任务栏按钮。
+        if (!everReady && launcherProcess != null && launcherProcess.HasExited && launcherProcess.ExitCode != 0) {
+            Log("Launcher failed (exit code " + launcherProcess.ExitCode + "); host exits");
+            Exit();
+            return;
+        }
+        // Java 服务已经结束（命令行 stop、崩溃、被任务管理器结束）：任务栏按钮和托盘图标随之消失。
+        // 启动、关停期间端口会短暂不可用，所以要连续失败且确认 Java 进程不在了。
+        missedChecks++;
+        bool inGrace = !everReady && DateTime.Now - startedAt < StartupGrace;
+        if (!inGrace && missedChecks >= 2 && !IsJavaAlive()) {
+            Log("SolonCode Web is no longer running; host exits");
+            Exit();
+        }
+    }
+
+    private bool IsJavaAlive() {
+        try {
+            if (!File.Exists(recordFile)) return false;
+            var match = Regex.Match(File.ReadAllText(recordFile), "\"pid\"\\s*:\\s*(\\d+)");
+            if (!match.Success) return false;
+            using (var process = Process.GetProcessById(int.Parse(match.Groups[1].Value))) {
+                return !process.HasExited && Regex.IsMatch(process.ProcessName, "^(?i:javaw?)$");
+            }
+        } catch { return false; }
     }
 
     private void Open() {
@@ -181,12 +246,14 @@ internal sealed class SolonCodeWebHost : ApplicationContext {
 
     private void Quit() {
         if (quitting) return;
+        try { using (Process.Start(LauncherStartInfo(binDir, "stop-shortcut"))) { } }
+        catch (Exception e) { Log("Could not stop Web service: " + e.Message); }
+        Exit();
+    }
+
+    private void Exit() {
+        if (quitting) return;
         quitting = true;
-        try {
-            var psi = new ProcessStartInfo { FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell\\v1.0\\powershell.exe"),
-                Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + launcher + "\" stop-shortcut", UseShellExecute = false, CreateNoWindow = true };
-            Process.Start(psi);
-        } catch (Exception e) { Log("Could not stop Web service: " + e.Message); }
         timer.Stop(); tray.Visible = false; tray.Dispose(); form.Dispose(); ExitThread();
     }
 

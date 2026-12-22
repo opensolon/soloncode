@@ -191,6 +191,21 @@ if (Test-Path -LiteralPath $installedWebScript -PathType Leaf) {
         Write-Host "      [Warn] Could not stop the running SolonCode Web; quit it from its tray icon if copying fails" -ForegroundColor Yellow
     }
 }
+# 任务栏/托盘宿主 SolonCodeWebHost.exe 运行时文件被占用，覆盖会失败。旧版 soloncode-web.ps1 不会停它，
+# 这里再停一次：只停本安装 bin 下的那个（按完整路径核对）。
+$installedHost = [System.IO.Path]::GetFullPath((Join-Path $TARGET_BIN_DIR "SolonCodeWebHost.exe"))
+foreach ($hostProcess in @(Get-Process -Name "SolonCodeWebHost" -ErrorAction SilentlyContinue)) {
+    $hostPath = $null
+    try { $hostPath = $hostProcess.MainModule.FileName } catch { }
+    if (-not $hostPath -or -not [string]::Equals([System.IO.Path]::GetFullPath($hostPath), $installedHost, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+    try {
+        Stop-Process -Id $hostProcess.Id -Force -ErrorAction Stop
+        try { $hostProcess.WaitForExit(5000) | Out-Null } catch { }
+        Write-Host "      Closed the SolonCode Web taskbar host for the update" -ForegroundColor Gray
+    } catch {
+        Write-Host "      [Warn] Could not close SolonCodeWebHost.exe; quit it from its tray icon if copying fails" -ForegroundColor Yellow
+    }
+}
 # =============================================
 # [3/6] 复制文件
 # =============================================
@@ -598,7 +613,7 @@ try {
     if ($null -ne $USER_PATH) {
         $PATH_KIND = $USER_ENV.GetValueKind("Path")
         if ($PATH_KIND -ne [Microsoft.Win32.RegistryValueKind]::String -and
-            $PATH_KIND -ne [Microsoft.Win32.RegistryValueKind]::ExpandString) {
+                $PATH_KIND -ne [Microsoft.Win32.RegistryValueKind]::ExpandString) {
             throw "User PATH is not a string value; refusing to rewrite it."
         }
     }
