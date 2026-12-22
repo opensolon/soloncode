@@ -130,6 +130,13 @@ public class DirectoryPickerUtilTest {
         assertTrue(configureDpi >= 0 && configureDpi < invokePicker,
                 "Per-Monitor V2 must be enabled before IFileOpenDialog creates a window");
 
+        int enterStyles = script.indexOf("SolonVisualStylesScope.Enter()");
+        int createDialog = script.indexOf("Type.GetTypeFromCLSID(new Guid(\"dc1c5a9c");
+        assertTrue(enterStyles >= 0 && enterStyles < createDialog,
+                "Common Controls v6 must be activated before the dialog is created, otherwise it renders unthemed");
+        assertTrue(script.contains("ActivateActCtx") && script.contains("DeactivateActCtx"));
+        assertTrue(script.contains("styles.Dispose()"), "the activation context must be released");
+
         int captureOwner = script.indexOf("SolonShellNative.CaptureForegroundOwner()");
         int createHelper = script.indexOf("owner = new Form()");
         assertTrue(captureOwner >= 0 && captureOwner < createHelper,

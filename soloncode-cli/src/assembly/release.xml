@@ -44,6 +44,7 @@
                 <include>soloncode-web.sh</include>
                 <include>soloncode-web.ps1</include>
                 <include>soloncode-web-tray.ps1</include>
+                <include>SolonCodeWebHost.exe</include>
                 <include>shortcut.sh</include>
                 <include>shortcut.ps1</include>
                 <include>uninstall.sh</include>

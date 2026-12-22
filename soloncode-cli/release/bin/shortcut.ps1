@@ -16,6 +16,7 @@ $ErrorActionPreference = "Stop"
 $Name = "SolonCode Web"
 $BinDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $Launcher = Join-Path $BinDir "soloncode-web.ps1"
+$AppHost = Join-Path $BinDir "SolonCodeWebHost.exe"
 $IconFile = Join-Path (Join-Path $BinDir "icons") "soloncode.ico"
 
 function Get-ShortcutPaths {
@@ -31,22 +32,24 @@ function Get-ShortcutPaths {
     return $paths
 }
 
-# 是不是本脚本创建的（remove / 覆盖前核对）
+# 是不是本脚本创建的（remove / 覆盖前核对）。同时认领旧版 PowerShell 快捷方式，
+# 这样升级时会原位更新用户桌面/开始菜单上的旧目标，而不是留下只会启动后台服务的旧入口。
 function Test-OurShortcut($Shell, [string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
     try {
         $link = $Shell.CreateShortcut($Path)
-        return ([string]$link.Arguments).IndexOf("soloncode-web.ps1", [System.StringComparison]::OrdinalIgnoreCase) -ge 0
+        if ([string]::Equals([string]$link.TargetPath, $AppHost, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+        $arguments = [string]$link.Arguments
+        return ($arguments.IndexOf("soloncode-web.ps1", [System.StringComparison]::OrdinalIgnoreCase) -ge 0 -and
+                $arguments.IndexOf("-File", [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
     } catch { return $false }
 }
 
 function New-WebShortcuts {
-    if (-not (Test-Path -LiteralPath $Launcher -PathType Leaf)) {
-        Write-Host "      [Warn] $Launcher not found; shortcuts were not created" -ForegroundColor Yellow
+    if (-not (Test-Path -LiteralPath $AppHost -PathType Leaf)) {
+        Write-Host "      [Warn] $AppHost not found; native application shortcuts were not created" -ForegroundColor Yellow
         return $false
     }
-    $powershell = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
-    if (-not (Test-Path -LiteralPath $powershell -PathType Leaf)) { $powershell = "powershell.exe" }
     $shell = New-Object -ComObject WScript.Shell
     $ok = $true
     foreach ($path in Get-ShortcutPaths) {
@@ -57,12 +60,12 @@ function New-WebShortcuts {
             }
             [void][System.IO.Directory]::CreateDirectory((Split-Path -Parent $path))
             $link = $shell.CreateShortcut($path)
-            $link.TargetPath = $powershell
-            # 隐藏窗口运行；快捷方式本身设为最小化，避免启动瞬间闪出控制台窗口
-            $link.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Launcher`" start"
-            $link.WorkingDirectory = $env:USERPROFILE
-            $link.WindowStyle = 7
-            $link.Description = "Open SolonCode in your browser"
+            # 直接启动原生 GUI 宿主，不再经过 PowerShell 快捷方式包装。
+            $link.TargetPath = $AppHost
+            $link.Arguments = ""
+            $link.WorkingDirectory = $BinDir
+            $link.WindowStyle = 1
+            $link.Description = "SolonCode Web desktop application"
             if (Test-Path -LiteralPath $IconFile -PathType Leaf) { $link.IconLocation = "$IconFile,0" }
             $link.Save()
             Write-Host "      Created: $path" -ForegroundColor Gray

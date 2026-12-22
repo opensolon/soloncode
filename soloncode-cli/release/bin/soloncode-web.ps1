@@ -9,8 +9,8 @@
 #    stop-shortcut  只停由快捷方式启动的那个（升级安装前用：运行中的 jar 被占用，覆盖会失败；
 #                   终端里的 soloncode web、桌面版不动）。返回 0 = 已停止，3 = 没有要停的，1 = 失败。
 #
-#  Java 的输出不落盘（隐藏控制台）；本脚本的记录在 .soloncode\web-launcher.log，
-#  启动失败时提示用户在终端里运行 soloncode web 查看详情。
+#  Java 的输出写入 .soloncode\web-java-stdout.log / web-java-stderr.log（隐藏控制台）；
+#  本脚本的生命周期记录在 .soloncode\web-launcher.log。启动失败时提示查看这三份日志。
 #
 #  快捷方式以隐藏窗口运行本脚本，错误用对话框提示。Java 的选择与安装版 soloncode 命令一致：
 #  .soloncode\jdk，再 PATH 上的 java；都没有时开一个可见窗口运行 jdk.ps1 准备（能看到下载进度）。
@@ -37,37 +37,10 @@ function Write-Log([string]$Message) {
     } catch { }
 }
 
-# 需要用户看到的消息：快捷方式没有控制台窗口，只能用对话框
+# 快捷方式以无控制台模式运行；不要显示阻塞式 Win32 MessageBox。
+# 启动状态由常驻应用宿主展示，错误详情仅写入日志，避免莫名其妙的确认框。
 function Show-Message([string]$Message, [bool]$IsError) {
     if ($IsError) { Write-Log "[Error] $Message" } else { Write-Log $Message }
-    try {
-        Add-Type -AssemblyName System.Windows.Forms
-        $icon = [System.Windows.Forms.MessageBoxIcon]::Information
-        if ($IsError) { $icon = [System.Windows.Forms.MessageBoxIcon]::Warning }
-        [void][System.Windows.Forms.MessageBox]::Show($Message, $Title, [System.Windows.Forms.MessageBoxButtons]::OK, $icon)
-    } catch {
-        Write-Host $Message
-    }
-}
-
-function New-StartupIndicator {
-    # 不弹系统 Toast（容易误以为是错误提示）；在通知区域暂时显示 SolonCode 图标，直到 Web 就绪。
-    try {
-        Add-Type -AssemblyName System.Windows.Forms
-        $iconPath = Join-Path (Join-Path $BinDir "icons") "soloncode.ico"
-        $icon = New-Object System.Windows.Forms.NotifyIcon
-        if (Test-Path -LiteralPath $iconPath -PathType Leaf) {
-            $icon.Icon = New-Object System.Drawing.Icon($iconPath)
-        } else {
-            $icon.Icon = [System.Drawing.SystemIcons]::Application
-        }
-        $icon.Text = "SolonCode Web is starting..."
-        $icon.Visible = $true
-        return $icon
-    } catch {
-        Write-Log "Could not show startup indicator: $($_.Exception.Message)"
-        return $null
-    }
 }
 
 function Open-Url([string]$Target) {
@@ -106,18 +79,15 @@ function Get-PortState {
 }
 
 function Start-WindowsTrayHost {
-    $trayScript = Join-Path $BinDir "soloncode-web-tray.ps1"
-    if (-not (Test-Path -LiteralPath $trayScript -PathType Leaf)) {
-        Write-Log "Windows tray host not found: $trayScript"
+    $hostExe = Join-Path $BinDir "SolonCodeWebHost.exe"
+    if (-not (Test-Path -LiteralPath $hostExe -PathType Leaf)) {
+        Write-Log "Native Windows app host not found: $hostExe"
         return
     }
     try {
-        $hostExe = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
-        if (-not (Test-Path -LiteralPath $hostExe -PathType Leaf)) { $hostExe = "powershell.exe" }
-        $args = "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$trayScript`""
-        Start-Process -FilePath $hostExe -ArgumentList $args -WindowStyle Hidden | Out-Null
-        Write-Log "Started persistent Windows notification-area host"
-    } catch { Write-Log "Could not start Windows tray host: $($_.Exception.Message)" }
+        Start-Process -FilePath $hostExe -ArgumentList "--host-only" -WorkingDirectory $BinDir | Out-Null
+        Write-Log "Started native Windows app host"
+    } catch { Write-Log "Could not start native Windows app host: $($_.Exception.Message)" }
 }
 
 function Start-TrayForShortcutProcess {
@@ -255,7 +225,6 @@ function Start-Web {
     [void][System.IO.Directory]::CreateDirectory($HomeDir)
     $state = Get-PortState
     if ($state -eq "soloncode") {
-        Start-TrayForShortcutProcess
         if (-not (Open-Url $Url)) { Show-Message "SolonCode Web is running. Open $Url in your browser." $false }
         return 0
     }
@@ -267,7 +236,6 @@ function Start-Web {
         Write-Log "Another launch is in progress"
         return 0
     }
-    $startupIcon = $null
     try {
         if (-not (Test-Path -LiteralPath $JarFile -PathType Leaf)) {
             Show-Message "SolonCode is not installed completely: $JarFile is missing. Please reinstall." $true
@@ -276,22 +244,26 @@ function Start-Web {
         [System.IO.File]::WriteAllText($LogFile, "", (New-Object System.Text.UTF8Encoding($false)))
         Write-Log "Launcher: OS=$([Environment]::OSVersion.VersionString), PowerShell=$($PSVersionTable.PSVersion), installHome=$HomeDir, workingDirectory=$env:USERPROFILE"
         Write-Log "Checking Java and preparing runtime if needed"
-        $startupIcon = New-StartupIndicator
         if (-not (Initialize-WebJava)) { return 1 }
 
         Write-Log "Starting SolonCode Web with $JavaExe"
+        # 启动器是新的 powershell.exe 进程，父进程可能同时带 Path/PATH 两个环境键；
+        # .NET ProcessStartInfo.Environment 在创建子进程时拒绝忽略大小写的重复键，先规范化为唯一 PATH。
+        $pathValue = [string]$env:Path
+        $envKeys = @([Environment]::GetEnvironmentVariables().Keys | Where-Object { [string]::Equals([string]$_, "PATH", [StringComparison]::OrdinalIgnoreCase) })
+        foreach ($envKey in $envKeys) { Remove-Item -LiteralPath ("Env:" + $envKey) -ErrorAction SilentlyContinue }
+        $env:Path = $pathValue
         $javaArgs = @("-Dfile.encoding=UTF-8", "-Djava.awt.headless=false", "-Dsoloncode.tray=true")
         if ($NativeAccess) { $javaArgs += "--enable-native-access=ALL-UNNAMED" }
         $javaArgs += @("-jar", $JarFile, "web")
 
-        $info = New-Object System.Diagnostics.ProcessStartInfo
-        $info.FileName = $JavaExe
-        $info.Arguments = (@($javaArgs | ForEach-Object { ConvertTo-QuotedArgument $_ }) -join " ")
-        $info.WorkingDirectory = $env:USERPROFILE
-        $info.UseShellExecute = $false
-        # 给 java.exe 一个隐藏的控制台（不显示窗口）；javaw 本身就没有窗口
-        $info.CreateNoWindow = $true
-        $process = [System.Diagnostics.Process]::Start($info)
+        $javaStdout = Join-Path $HomeDir "web-java-stdout.log"
+        $javaStderr = Join-Path $HomeDir "web-java-stderr.log"
+        try { Remove-Item -LiteralPath $javaStdout,$javaStderr -Force -ErrorAction SilentlyContinue } catch { }
+        $javaProcessArgs = (@($javaArgs | ForEach-Object { ConvertTo-QuotedArgument $_ }) -join " ")
+        # 直接使用 Start-Process 的文件重定向；Java 仍在隐藏窗口运行，
+        # 但启动失败时可从日志取得完整异常，而不是只有 exitCode。
+        $process = Start-Process -FilePath $JavaExe -ArgumentList $javaProcessArgs -WorkingDirectory $env:USERPROFILE -WindowStyle Hidden -RedirectStandardOutput $javaStdout -RedirectStandardError $javaStderr -PassThru
         Write-Log "Java process started: pid=$($process.Id); waiting up to $StartTimeout seconds for port $Port"
 
         # 等到服务就绪（浏览器由服务自己打开）；进程提前退出就报错
@@ -299,12 +271,14 @@ function Start-Web {
             Start-Sleep -Seconds 1
             if ((Get-PortState) -eq "soloncode") {
                 Write-Log "SolonCode Web is ready ($($waited + 1)s); application opened the browser"
-                Start-WindowsTrayHost
                 return 0
             }
+            $process.Refresh()
             if ($process.HasExited) {
-                Write-Log "Java process exited before Web was ready: pid=$($process.Id), exitCode=$($process.ExitCode)"
-                Show-Message "SolonCode Web failed to start (exit code $($process.ExitCode)). Run 'soloncode web' in a terminal to see the details. Log: $LogFile" $true
+                $exitCode = $process.ExitCode
+                Write-Log "Java process exited before Web was ready: pid=$($process.Id), exitCode=$exitCode"
+                Write-Log "Java stdout: $javaStdout; stderr: $javaStderr"
+                Show-Message "SolonCode Web failed to start (exit code $exitCode). Details: $javaStderr (stdout: $javaStdout). Launcher log: $LogFile" $true
                 return 1
             }
         }
@@ -312,10 +286,6 @@ function Start-Web {
         Show-Message "SolonCode Web is taking too long to start. Run 'soloncode web' in a terminal to see the details. Log: $LogFile" $true
         return 1
     } finally {
-        if ($null -ne $startupIcon) {
-            $startupIcon.Visible = $false
-            $startupIcon.Dispose()
-        }
         Exit-LaunchLock
     }
 }
