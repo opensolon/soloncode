@@ -6,8 +6,11 @@ import org.noear.solon.ai.agent.session.InMemoryAgentSession;
 import org.noear.solon.ai.harness.HarnessEngine;
 import org.noear.solon.ai.harness.extension.memory.MemoryExtension;
 import org.noear.solon.ai.mount.source.InMemoryMountSource;
+import org.noear.solon.ai.mount.source.MountSource;
 import org.noear.solon.core.handle.Result;
 
+import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -110,6 +113,33 @@ class MemoryControllerTest {
             assertEquals(0, g.get("count"));
             assertEquals(Boolean.FALSE, index(g).get("exists"));
         }
+    }
+
+    @Test
+    void listKeepsGlobalMemoryWhenWorkspaceSourceFails() throws Exception {
+        InMemoryMountSource global = new InMemoryMountSource();
+        global.writeString("global.md", "---\nname: global\ndescription: 全局记忆\n---\n全局内容\n");
+        InMemoryMountSource workspaceDelegate = new InMemoryMountSource();
+        MountSource brokenWorkspace = (MountSource) Proxy.newProxyInstance(
+                MountSource.class.getClassLoader(), new Class<?>[]{MountSource.class},
+                (proxy, method, args) -> {
+                    if ("stat".equals(method.getName())) throw new IOException("workspace source unavailable");
+                    return method.invoke(workspaceDelegate, args);
+                });
+        HarnessEngine engine = HarnessEngine.of(workspace.toString(), null)
+                .sessionProvider((id, parentId, create) -> InMemoryAgentSession.of(id))
+                .extensionAdd(MemoryExtension.builder().workspaceSource(brokenWorkspace).userSource(global).build())
+                .build();
+
+        Result<Map<String, Object>> result = new MemoryController(engine).list();
+        assertEquals(200, result.getCode());
+        List<Map<String, Object>> groups = groups(result);
+        assertEquals(1, groups.size(), "工作区来源失败不应阻断 user 作用域返回");
+        assertEquals("user", groups.get(0).get("scope"));
+        assertEquals("user:global.md", items(groups.get(0)).get(0).get("key"));
+        @SuppressWarnings("unchecked")
+        List<String> warnings = (List<String>) result.getData().get("warnings");
+        assertEquals(1, warnings.size());
     }
 
     @Test

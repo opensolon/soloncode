@@ -175,6 +175,7 @@
                 if (requestId !== memoryListRequestId) return;
                 var data = (res && res.code === 200 && res.data) ? res.data : null;
                 var groups = (data && Array.isArray(data.groups)) ? data.groups : [];
+                var warnings = (data && Array.isArray(data.warnings)) ? data.warnings : [];
                 memoryList = [];
                 indexGroups = [];
                 groups.forEach(function (g) {
@@ -185,7 +186,7 @@
                     return String(b.time || '').localeCompare(String(a.time || ''));
                 });
                 renderList(currentFilter());
-                renderIndexNotice();
+                renderIndexNotice(warnings);
                 updateBadge();
             })
             .catch(function () {
@@ -212,10 +213,13 @@
     }
 
     // ---- 索引提示：只在索引与文件对不上时出现（每个作用域一行），可「同步索引」----
-    function renderIndexNotice() {
+    function renderIndexNotice(warnings) {
         var el = document.getElementById('memoryIndexNotice');
         if (!el) return;
         var html = '';
+        (warnings || []).forEach(function (warning) {
+            html += '<div class="mem-index-notice">' + SVG_WARN + '<span>' + escapeHtml(warning) + '</span></div>';
+        });
         indexGroups.forEach(function (g) {
             var idx = g.index;
             var parts = [];

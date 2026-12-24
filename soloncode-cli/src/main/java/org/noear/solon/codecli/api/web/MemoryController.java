@@ -170,15 +170,17 @@ public class MemoryController {
         MemoryExtension memory = memoryOf(currentEngine());
         Map<String, Object> out = new LinkedHashMap<>();
         List<Map<String, Object>> groups = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
         boolean enabled = memory != null && memory.isEnabled();
         out.put("enabled", enabled);
         out.put("groups", groups);
+        out.put("warnings", warnings);
         // 未装配记忆扩展时没有来源可读；已装配但运行时禁用时仍允许管理面板查看/维护磁盘记忆。
         if (memory == null) {
             return Result.succeed(out);
         }
-        try {
-            for (MemoryScope scope : DISPLAY_ORDER) {
+        for (MemoryScope scope : DISPLAY_ORDER) {
+            try {
                 MountSource source = memory.getSource(scope);
                 if (source == null) {
                     continue;
@@ -195,10 +197,11 @@ public class MemoryController {
                 group.put("index", indexOf(memory, scope, source));
                 group.put("items", items);
                 groups.add(group);
+            } catch (Exception e) {
+                String warning = scopeName(scope) + " 作用域读取失败：" + e.getMessage();
+                warnings.add(warning);
+                LOG.warn("MemoryController list error, scope={}", scopeName(scope), e);
             }
-        } catch (Exception e) {
-            LOG.warn("MemoryController list error", e);
-            return Result.failure("列表查询失败：" + e.getMessage());
         }
         return Result.succeed(out);
     }
