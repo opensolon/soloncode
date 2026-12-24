@@ -183,7 +183,9 @@ class MemoryControllerTest {
     @Test
     void listWhenMemoryDisabledOrSingleScope() throws Exception {
         InMemoryMountSource only = new InMemoryMountSource();
-        MemoryExtension ext = MemoryExtension.builder().workspaceSource(only).build();
+        InMemoryMountSource global = new InMemoryMountSource();
+        global.writeString("global.md", "---\nname: global\ndescription: 跨工作区记忆\n---\n全局内容\n");
+        MemoryExtension ext = MemoryExtension.builder().workspaceSource(only).userSource(global).build();
         HarnessEngine engine = HarnessEngine.of(workspace.toString(), null)
                 .sessionProvider((id, parentId, create) -> InMemoryAgentSession.of(id))
                 .extensionAdd(ext)
@@ -191,15 +193,20 @@ class MemoryControllerTest {
         MemoryController c = new MemoryController(engine);
 
         List<Map<String, Object>> groups = groups(c.list());
-        assertEquals(1, groups.size(), "未挂载的作用域整组不出现");
+        assertEquals(2, groups.size(), "已挂载的工作区和用户作用域都应出现");
         assertEquals("workspace", groups.get(0).get("scope"));
-        assertNotEquals(200, c.clear("user").getCode(), "未挂载的作用域不能清空");
+        assertEquals("user", groups.get(1).get("scope"));
+        assertEquals("user:global.md", items(groups.get(1)).get(0).get("key"));
+        assertEquals(200, c.clear("user").getCode(), "已挂载的全局作用域可管理");
 
         ext.setEnabled(false);
         Result<Map<String, Object>> off = c.list();
         assertEquals(200, off.getCode());
         assertEquals(Boolean.FALSE, off.getData().get("enabled"));
-        assertTrue(groups(off).isEmpty());
+        assertEquals(2, groups(off).size(), "禁用运行时记忆不应让管理面板隐藏已挂载的作用域");
+        assertEquals("workspace", groups(off).get(0).get("scope"));
+        assertEquals("user", groups(off).get(1).get("scope"));
+        assertEquals(0, items(groups(off).get(1)).size());
 
         MemoryController none = new MemoryController(HarnessEngine.of(workspace.toString(), null)
                 .sessionProvider((id, parentId, create) -> InMemoryAgentSession.of(id)).build());

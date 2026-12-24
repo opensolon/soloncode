@@ -173,10 +173,10 @@ public class MemoryController {
         boolean enabled = memory != null && memory.isEnabled();
         out.put("enabled", enabled);
         out.put("groups", groups);
-        if (enabled == false) {
+        // 未装配记忆扩展时没有来源可读；已装配但运行时禁用时仍允许管理面板查看/维护磁盘记忆。
+        if (memory == null) {
             return Result.succeed(out);
         }
-
         try {
             for (MemoryScope scope : DISPLAY_ORDER) {
                 MountSource source = memory.getSource(scope);

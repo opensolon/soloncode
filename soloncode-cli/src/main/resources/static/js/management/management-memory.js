@@ -27,7 +27,6 @@
     var memoryListRequestId = 0;
     // 各作用域的索引状态（来自列表接口的 groups[].index）
     var indexGroups = [];
-    var memoryEnabled = true;
     // 已加载的详情缓存：key -> content
     var detailCache = {};
     var NEW_KEY = '__new__';
@@ -176,7 +175,6 @@
                 if (requestId !== memoryListRequestId) return;
                 var data = (res && res.code === 200 && res.data) ? res.data : null;
                 var groups = (data && Array.isArray(data.groups)) ? data.groups : [];
-                memoryEnabled = !!(data && data.enabled);
                 memoryList = [];
                 indexGroups = [];
                 groups.forEach(function (g) {
@@ -248,13 +246,6 @@
     function renderList(filter) {
         var listEl = document.getElementById('memoryList');
         if (!listEl) return;
-
-        if (!memoryEnabled) {
-            listEl.innerHTML = '<div class="panel-list-empty">' +
-                '<div class="panel-list-empty-title">' + escapeHtml(I18n.t('memory.disabled.title')) + '</div>' +
-                '<div class="panel-list-empty-desc">' + escapeHtml(I18n.t('memory.disabled.desc')) + '</div></div>';
-            return;
-        }
 
         var items = memoryList;
         if (filter) {
