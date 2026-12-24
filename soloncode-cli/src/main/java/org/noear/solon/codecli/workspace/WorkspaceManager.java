@@ -250,7 +250,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
         if (defaultContext != null) {
             return;
         }
-        String userDir = AgentFlags.getUserDir();
+        // 启动器可能把 shell 风格的 ~ 原样传入 user.dir；统一先展开，避免把它当成相对目录。
+        String userDir = AgentFlags.expandHomePath(AgentFlags.getUserDir());
         try {
             WorkspaceMeta meta = new WorkspaceMeta("default", getLastSegment(userDir), userDir, System.currentTimeMillis(), true);
             defaultContext = createWorkspaceContext(meta);
@@ -310,6 +311,11 @@ public class WorkspaceManager implements WorkspaceRegistry {
                     LOG.warn("[Workspace] History path missing, reject: {} -> {}", meta.getId(), meta.getPath());
                     break;
                 }
+                // 用户主目录只能作为启动环境；历史文件中的旧条目也不能绕过该约束。
+                if (isUserHomePath(histPath.toString())) {
+                    LOG.warn("[Workspace] History points to user home, reject: {}", meta.getId());
+                    break;
+                }
                 // 沿用原有 meta（保留原 ID），但把 path 归一化，避免同路径因格式差异匹配失败
                 meta.setPath(histPath.toString());
                 WorkspaceContext ctx;
@@ -332,6 +338,11 @@ public class WorkspaceManager implements WorkspaceRegistry {
         // 3. 历史中无此 ID：可能是个非法/不存在的 ID，也可能是物理绝对路径。先做参数防护：
         //    挂载别名（@ 开头）、含 .. 的相对路径、非绝对路径均为非法参数，
         //    一律返回 null，绝不据此创建目录。
+        //    用户主目录只能作为启动环境，不能被显式打开成工作区；其下子目录不受此限制。
+        if (Paths.get(workspaceIdOrPath).isAbsolute() && isUserHomePath(workspaceIdOrPath)) {
+            LOG.warn("[Workspace] User home cannot be opened as workspace: {}", workspaceIdOrPath);
+            return null;
+        }
         if (workspaceIdOrPath.startsWith("@")
                 || workspaceIdOrPath.contains("..")
                 || Paths.get(workspaceIdOrPath).isAbsolute() == false) {
@@ -491,6 +502,7 @@ public class WorkspaceManager implements WorkspaceRegistry {
 
     private static String normalizePathStr(String pathStr) {
         try {
+            pathStr = AgentFlags.expandHomePath(pathStr);
             return normalizePath(Paths.get(pathStr)).toString();
         } catch (Exception e) {
             return pathStr;
@@ -538,8 +550,8 @@ public class WorkspaceManager implements WorkspaceRegistry {
      *
      * <p>前端据此锁定为工作区面板，并禁用“启动目录”入口。</p>
      *
-     * <p>注意必须同时满足 {@code meta.isDefault()}：用户 <b>显式</b> 选择 ~ 作为工作区时
-     * 走的是 {@code getOrCreate(path)}，生成的 meta 非 default，此时前端会正常展示文件树。</p>
+     * <p>用户主目录本身不能被显式打开为工作区；只有启动时的默认上下文可以暂时存在，
+     * 用于维持服务入口，但不会注册主目录监听。用户主目录下的子目录不受此限制。</p>
      *
      * <p>文件监听不用本判据：只要工作区目录就是 user.home（不论是否 default），一律不监听，
      * 见 {@link #isUserHomePath(String)} 在创建工作区上下文时的用法。</p>

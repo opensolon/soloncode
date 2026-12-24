@@ -65,6 +65,13 @@ public class AgentFlagsAgentsMdTest {
     }
 
     @Test
+    void expandsLiteralHomePath() {
+        assertEquals(tempHome.toString(), AgentFlags.expandHomePath("~"));
+        assertEquals(tempHome.resolve("project").toString(), AgentFlags.expandHomePath("~/project"));
+        assertEquals("/tmp/project", AgentFlags.expandHomePath("/tmp/project"));
+    }
+
+    @Test
     void userSourceIsUnderUserHarnessHome() {
         ProjectRulesSource source = AgentFlags.getUserAgentsMdSource();
 

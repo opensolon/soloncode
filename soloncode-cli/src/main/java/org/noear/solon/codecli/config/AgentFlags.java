@@ -103,6 +103,16 @@ public class AgentFlags {
         return System.getProperty("user.dir");
     }
 
+    /** 展开启动器可能传入的 shell 风格用户主目录路径。 */
+    public static String expandHomePath(String path) {
+        if (path == null) return null;
+        String value = path.trim();
+        String home = getUserHome();
+        if ("~".equals(value)) return home;
+        if (value.startsWith("~/") || value.startsWith("~\\")) return home + value.substring(1);
+        return path;
+    }
+
     /**
      * 用户主目录
      */

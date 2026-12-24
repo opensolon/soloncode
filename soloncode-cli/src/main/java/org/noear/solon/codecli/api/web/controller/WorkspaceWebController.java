@@ -138,6 +138,10 @@ public class WorkspaceWebController extends AbstractWebController {
         }
 
         try {
+            // 用户主目录（~）只能作为启动环境，不能被显式打开为工作区；~/子目录正常允许。
+            if (WorkspaceManager.isUserHomePath(path)) {
+                return Result.failure("用户主目录不能作为工作区，请选择其下的具体目录");
+            }
             WorkspaceContext wctx = workspaceManager.getOrCreate(path);
             if (wctx != null) {
                 return Result.succeed(wctx.getMeta());

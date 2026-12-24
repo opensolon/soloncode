@@ -22,6 +22,7 @@ import org.noear.solon.ai.mount.MountType;
 import org.noear.solon.ai.ignore.GitIgnoreMatcher;
 import org.noear.solon.ai.ignore.IgnoreRules;
 import org.noear.solon.codecli.workspace.filer.FilerIgnoreRules;
+import org.noear.solon.codecli.workspace.WorkspaceManager;
 import org.noear.solon.core.handle.Result;
 
 import java.io.BufferedReader;
@@ -261,6 +262,10 @@ public class FileService {
             rootPath = resolveRoot(workspaceId);
         } catch (IllegalArgumentException e) {
             return Result.failure(404, e.getMessage());
+        }
+        // 启动在 ~ 时，用户主目录只是受限启动环境，不作为文件树工作区；其子目录工作区正常。
+        if ("workspace".equals(workspaceId) && WorkspaceManager.isUserHomePath(rootPath.toString())) {
+            return Result.failure(403, "User home cannot be used as workspace");
         }
 
         Path target = rootPath.resolve(path).toAbsolutePath().normalize();
