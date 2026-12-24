@@ -314,10 +314,9 @@ public class AgentSettingsReloadTest {
         AgentSettings settings = new AgentSettings();
         assertTrue(settings.reloadInPlace());
 
-        assertEquals("local-m", settings.getDefaultModel());
-        assertEquals("ERROR", settings.getGeneral().getLogLevel());
-        // local 未写 sessionWindowSize 时，bindTo 不会清掉 global 已绑定值（load 路径仍是叠加 bind）
-        assertEquals(10, settings.getGeneral().getSessionWindowSize());
+        assertEquals("global-m", settings.getDefaultModel(), "无作用域默认模型只从全局配置读取");
+        assertEquals("INFO", settings.getGeneral().getLogLevel(), "无作用域 general 只从全局配置读取");
+        assertEquals(10, settings.getGeneral().getSessionWindowSize(), "全局 general 不受工作区文件覆盖");
         assertTrue(settings.getModels().containsKey("global-m"));
         assertTrue(settings.getModels().containsKey("local-m"));
         assertEquals("from-local", settings.getModels().get("shared").getModel());

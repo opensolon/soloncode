@@ -183,7 +183,7 @@ public class AgentSettings implements Serializable {
         }
 
         if (isLocalAsGlobal == false && Files.exists(localFile)) {
-            bindSettingsFile(localFile, agentSettings);
+            bindWorkspaceSettingsFile(localFile, agentSettings);
         }
 
         copyUserAuth(agentSettings.userAuth, AuthConfigRepository.load());
@@ -218,7 +218,7 @@ public class AgentSettings implements Serializable {
             }
 
             if (isLocalAsGlobal == false && Files.exists(localFile)) {
-                bindSettingsFile(localFile, agentSettings);
+                bindWorkspaceSettingsFile(localFile, agentSettings);
             }
 
             agentSettings.mergeFrom();
@@ -237,10 +237,28 @@ public class AgentSettings implements Serializable {
         }
     }
 
+    /**
+     * 工作区 settings 只允许保存带 workspace 作用域的资产；无作用域配置只从全局文件读取。
+     * 旧版本或手工编辑遗留在工作区文件中的 general/permission 等节点不能覆盖全局配置。
+     */
+    private static void bindWorkspaceSettingsFile(Path file, AgentSettings agentSettings) throws Exception {
+        String json = new String(Files.readAllBytes(file), "UTF-8");
+        ONode oNode = ONode.ofJson(json);
+        oNode.remove("general");
+        oNode.remove("permission");
+        oNode.remove("loop");
+        oNode.remove("goal");
+        oNode.remove("defaultModel");
+        bindSettingsNode(oNode, agentSettings);
+    }
+
     private static void bindSettingsFile(Path file, AgentSettings agentSettings) throws Exception {
         String json = new String(Files.readAllBytes(file), "UTF-8");
         ONode oNode = ONode.ofJson(json);
+        bindSettingsNode(oNode, agentSettings);
+    }
 
+    private static void bindSettingsNode(ONode oNode, AgentSettings agentSettings) throws Exception {
         ONode oModels = oNode.get("models");
         if (oModels.isArray()) { //旧格式，转成新格式
             ONode map = new ONode().asObject();

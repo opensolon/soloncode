@@ -108,6 +108,23 @@ public class AgentSettingsWorkspaceSyncTest {
     }
 
     @Test
+    @DisplayName("无作用域的 general 配置只读全局，工作区旧 general 不得覆盖")
+    void workspaceFileCannotOverrideGlobalGeneralSettings() throws Exception {
+        Path global = tempHome.resolve(".soloncode/settings.json");
+        Files.createDirectories(global.getParent());
+        Files.write(global, "{\"general\":{\"memoryEnabled\":true,\"memoryExtractEnabled\":true}}".getBytes("UTF-8"));
+
+        Path local = workspaceB.resolve(".soloncode/settings.json");
+        Files.createDirectories(local.getParent());
+        Files.write(local, "{\"general\":{\"memoryEnabled\":false,\"memoryExtractEnabled\":false},\"defaultModel\":\"local-model\"}".getBytes("UTF-8"));
+
+        AgentSettings settings = AgentSettings.loadForWorkspace(workspaceB.toString());
+        assertTrue(settings.getGeneral().isMemoryEnabled(), "全局记忆开关不能被工作区旧配置关闭");
+        assertTrue(settings.getGeneral().isMemoryExtractEnabled(), "全局提取开关不能被工作区旧配置覆盖");
+        assertNull(settings.getDefaultModel(), "无作用域默认模型不能从工作区文件覆盖全局") ;
+    }
+
+    @Test
     @DisplayName("全局 FILES 挂载不泄入其它工作区，SKILLS 挂载保持继承")
     void workspaceViewFiltersGlobalFilesMount() {
         AgentSettings a = AgentSettings.loadForWorkspace(workspaceA.toString());

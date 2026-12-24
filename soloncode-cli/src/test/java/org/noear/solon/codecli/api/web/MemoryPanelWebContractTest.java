@@ -81,6 +81,7 @@ public class MemoryPanelWebContractTest {
         assertFalse(memory.contains("centerViewerMemNew"));
         // 搜索（文件名、名字、描述）与刷新
         assertTrue(memory.contains("id=\"memorySearch\"") && memory.contains("id=\"memoryRefresh\""));
+        assertFalse(memory.contains("memory.disabled.title"), "管理面板不能因运行时记忆开关关闭而隐藏磁盘上的全局记忆");
         assertTrue(memory.contains("[it.path, it.name, it.description]"));
         // 索引由模型维护：不作为条目显示；对不上时在列表上方提示并可「同步索引」
         assertTrue(memory.contains("'/web/chat/memory/reindex'"));
