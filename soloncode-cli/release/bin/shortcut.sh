@@ -116,6 +116,12 @@ APPLESCRIPT_EOF
     "$pb" -c "Add :CFBundleIdentifier string $BUNDLE_ID" "$plist" >/dev/null 2>&1 || "$pb" -c "Set :CFBundleIdentifier $BUNDLE_ID" "$plist" >/dev/null 2>&1
     "$pb" -c "Add :CFBundleDisplayName string $NAME" "$plist" >/dev/null 2>&1 || true
     "$pb" -c "Add :CFBundleShortVersionString string 1.0" -c "Add :CFBundleVersion string 1" -c "Add :NSHighResolutionCapable bool true" "$plist" >/dev/null 2>&1 || true
+    # macOS 隐私保护（TCC）：osacompile 生成的 applet 只有 AppleEvents 等用途说明，缺少“桌面/文稿/下载”三项。
+    # 以 applet 为责任进程启动的后台服务（soloncode web）读取 ~/Desktop 等工作区时会被系统直接拒绝
+    # （Operation not permitted，且不弹提示）；补上用途说明后系统才会弹出授权询问，用户允许即可正常访问。
+    "$pb" -c "Add :NSDesktopFolderUsageDescription string SolonCode Web needs access to files in your Desktop folder to open workspaces you choose there." "$plist" >/dev/null 2>&1 || "$pb" -c "Set :NSDesktopFolderUsageDescription SolonCode Web needs access to files in your Desktop folder to open workspaces you choose there." "$plist" >/dev/null 2>&1 || true
+    "$pb" -c "Add :NSDocumentsFolderUsageDescription string SolonCode Web needs access to files in your Documents folder to open workspaces you choose there." "$plist" >/dev/null 2>&1 || "$pb" -c "Set :NSDocumentsFolderUsageDescription SolonCode Web needs access to files in your Documents folder to open workspaces you choose there." "$plist" >/dev/null 2>&1 || true
+    "$pb" -c "Add :NSDownloadsFolderUsageDescription string SolonCode Web needs access to files in your Downloads folder to open workspaces you choose there." "$plist" >/dev/null 2>&1 || "$pb" -c "Set :NSDownloadsFolderUsageDescription SolonCode Web needs access to files in your Downloads folder to open workspaces you choose there." "$plist" >/dev/null 2>&1 || true
     if [ -f "$ICON_DIR/soloncode-dock.icns" ]; then
         cp "$ICON_DIR/soloncode-dock.icns" "$app/Contents/Resources/soloncode-dock.icns"
         # The applet executable/asset catalog can still select its bundled default icon; replace that too.
