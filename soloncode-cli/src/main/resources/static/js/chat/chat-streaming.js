@@ -57,7 +57,6 @@ $('.input-box').on('click', function(e) {
 
 /* ===== New Chat ===== */
 $(newChatBtn).on('click', function() {
-    if (typeof closeCenterViewer === 'function') closeCenterViewer();
     currentChatIndex = -1;
     switchToWelcomeMode();
     updateHistoryUI();

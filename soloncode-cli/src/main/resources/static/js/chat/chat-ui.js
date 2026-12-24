@@ -305,6 +305,9 @@ function switchToChatMode() {
     }
 }
 function switchToWelcomeMode() {
+    // 先收掉可能开着的查看器/管理视图（文件审查、自动化任务、记忆、更多）：清空或删除当前会话也会走到这里，
+    // 它们不像「新对话」按钮那样单独关过，不关的话管理视图会和欢迎页同时可见，把主区上下平分。
+    if (typeof closeCenterViewer === 'function') closeCenterViewer();
     if (typeof forgetActiveSession === 'function') forgetActiveSession();
     var newSessionId = 'web-' + Date.now().toString(36);
     // 在视图模式改变前切会话，确保旧聊天输入被保存到旧会话
