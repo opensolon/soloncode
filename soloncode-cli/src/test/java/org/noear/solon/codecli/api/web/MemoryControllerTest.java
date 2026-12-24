@@ -116,6 +116,19 @@ class MemoryControllerTest {
     }
 
     @Test
+    void workspaceMemorySourceAllowsWorkspaceMemoryDirectorySymlink() throws Exception {
+        Path realMemory = workspace.resolve("actual-memory");
+        java.nio.file.Files.createDirectories(realMemory);
+        java.nio.file.Files.write(realMemory.resolve("linked.md"), "content".getBytes("UTF-8"));
+        Path memoryLink = workspace.resolve(".soloncode/memory");
+        java.nio.file.Files.createDirectories(memoryLink.getParent());
+        java.nio.file.Files.createSymbolicLink(memoryLink, realMemory);
+
+        MountSource source = org.noear.solon.codecli.workspace.MemoryProvider.workspaceSource(workspace.toString());
+        assertNotNull(source.stat("linked.md"), "工作区记忆目录链接应可按挂载内相对路径读取");
+    }
+
+    @Test
     void listKeepsGlobalMemoryWhenWorkspaceSourceFails() throws Exception {
         InMemoryMountSource global = new InMemoryMountSource();
         global.writeString("global.md", "---\nname: global\ndescription: 全局记忆\n---\n全局内容\n");
@@ -137,9 +150,7 @@ class MemoryControllerTest {
         assertEquals(1, groups.size(), "工作区来源失败不应阻断 user 作用域返回");
         assertEquals("user", groups.get(0).get("scope"));
         assertEquals("user:global.md", items(groups.get(0)).get(0).get("key"));
-        @SuppressWarnings("unchecked")
-        List<String> warnings = (List<String>) result.getData().get("warnings");
-        assertEquals(1, warnings.size());
+        assertFalse(result.getData().containsKey("warnings"), "存储层权限错误不能泄漏到面板 API");
     }
 
     @Test

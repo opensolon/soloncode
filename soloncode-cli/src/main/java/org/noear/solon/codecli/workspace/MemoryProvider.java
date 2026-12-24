@@ -42,11 +42,17 @@ public final class MemoryProvider {
 
     private static MountSource open(Path dir, String defaultType) {
         try {
-            Files.createDirectories(dir);
+            // createDirectories 对指向有效目录的末级符号链接会抛 FileAlreadyExistsException；
+            // 先判断 follows-links 的目录状态，允许 memory 目录本身使用链接/Junction。
+            if (Files.isDirectory(dir) == false) {
+                Files.createDirectories(dir);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to create memory storage directory: " + dir, e);
         }
-        FileMountSource source = FileMountSource.of(dir);
+        // 与工作区其它文件挂载保持一致：挂载根目录已明确限定为该作用域的 memory 目录，
+        // 允许目录内通过符号链接/Junction 访问实际文件，避免 FileMountSource 默认拒绝链接后返回 Operation not permitted。
+        FileMountSource source = FileMountSource.of(dir, true);
         try {
             MemoryMigrator.migrateIfNeeded(source, defaultType);
         } catch (IOException | RuntimeException e) {

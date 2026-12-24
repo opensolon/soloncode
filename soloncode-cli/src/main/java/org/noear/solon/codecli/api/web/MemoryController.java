@@ -170,11 +170,9 @@ public class MemoryController {
         MemoryExtension memory = memoryOf(currentEngine());
         Map<String, Object> out = new LinkedHashMap<>();
         List<Map<String, Object>> groups = new ArrayList<>();
-        List<String> warnings = new ArrayList<>();
         boolean enabled = memory != null && memory.isEnabled();
         out.put("enabled", enabled);
         out.put("groups", groups);
-        out.put("warnings", warnings);
         // 未装配记忆扩展时没有来源可读；已装配但运行时禁用时仍允许管理面板查看/维护磁盘记忆。
         if (memory == null) {
             return Result.succeed(out);
@@ -198,9 +196,9 @@ public class MemoryController {
                 group.put("items", items);
                 groups.add(group);
             } catch (Exception e) {
-                String warning = scopeName(scope) + " 作用域读取失败：" + e.getMessage();
-                warnings.add(warning);
-                LOG.warn("MemoryController list error, scope={}", scopeName(scope), e);
+                // 管理列表是尽力展示：单个作用域不可访问时跳过该组，避免把底层路径/权限错误暴露到面板。
+                // 另一个作用域仍继续读取（尤其不能影响用户级全局记忆）。
+                LOG.debug("MemoryController list skipped inaccessible scope={}: {}", scopeName(scope), e.getMessage());
             }
         }
         return Result.succeed(out);

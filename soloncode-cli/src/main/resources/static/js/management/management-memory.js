@@ -175,7 +175,6 @@
                 if (requestId !== memoryListRequestId) return;
                 var data = (res && res.code === 200 && res.data) ? res.data : null;
                 var groups = (data && Array.isArray(data.groups)) ? data.groups : [];
-                var warnings = (data && Array.isArray(data.warnings)) ? data.warnings : [];
                 memoryList = [];
                 indexGroups = [];
                 groups.forEach(function (g) {
@@ -186,7 +185,7 @@
                     return String(b.time || '').localeCompare(String(a.time || ''));
                 });
                 renderList(currentFilter());
-                renderIndexNotice(warnings);
+                renderIndexNotice();
                 updateBadge();
             })
             .catch(function () {
