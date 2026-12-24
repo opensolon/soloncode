@@ -196,11 +196,12 @@ function prepareStreamMarkdown(text) {
 /* 流式渲染节流状态：各元素独立节流，避免每 token 全量 parse */
 var _streamMdState = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
 var _streamMdStateFallback = _streamMdState ? null : [];
+var _streamMdPaintSeq = 0;
 function getStreamMdState(el) {
     if (_streamMdState) {
         var st = _streamMdState.get(el);
         if (!st) {
-            st = { lastAt: 0, timer: null, pending: null, lastLen: 0 };
+            st = { lastAt: 0, timer: null, paintRaf: 0, pending: null, lastLen: 0, lastPainted: null };
             _streamMdState.set(el, st);
         }
         return st;
@@ -208,7 +209,7 @@ function getStreamMdState(el) {
     for (var i = 0; i < _streamMdStateFallback.length; i++) {
         if (_streamMdStateFallback[i].el === el) return _streamMdStateFallback[i].st;
     }
-    var created = { lastAt: 0, timer: null, pending: null, lastLen: 0 };
+    var created = { lastAt: 0, timer: null, paintRaf: 0, pending: null, lastLen: 0, lastPainted: null };
     _streamMdStateFallback.push({ el: el, st: created });
     return created;
 }
@@ -231,6 +232,10 @@ function clearStreamMdState(el) {
         clearTimeout(st.timer);
         st.timer = null;
     }
+    if (st && st.paintRaf) {
+        cancelAnimationFrame(st.paintRaf);
+        st.paintRaf = 0;
+    }
 }
 
 /** 根据文本长度动态调节流间隔：短文更跟手，长文降低 parse 频率 */
@@ -241,10 +246,42 @@ function streamMdIntervalMs(len) {
     return 50; // 短回复更贴近主流 agent 的“边出边排”
 }
 
+/*
+ * innerHTML 重建前记录“是否正在自动跟随底部”。
+ *
+ * 不能无条件改 scrollTop：用户上滑阅读时，流式消息继续增长不应抢回视线。
+ * 但在贴底状态下，如果等到下一帧才滚动，浏览器可能先绘制一次重建后的中间布局，
+ * 用户会看到消息列表向上/向下闪一下。因此在同一次 DOM 更新后同步补一次贴底，
+ * chat-runtime 的 RAF/followTick 仍作为图片、字体等异步布局变化的兜底。
+ */
+function captureStreamFollowState(el) {
+    if (!el || typeof msgWrap === 'undefined' || !msgWrap
+        || typeof activeSessionId === 'undefined' || !activeSessionId
+        || typeof sessionMap === 'undefined' || !sessionMap[activeSessionId]) return null;
+    var sess = sessionMap[activeSessionId];
+    if (!sess.container || !sess.container.contains(el)) return null;
+    if (typeof isSessionContainerVisible === 'function' && !isSessionContainerVisible(sess)) return null;
+    if (typeof userScrolledUp !== 'undefined' && userScrolledUp) return null;
+    if (typeof _scrollActive !== 'undefined' && _scrollActive) return null;
+    var gap = msgWrap.scrollHeight - msgWrap.scrollTop - msgWrap.clientHeight;
+    return gap <= 120 ? { scroller: msgWrap } : null;
+}
+
+function restoreStreamFollowState(state) {
+    if (!state || !state.scroller) return;
+    var scroller = state.scroller;
+    if (typeof _programmaticScrollUntil !== 'undefined') {
+        _programmaticScrollUntil = Date.now() + 120;
+    }
+    scroller.scrollTop = scroller.scrollHeight;
+}
+
 function paintStreamMarkdown(el, text) {
     var raw = text == null ? '' : String(text);
+    var followState = captureStreamFollowState(el);
     if (typeof marked === 'undefined') {
         el.innerHTML = lightStreamHtml(raw);
+        restoreStreamFollowState(followState);
         return;
     }
     try {
@@ -253,6 +290,7 @@ function paintStreamMarkdown(el, text) {
     } catch (e) {
         el.innerHTML = lightStreamHtml(raw);
     }
+    restoreStreamFollowState(followState);
 }
 
 /**
@@ -278,13 +316,22 @@ function renderMdStreaming(el, text) {
         st.timer = null;
         st.lastAt = Date.now();
         if (st.pending == null) return;
-        // finalize 后可能已离开流式，避免覆盖完成态 DOM
-        if (!el.classList.contains('md-streaming')) return;
-        paintStreamMarkdown(el, st.pending);
-        // 节流延迟绘制后补一次贴底，避免高度变化后停在半截
-        if (typeof scrollToBottom === 'function' && typeof activeSessionId !== 'undefined') {
-            try { scrollToBottom(); } catch (e) {}
-        }
+        // 把 Markdown 重绘放到下一帧：先合并同一事件循环内的流事件，再与布局/滚动统一提交。
+        // 这样不会出现 innerHTML 重建、滚动贴底、ProcessView 重排交错造成的中间状态闪动。
+        if (st.paintRaf) return;
+        st.paintRaf = requestAnimationFrame(function() {
+            st.paintRaf = 0;
+            // finalize 后可能已离开流式，避免覆盖完成态 DOM
+            if (!el.classList.contains('md-streaming')) return;
+            var next = st.pending;
+            if (next == null || next === st.lastPainted) return;
+            st.lastPainted = next;
+            paintStreamMarkdown(el, next);
+            // 重绘后再请求贴底，确保使用最新布局；用户上滑时 scroll policy 会拒绝此次请求。
+            if (typeof scrollToBottom === 'function' && typeof activeSessionId !== 'undefined') {
+                try { scrollToBottom(); } catch (e) {}
+            }
+        });
     }
 
     // 首帧或间隔已到：立即刷
