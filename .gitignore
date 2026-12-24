@@ -19,8 +19,6 @@ target/
 *.log
 *.flattened-pom.xml
 *.md
-!soloncode-cli/docs/*.md
-!soloncode-desktop/docs/*.md
 
 ### NetBeans ###
 nbproject/private/
@@ -42,10 +40,3 @@ TODO.md
 work
 
 .soloncode/
-soloncode-desktop/soloncode-cli/
-soloncode-desktop/src-tauri/target/
-soloncode-desktop/src-tauri/release/
-soloncode-desktop/src-tauri/build/
-soloncode-desktop/src-tauri/resources/
-soloncode-desktop-web/node_modules
-soloncode-desktop-web/dist
